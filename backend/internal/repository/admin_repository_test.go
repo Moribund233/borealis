@@ -80,6 +80,21 @@ func TestAdminRepository_ExistsByUsername(t *testing.T) {
 	assert.False(t, exists)
 }
 
+func TestAdminRepository_Count(t *testing.T) {
+	db := testutil.NewTestDB(t)
+
+	repo := NewAdminRepository(db)
+	count, err := repo.Count()
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), count)
+
+	testutil.SeedTestDB(t, db)
+
+	count, err = repo.Count()
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), count)
+}
+
 func TestAdminRepository_Create(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)

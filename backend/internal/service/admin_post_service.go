@@ -15,13 +15,18 @@ import (
 type AdminPostService struct {
 	postRepo *repository.PostRepository
 	tagRepo  *repository.TagRepository
+	cache    *SiteCache
 }
 
 // NewAdminPostService 创建 AdminPostService 实例。
-func NewAdminPostService(postRepo *repository.PostRepository, tagRepo *repository.TagRepository) *AdminPostService {
+func NewAdminPostService(postRepo *repository.PostRepository, tagRepo *repository.TagRepository, cache *SiteCache) *AdminPostService {
+	if cache == nil {
+		cache = NewSiteCache()
+	}
 	return &AdminPostService{
 		postRepo: postRepo,
 		tagRepo:  tagRepo,
+		cache:    cache,
 	}
 }
 
@@ -80,6 +85,12 @@ func (s *AdminPostService) GetByID(id string) (*dto.AdminPostDetail, error) {
 	return toAdminPostDetail(post), nil
 }
 
+func (s *AdminPostService) invalidatePublicCache() {
+	if s.cache != nil {
+		s.cache.InvalidatePublic()
+	}
+}
+
 // Create 创建新文章。
 func (s *AdminPostService) Create(req dto.CreatePostRequest) (*dto.AdminPostDetail, error) {
 	tagIDs, err := s.validateTagIDs(req.TagIDs)
@@ -127,6 +138,7 @@ func (s *AdminPostService) Create(req dto.CreatePostRequest) (*dto.AdminPostDeta
 	if err := s.postRepo.Create(post, tagIDs); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(post.ID)
 }
@@ -183,33 +195,54 @@ func (s *AdminPostService) Update(id string, req dto.UpdatePostRequest) (*dto.Ad
 	if err := s.postRepo.Update(post, tagIDs); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(post.ID)
 }
 
 // Delete 删除文章。
 func (s *AdminPostService) Delete(id string) error {
-	return s.postRepo.Delete(id)
+	err := s.postRepo.Delete(id)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 // Publish 发布文章。
 func (s *AdminPostService) Publish(id string) error {
-	return s.postRepo.UpdateStatus(id, model.PostStatusPublished)
+	err := s.postRepo.UpdateStatus(id, model.PostStatusPublished)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 // Unpublish 下线文章。
 func (s *AdminPostService) Unpublish(id string) error {
-	return s.postRepo.UpdateStatus(id, model.PostStatusDraft)
+	err := s.postRepo.UpdateStatus(id, model.PostStatusDraft)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 // Feature 设置 Featured 状态。
 func (s *AdminPostService) Feature(id string, featured bool) error {
-	return s.postRepo.UpdateFeatured(id, featured)
+	err := s.postRepo.UpdateFeatured(id, featured)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 // Pin 设置置顶状态。
 func (s *AdminPostService) Pin(id string, topped bool) error {
-	return s.postRepo.UpdateTopped(id, topped)
+	err := s.postRepo.UpdateTopped(id, topped)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 func (s *AdminPostService) validateTagIDs(ids []string) ([]string, error) {

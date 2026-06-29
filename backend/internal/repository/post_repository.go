@@ -171,16 +171,28 @@ func (r *PostRepository) FindRecentPublished(limit int) ([]model.Post, error) {
 	return posts, err
 }
 
+// FindPublishedForArchive 仅查询归档所需的已发布文章字段，不统计总数，不加载正文。
+func (r *PostRepository) FindPublishedForArchive(status model.PostStatus) ([]model.Post, error) {
+	var posts []model.Post
+	err := r.db.Model(&model.Post{}).
+		Select("id", "date", "title", "slug", "read_time").
+		Where("status = ? AND date IS NOT NULL", status).
+		Preload("Tags").
+		Order("date ASC").
+		Find(&posts).Error
+	return posts, err
+}
+
 // AdminListQuery 封装管理员文章列表筛选参数。
 type AdminListQuery struct {
-	Search    string
-	Status    model.PostStatus
-	Tag       string
-	DateFrom  string
-	DateTo    string
-	Sort      string
-	Page      int
-	PageSize  int
+	Search   string
+	Status   model.PostStatus
+	Tag      string
+	DateFrom string
+	DateTo   string
+	Sort     string
+	Page     int
+	PageSize int
 }
 
 // FindAllAdmin 查询管理员文章列表，支持搜索、状态、标签、日期范围筛选与分页。

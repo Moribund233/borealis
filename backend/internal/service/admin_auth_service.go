@@ -9,6 +9,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// LogoutRequest 登出请求参数。
+type LogoutRequest struct {
+	TokenID   string
+	ExpiresAt time.Time
+}
+
 // AdminAuthService 处理管理员认证相关业务逻辑。
 type AdminAuthService struct {
 	adminRepo  *repository.AdminRepository
@@ -95,9 +101,34 @@ func (s *AdminAuthService) Refresh(refreshToken string) (*LoginResult, error) {
 
 // Logout 处理登出逻辑。
 //
-// 当前实现为无状态 JWT，因此服务端无需额外处理；后续若引入令牌黑名单可在此扩展。
-func (s *AdminAuthService) Logout(_ string) error {
+// 将当前访问令牌加入黑名单，使其在过期前无法继续使用，从而解决"登出后泄露 token 仍可用"的问题。
+func (s *AdminAuthService) Logout(req LogoutRequest) error {
+	if req.TokenID == "" || req.ExpiresAt.IsZero() {
+		return nil
+	}
+	s.jwtManager.Blacklist(req.TokenID, req.ExpiresAt)
 	return nil
+}
+
+// ChangePassword 校验旧密码并为当前管理员设置新密码。
+//
+// 为安全考虑，旧密码错误时返回统一的“旧密码错误”提示，避免泄露账号是否存在。
+func (s *AdminAuthService) ChangePassword(adminID, oldPassword, newPassword string) error {
+	admin, err := s.adminRepo.FindByID(adminID)
+	if err != nil {
+		return errors.New("admin not found")
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(oldPassword)); err != nil {
+		return errors.New("invalid old password")
+	}
+
+	newHash, err := HashPassword(newPassword)
+	if err != nil {
+		return err
+	}
+
+	return s.adminRepo.UpdatePasswordHash(admin.ID, newHash)
 }
 
 // HashPassword 使用 bcrypt 对明文密码进行哈希。

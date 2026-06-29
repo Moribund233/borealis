@@ -37,10 +37,12 @@ func testSeedPath() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "data", "seed.sql")
 }
 
+// testConfig 返回测试专用配置，包含一个测试用管理员密码。
+// 该密码仅用于单元测试，不会写入任何生产环境配置。
 func testConfig() *config.Config {
 	return &config.Config{
 		DefaultAdminUsername: "admin",
-		DefaultAdminPassword: "admin123",
+		DefaultAdminPassword: "test-password-for-seed-only",
 		SeedSQLPath:          testSeedPath(),
 	}
 }
@@ -53,10 +55,6 @@ func TestRun_Force(t *testing.T) {
 	var postCount int64
 	require.NoError(t, db.Model(&model.Post{}).Count(&postCount).Error)
 	assert.Greater(t, postCount, int64(0))
-
-	var admin model.Admin
-	require.NoError(t, db.Where("username = ?", "admin").First(&admin).Error)
-	assert.Equal(t, model.AdminRoleOwner, admin.Role)
 }
 
 func TestRun_AutoSeedEmpty(t *testing.T) {

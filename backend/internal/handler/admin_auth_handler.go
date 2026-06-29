@@ -24,7 +24,7 @@ func NewAdminAuthHandler(authService *service.AdminAuthService) *AdminAuthHandle
 func (h *AdminAuthHandler) Login(c *gin.Context) {
 	var req dto.AdminLoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -48,7 +48,7 @@ func (h *AdminAuthHandler) Login(c *gin.Context) {
 func (h *AdminAuthHandler) Refresh(c *gin.Context) {
 	var req dto.AdminRefreshRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -69,9 +69,19 @@ func (h *AdminAuthHandler) Refresh(c *gin.Context) {
 }
 
 // Logout 处理登出请求。
+//
+// 将当前访问令牌加入黑名单，使其在过期前失效。
 func (h *AdminAuthHandler) Logout(c *gin.Context) {
-	// 当前为无状态 JWT，服务端无需额外清理；返回成功即可。
-	// 后续若引入黑名单，可在此读取 token 并加入黑名单。
+	info, ok := middleware.GetAuthInfo(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	_ = h.authService.Logout(service.LogoutRequest{
+		TokenID:   info.TokenID,
+		ExpiresAt: info.ExpiresAt,
+	})
 	response.OKWithMessage(c, "logout success", nil)
 }
 
@@ -88,4 +98,26 @@ func (h *AdminAuthHandler) Profile(c *gin.Context) {
 		Username: info.Username,
 		Role:     info.Role,
 	})
+}
+
+// ChangePassword 处理当前登录管理员修改密码请求。
+func (h *AdminAuthHandler) ChangePassword(c *gin.Context) {
+	info, ok := middleware.GetAuthInfo(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req dto.AdminChangePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		handleBadRequest(c, err)
+		return
+	}
+
+	if err := h.authService.ChangePassword(info.AdminID, req.OldPassword, req.NewPassword); err != nil {
+		response.Error(c, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	response.OKWithMessage(c, "password updated", nil)
 }

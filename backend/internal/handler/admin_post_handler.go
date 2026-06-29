@@ -21,13 +21,13 @@ func NewAdminPostHandler(postService *service.AdminPostService) *AdminPostHandle
 func (h *AdminPostHandler) List(c *gin.Context) {
 	var req dto.AdminPostListRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		response.BadRequest(c, "invalid query: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
 	result, err := h.postService.List(req)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list posts")
 		return
 	}
 	response.OK(c, result)
@@ -38,7 +38,7 @@ func (h *AdminPostHandler) GetByID(c *gin.Context) {
 	id := c.Param("id")
 	post, err := h.postService.GetByID(id)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get post")
 		return
 	}
 	if post == nil {
@@ -52,7 +52,7 @@ func (h *AdminPostHandler) GetByID(c *gin.Context) {
 func (h *AdminPostHandler) Create(c *gin.Context) {
 	var req dto.CreatePostRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *AdminPostHandler) Update(c *gin.Context) {
 	id := c.Param("id")
 	var req dto.UpdatePostRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -89,7 +89,7 @@ func (h *AdminPostHandler) Update(c *gin.Context) {
 func (h *AdminPostHandler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.postService.Delete(id); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to delete post")
 		return
 	}
 	response.OKWithMessage(c, "post deleted", nil)
@@ -131,7 +131,7 @@ type boolAction func(string) error
 func (h *AdminPostHandler) updateStatus(c *gin.Context, action statusAction) {
 	id := c.Param("id")
 	if err := action(id); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to update post status")
 		return
 	}
 	response.OKWithMessage(c, "ok", nil)
@@ -140,7 +140,7 @@ func (h *AdminPostHandler) updateStatus(c *gin.Context, action statusAction) {
 func (h *AdminPostHandler) updateBool(c *gin.Context, action boolAction) {
 	id := c.Param("id")
 	if err := action(id); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to update post")
 		return
 	}
 	response.OKWithMessage(c, "ok", nil)

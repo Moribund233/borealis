@@ -21,7 +21,7 @@ func NewAdminSiteHandler(siteService *service.AdminSiteService) *AdminSiteHandle
 func (h *AdminSiteHandler) GetSiteConfig(c *gin.Context) {
 	config, err := h.siteService.GetSiteConfig()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get site config")
 		return
 	}
 	response.OK(c, config)
@@ -31,12 +31,12 @@ func (h *AdminSiteHandler) GetSiteConfig(c *gin.Context) {
 func (h *AdminSiteHandler) UpdateSiteConfig(c *gin.Context) {
 	var req dto.AdminSiteConfig
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
 	if err := h.siteService.UpdateSiteConfig(req); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to update site config")
 		return
 	}
 	response.OKWithMessage(c, "site config updated", nil)

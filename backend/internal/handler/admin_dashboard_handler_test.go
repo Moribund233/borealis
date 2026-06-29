@@ -61,7 +61,7 @@ func TestAdminDashboardHandler_GetDashboard(t *testing.T) {
 	// 先登录获取 token
 	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
 		Username: "admin",
-		Password: "admin123",
+		Password: "test-password-for-testutil-only",
 	})
 	var resp response.Response
 	require.NoError(t, json.Unmarshal(loginResp.Body.Bytes(), &resp))

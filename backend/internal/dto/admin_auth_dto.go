@@ -27,3 +27,9 @@ type AdminProfileResponse struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
 }
+
+// AdminChangePasswordRequest 管理员修改密码请求参数。
+type AdminChangePasswordRequest struct {
+	OldPassword string `json:"old_password" binding:"required"`
+	NewPassword string `json:"new_password" binding:"required,min=6"`
+}

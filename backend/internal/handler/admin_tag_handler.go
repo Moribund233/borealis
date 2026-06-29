@@ -21,13 +21,13 @@ func NewAdminTagHandler(tagService *service.AdminTagService) *AdminTagHandler {
 func (h *AdminTagHandler) List(c *gin.Context) {
 	var req dto.AdminTagListRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		response.BadRequest(c, "invalid query: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
 	result, err := h.tagService.List(req)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list tags")
 		return
 	}
 	response.OK(c, result)
@@ -38,7 +38,7 @@ func (h *AdminTagHandler) GetByID(c *gin.Context) {
 	id := c.Param("id")
 	tag, err := h.tagService.GetByID(id)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get tag")
 		return
 	}
 	if tag == nil {
@@ -52,7 +52,7 @@ func (h *AdminTagHandler) GetByID(c *gin.Context) {
 func (h *AdminTagHandler) Create(c *gin.Context) {
 	var req dto.CreateTagRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *AdminTagHandler) Update(c *gin.Context) {
 	id := c.Param("id")
 	var req dto.UpdateTagRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 

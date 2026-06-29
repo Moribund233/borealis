@@ -3,6 +3,7 @@ package jwt
 
 import (
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -15,6 +16,43 @@ const (
 	// TokenTypeRefresh 表示刷新令牌。
 	TokenTypeRefresh = "refresh"
 )
+
+// tokenBlacklist 保存已被吊销的访问令牌 ID 及其过期时间。
+//
+// 登出时把当前 access token 加入黑名单，并在过期后自动清理，避免内存无限增长。
+type tokenBlacklist struct {
+	mu      sync.RWMutex
+	entries map[string]time.Time
+}
+
+func newTokenBlacklist() *tokenBlacklist {
+	return &tokenBlacklist{entries: make(map[string]time.Time)}
+}
+
+// add 将指定 token ID 加入黑名单，并注册到期自动清理。
+func (b *tokenBlacklist) add(tokenID string, expiry time.Time) {
+	b.mu.Lock()
+	b.entries[tokenID] = expiry
+	b.mu.Unlock()
+
+	ttl := time.Until(expiry)
+	if ttl <= 0 {
+		return
+	}
+	time.AfterFunc(ttl, func() {
+		b.mu.Lock()
+		delete(b.entries, tokenID)
+		b.mu.Unlock()
+	})
+}
+
+// contains 判断指定 token ID 是否在黑名单中。
+func (b *tokenBlacklist) contains(tokenID string) bool {
+	b.mu.RLock()
+	expiry, ok := b.entries[tokenID]
+	b.mu.RUnlock()
+	return ok && time.Now().Before(expiry)
+}
 
 // AdminClaims 是 JWT 中保存的管理员声明信息。
 type AdminClaims struct {
@@ -31,6 +69,7 @@ type Manager struct {
 	secret        []byte
 	accessExpiry  time.Duration
 	refreshExpiry time.Duration
+	blacklist     *tokenBlacklist
 }
 
 // NewManager 创建 JWT 管理器。
@@ -42,7 +81,24 @@ func NewManager(secret string, accessExpiry, refreshExpiry time.Duration) *Manag
 		secret:        []byte(secret),
 		accessExpiry:  accessExpiry,
 		refreshExpiry: refreshExpiry,
+		blacklist:     newTokenBlacklist(),
 	}
+}
+
+// Blacklist 将指定 token ID 加入黑名单，使其在过期前无法继续使用。
+func (m *Manager) Blacklist(tokenID string, expiry time.Time) {
+	if m.blacklist == nil {
+		return
+	}
+	m.blacklist.add(tokenID, expiry)
+}
+
+// IsBlacklisted 判断指定 token ID 是否已被吊销。
+func (m *Manager) IsBlacklisted(tokenID string) bool {
+	if m.blacklist == nil {
+		return false
+	}
+	return m.blacklist.contains(tokenID)
 }
 
 // GeneratePair 为指定管理员生成一对访问令牌和刷新令牌。

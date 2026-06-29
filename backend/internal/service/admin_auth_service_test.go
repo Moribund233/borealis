@@ -20,7 +20,7 @@ func TestAdminAuthService_Login_Success(t *testing.T) {
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	svc := NewAdminAuthService(adminRepo, jwtManager)
 
-	result, err := svc.Login("admin", "admin123")
+	result, err := svc.Login("admin", "test-password-for-testutil-only")
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	assert.NotEmpty(t, result.AccessToken)
@@ -57,7 +57,7 @@ func TestAdminAuthService_Login_InvalidUsername(t *testing.T) {
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	svc := NewAdminAuthService(adminRepo, jwtManager)
 
-	result, err := svc.Login("not-exist", "admin123")
+	result, err := svc.Login("not-exist", "test-password-for-testutil-only")
 	assert.Error(t, err)
 	assert.Nil(t, result)
 }
@@ -70,7 +70,7 @@ func TestAdminAuthService_Refresh_Success(t *testing.T) {
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	svc := NewAdminAuthService(adminRepo, jwtManager)
 
-	loginResult, err := svc.Login("admin", "admin123")
+	loginResult, err := svc.Login("admin", "test-password-for-testutil-only")
 	require.NoError(t, err)
 
 	refreshResult, err := svc.Refresh(loginResult.RefreshToken)
@@ -103,8 +103,15 @@ func TestAdminAuthService_Logout(t *testing.T) {
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	svc := NewAdminAuthService(adminRepo, jwtManager)
 
-	err := svc.Logout("any-token")
+	loginResult, err := svc.Login("admin", "test-password-for-testutil-only")
+	require.NoError(t, err)
+
+	claims, err := jwtManager.ParseAccessToken(loginResult.AccessToken)
+	require.NoError(t, err)
+
+	err = svc.Logout(LogoutRequest{TokenID: claims.TokenID, ExpiresAt: claims.ExpiresAt.Time})
 	assert.NoError(t, err)
+	assert.True(t, jwtManager.IsBlacklisted(claims.TokenID))
 }
 
 func TestHashPassword_AndVerifyPassword(t *testing.T) {
@@ -129,7 +136,7 @@ func TestAdminAuthService_Login_DeletedAdmin(t *testing.T) {
 	svc := NewAdminAuthService(adminRepo, jwtManager)
 
 	// 删除管理员后刷新其 token 应失败
-	loginResult, err := svc.Login("admin", "admin123")
+	loginResult, err := svc.Login("admin", "test-password-for-testutil-only")
 	require.NoError(t, err)
 
 	admin, err := adminRepo.FindByUsername("admin")
@@ -139,4 +146,57 @@ func TestAdminAuthService_Login_DeletedAdmin(t *testing.T) {
 	refreshed, err := svc.Refresh(loginResult.RefreshToken)
 	assert.Error(t, err)
 	assert.Nil(t, refreshed)
+}
+
+func TestAdminAuthService_ChangePassword_Success(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	adminRepo := repository.NewAdminRepository(db)
+	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
+	svc := NewAdminAuthService(adminRepo, jwtManager)
+
+	admin, err := adminRepo.FindByUsername("admin")
+	require.NoError(t, err)
+
+	err = svc.ChangePassword(admin.ID, "test-password-for-testutil-only", "new-password-123")
+	require.NoError(t, err)
+
+	// 旧密码应失效
+	_, err = svc.Login("admin", "test-password-for-testutil-only")
+	assert.Error(t, err)
+
+	// 新密码应可登录
+	result, err := svc.Login("admin", "new-password-123")
+	require.NoError(t, err)
+	assert.NotNil(t, result)
+}
+
+func TestAdminAuthService_ChangePassword_WrongOldPassword(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	adminRepo := repository.NewAdminRepository(db)
+	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
+	svc := NewAdminAuthService(adminRepo, jwtManager)
+
+	admin, err := adminRepo.FindByUsername("admin")
+	require.NoError(t, err)
+
+	err = svc.ChangePassword(admin.ID, "wrong-old-password", "new-password-123")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid old password")
+}
+
+func TestAdminAuthService_ChangePassword_AdminNotFound(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	adminRepo := repository.NewAdminRepository(db)
+	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
+	svc := NewAdminAuthService(adminRepo, jwtManager)
+
+	err := svc.ChangePassword("non-existent-admin-id", "any", "new-password-123")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "admin not found")
 }

@@ -26,6 +26,11 @@ type Config struct {
 	LogLevel              string
 	AutoSeed              bool
 	SeedSQLPath           string
+	BaseURL               string
+	CORSAllowedOrigins    string
+	RateLimitRPS          int
+	RateLimitBurst        int
+	MaxBodySize           int64
 }
 
 // Load 从 .env 文件和环境变量中读取配置。
@@ -48,19 +53,27 @@ func Load(envPath string) (*Config, error) {
 		JWTExpireHours:        getEnvAsInt("JWT_EXPIRE_HOURS", 24),
 		JWTRefreshExpireHours: getEnvAsInt("JWT_REFRESH_EXPIRE_HOURS", 168),
 		DefaultAdminUsername:  getEnv("DEFAULT_ADMIN_USERNAME", "admin"),
-		DefaultAdminPassword:  getEnv("DEFAULT_ADMIN_PASSWORD", "admin123"),
+		DefaultAdminPassword:  getEnv("DEFAULT_ADMIN_PASSWORD", ""),
 		UploadDir:             getEnv("UPLOAD_DIR", "./data/uploads"),
 		MaxUploadSize:         getEnvAsInt64("MAX_UPLOAD_SIZE", 10*1024*1024),
 		LogLevel:              getEnv("LOG_LEVEL", "info"),
 		AutoSeed:              getEnvAsBool("AUTO_SEED", false),
 		SeedSQLPath:           getEnv("SEED_SQL_PATH", "./data/seed.sql"),
+		BaseURL:               getEnv("BASE_URL", ""),
+		CORSAllowedOrigins:    getEnv("CORS_ALLOWED_ORIGINS", "*"),
+		RateLimitRPS:          getEnvAsInt("RATE_LIMIT_RPS", 20),
+		RateLimitBurst:        getEnvAsInt("RATE_LIMIT_BURST", 50),
+		MaxBodySize:           getEnvAsInt64("MAX_BODY_SIZE", 10*1024*1024),
 	}
 
 	if cfg.JWTSecret == "change-me-in-production" {
 		fmt.Fprintln(os.Stderr, "[WARN] JWT_SECRET is using default value, please change it in production")
 	}
-	if cfg.ServerMode == "release" && cfg.DefaultAdminPassword == "admin123" {
-		fmt.Fprintln(os.Stderr, "[WARN] DEFAULT_ADMIN_PASSWORD is using default value, please change it in production")
+	if cfg.ServerMode == "release" && (cfg.JWTSecret == "" || cfg.JWTSecret == "change-me-in-production") {
+		return nil, fmt.Errorf("JWT_SECRET must be explicitly configured in release mode")
+	}
+	if cfg.ServerMode == "release" && cfg.DefaultAdminPassword == "" {
+		return nil, fmt.Errorf("DEFAULT_ADMIN_PASSWORD must be configured in release mode")
 	}
 
 	return cfg, nil

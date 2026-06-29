@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"path/filepath"
-
 	"github.com/gin-gonic/gin"
 	"github.com/molder/borealis/internal/service"
 	"github.com/molder/borealis/pkg/response"
@@ -32,8 +30,12 @@ func (h *AssetHandler) Serve(c *gin.Context) {
 		return
 	}
 
-	localPath := h.assetService.LocalPathFromURL(asset.URL)
+	localPath, err := h.assetService.LocalPathFromURL(asset.URL)
+	if err != nil {
+		response.NotFound(c, "asset not found")
+		return
+	}
 
 	c.Header("Content-Type", asset.MimeType)
-	c.File(filepath.FromSlash(localPath))
+	c.File(localPath)
 }

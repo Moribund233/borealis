@@ -15,6 +15,7 @@ type APIHandler struct {
 	projectService *service.ProjectService
 	siteService    *service.SiteService
 	archiveService *service.ArchiveService
+	rssService     *service.RSSService
 }
 
 // NewAPIHandler 创建 APIHandler 实例。
@@ -23,12 +24,14 @@ func NewAPIHandler(
 	projectService *service.ProjectService,
 	siteService *service.SiteService,
 	archiveService *service.ArchiveService,
+	rssService *service.RSSService,
 ) *APIHandler {
 	return &APIHandler{
 		postService:    postService,
 		projectService: projectService,
 		siteService:    siteService,
 		archiveService: archiveService,
+		rssService:     rssService,
 	}
 }
 
@@ -36,7 +39,7 @@ func NewAPIHandler(
 func (h *APIHandler) GetSite(c *gin.Context) {
 	info, err := h.siteService.GetSiteInfo()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get site info")
 		return
 	}
 	response.OK(c, info)
@@ -51,7 +54,7 @@ func (h *APIHandler) GetNavigation(c *gin.Context) {
 func (h *APIHandler) GetStats(c *gin.Context) {
 	stats, err := h.siteService.GetStats()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get site stats")
 		return
 	}
 	response.OK(c, stats)
@@ -61,7 +64,7 @@ func (h *APIHandler) GetStats(c *gin.Context) {
 func (h *APIHandler) GetTags(c *gin.Context) {
 	tags, err := h.siteService.ListTags()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list tags")
 		return
 	}
 	response.OK(c, tags)
@@ -71,7 +74,7 @@ func (h *APIHandler) GetTags(c *gin.Context) {
 func (h *APIHandler) GetCategories(c *gin.Context) {
 	categories, err := h.siteService.ListCategories()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list categories")
 		return
 	}
 	response.OK(c, categories)
@@ -86,7 +89,7 @@ func (h *APIHandler) ListPosts(c *gin.Context) {
 
 	result, err := h.postService.ListPosts(tag, sort, page, pageSize)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list posts")
 		return
 	}
 	response.OK(c, result)
@@ -97,7 +100,7 @@ func (h *APIHandler) GetPost(c *gin.Context) {
 	slug := c.Param("slug")
 	post, err := h.postService.GetPost(slug)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get post")
 		return
 	}
 	if post == nil {
@@ -111,7 +114,7 @@ func (h *APIHandler) GetPost(c *gin.Context) {
 func (h *APIHandler) GetFeaturedPost(c *gin.Context) {
 	post, err := h.postService.GetFeaturedPost()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get featured post")
 		return
 	}
 	if post == nil {
@@ -127,7 +130,7 @@ func (h *APIHandler) GetRelatedPosts(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "4"))
 	posts, err := h.postService.GetRelatedPosts(slug, limit)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get related posts")
 		return
 	}
 	response.OK(c, posts)
@@ -138,7 +141,7 @@ func (h *APIHandler) GetPostPrevNext(c *gin.Context) {
 	slug := c.Param("slug")
 	nav, err := h.postService.GetPrevNext(slug)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get post navigation")
 		return
 	}
 	response.OK(c, nav)
@@ -149,7 +152,7 @@ func (h *APIHandler) ListProjects(c *gin.Context) {
 	language := c.Query("language")
 	projects, err := h.projectService.ListProjects(language)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list projects")
 		return
 	}
 	response.OK(c, projects)
@@ -159,7 +162,7 @@ func (h *APIHandler) ListProjects(c *gin.Context) {
 func (h *APIHandler) GetFeaturedProject(c *gin.Context) {
 	project, err := h.projectService.GetFeaturedProject()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get featured project")
 		return
 	}
 	if project == nil {
@@ -173,20 +176,18 @@ func (h *APIHandler) GetFeaturedProject(c *gin.Context) {
 func (h *APIHandler) GetArchive(c *gin.Context) {
 	archive, err := h.archiveService.GetArchive()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get archive")
 		return
 	}
 	response.OK(c, archive)
 }
 
-// GetRSS 返回 RSS 订阅（当前返回简单占位）。
+// GetRSS 返回 RSS 2.0 订阅源。
 func (h *APIHandler) GetRSS(c *gin.Context) {
-	c.Data(http.StatusOK, "application/rss+xml; charset=utf-8", []byte(`<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>Borealis Blog</title>
-    <link>http://localhost:8080</link>
-    <description>Full-Stack Engineer</description>
-  </channel>
-</rss>`))
+	rss, err := h.rssService.GenerateRSS()
+	if err != nil {
+		handleInternalError(c, err, "failed to generate rss")
+		return
+	}
+	c.Data(http.StatusOK, "application/rss+xml; charset=utf-8", []byte(rss))
 }

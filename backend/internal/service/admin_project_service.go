@@ -17,13 +17,26 @@ import (
 type AdminProjectService struct {
 	projectRepo *repository.ProjectRepository
 	tagRepo     *repository.TagRepository
+	cache       *SiteCache
 }
 
 // NewAdminProjectService 创建 AdminProjectService 实例。
-func NewAdminProjectService(projectRepo *repository.ProjectRepository, tagRepo *repository.TagRepository) *AdminProjectService {
+// cache 为可选参数；未传入时使用独立的 SiteCache。
+func NewAdminProjectService(projectRepo *repository.ProjectRepository, tagRepo *repository.TagRepository, cache ...*SiteCache) *AdminProjectService {
+	c := NewSiteCache()
+	if len(cache) > 0 && cache[0] != nil {
+		c = cache[0]
+	}
 	return &AdminProjectService{
 		projectRepo: projectRepo,
 		tagRepo:     tagRepo,
+		cache:       c,
+	}
+}
+
+func (s *AdminProjectService) invalidatePublicCache() {
+	if s.cache != nil {
+		s.cache.InvalidatePublic()
 	}
 }
 
@@ -39,10 +52,11 @@ func (s *AdminProjectService) List(req dto.AdminProjectListRequest) (*dto.AdminP
 	}
 
 	var featured *bool
-	if req.Featured == "true" {
+	switch req.Featured {
+	case "true":
 		v := true
 		featured = &v
-	} else if req.Featured == "false" {
+	case "false":
 		v := false
 		featured = &v
 	}
@@ -132,6 +146,7 @@ func (s *AdminProjectService) Create(req dto.CreateProjectRequest) (*dto.AdminPr
 	if err := s.projectRepo.Create(project, tagIDs); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(project.ID)
 }
@@ -184,18 +199,27 @@ func (s *AdminProjectService) Update(id string, req dto.UpdateProjectRequest) (*
 	if err := s.projectRepo.Update(project, tagIDs); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(project.ID)
 }
 
 // Delete 删除项目。
 func (s *AdminProjectService) Delete(id string) error {
-	return s.projectRepo.Delete(id)
+	err := s.projectRepo.Delete(id)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 // Feature 设置项目 Featured 状态。
 func (s *AdminProjectService) Feature(id string, featured bool) error {
-	return s.projectRepo.UpdateFeatured(id, featured)
+	err := s.projectRepo.UpdateFeatured(id, featured)
+	if err == nil {
+		s.invalidatePublicCache()
+	}
+	return err
 }
 
 func (s *AdminProjectService) validateTagIDs(ids []string) ([]string, error) {

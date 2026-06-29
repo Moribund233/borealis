@@ -21,7 +21,7 @@ func NewAdminNavigationHandler(navService *service.AdminNavigationService) *Admi
 func (h *AdminNavigationHandler) GetNavigation(c *gin.Context) {
 	nav, err := h.navService.GetNavigation()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get navigation")
 		return
 	}
 	response.OK(c, nav)
@@ -31,12 +31,12 @@ func (h *AdminNavigationHandler) GetNavigation(c *gin.Context) {
 func (h *AdminNavigationHandler) UpdateNavigation(c *gin.Context) {
 	var req dto.AdminNavigation
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
 	if err := h.navService.UpdateNavigation(req); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to update navigation")
 		return
 	}
 	response.OKWithMessage(c, "navigation updated", nil)

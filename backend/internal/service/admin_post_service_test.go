@@ -15,7 +15,7 @@ func TestAdminPostService_List(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db))
+	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db), nil)
 	result, err := svc.List(dto.AdminPostListRequest{Page: 1, PageSize: 10})
 	require.NoError(t, err)
 	assert.Equal(t, int64(5), result.Total)
@@ -26,7 +26,7 @@ func TestAdminPostService_List_WithSearch(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db))
+	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db), nil)
 	result, err := svc.List(dto.AdminPostListRequest{Search: "Rust", Page: 1, PageSize: 10})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), result.Total)
@@ -38,7 +38,7 @@ func TestAdminPostService_GetByID(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	postRepo := repository.NewPostRepository(db)
-	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db))
+	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db), nil)
 	existing, err := postRepo.FindBySlug("distributed-scheduler")
 	require.NoError(t, err)
 
@@ -57,7 +57,7 @@ func TestAdminPostService_Create(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, tags)
 
-	svc := NewAdminPostService(repository.NewPostRepository(db), tagRepo)
+	svc := NewAdminPostService(repository.NewPostRepository(db), tagRepo, nil)
 	post, err := svc.Create(dto.CreatePostRequest{
 		Title:    "New Test Post",
 		Excerpt:  "Excerpt",
@@ -78,7 +78,7 @@ func TestAdminPostService_Create_AutoSlug(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db))
+	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db), nil)
 	post, err := svc.Create(dto.CreatePostRequest{
 		Title:   "distributed-scheduler",
 		Content: "Content",
@@ -92,7 +92,7 @@ func TestAdminPostService_Create_DuplicateSlug(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db))
+	svc := NewAdminPostService(repository.NewPostRepository(db), repository.NewTagRepository(db), nil)
 	post, err := svc.Create(dto.CreatePostRequest{
 		Title:   "Test",
 		Slug:    "distributed-scheduler",
@@ -111,7 +111,7 @@ func TestAdminPostService_Update(t *testing.T) {
 	tags, err := tagRepo.FindAll()
 	require.NoError(t, err)
 
-	svc := NewAdminPostService(postRepo, tagRepo)
+	svc := NewAdminPostService(postRepo, tagRepo, nil)
 	existing, err := postRepo.FindBySlug("distributed-scheduler")
 	require.NoError(t, err)
 
@@ -131,7 +131,7 @@ func TestAdminPostService_Delete(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	postRepo := repository.NewPostRepository(db)
-	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db))
+	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db), nil)
 	existing, err := postRepo.FindBySlug("distributed-scheduler")
 	require.NoError(t, err)
 
@@ -148,7 +148,7 @@ func TestAdminPostService_Publish(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	postRepo := repository.NewPostRepository(db)
-	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db))
+	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db), nil)
 	existing, err := postRepo.FindBySlug("distributed-scheduler")
 	require.NoError(t, err)
 
@@ -165,7 +165,7 @@ func TestAdminPostService_Feature(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	postRepo := repository.NewPostRepository(db)
-	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db))
+	svc := NewAdminPostService(postRepo, repository.NewTagRepository(db), nil)
 	existing, err := postRepo.FindBySlug("rsc-truth")
 	require.NoError(t, err)
 

@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/molder/borealis/pkg/jwt"
@@ -14,9 +15,11 @@ const AuthContextKey = "auth"
 
 // AuthInfo 保存从 JWT 中解析出的管理员信息，便于后续 handler 使用。
 type AuthInfo struct {
-	AdminID  string `json:"admin_id"`
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	AdminID   string    `json:"admin_id"`
+	Username  string    `json:"username"`
+	Role      string    `json:"role"`
+	TokenID   string    `json:"token_id"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 // AuthRequired 返回一个 Gin 中间件，用于校验请求中的 JWT 访问令牌。
@@ -39,10 +42,23 @@ func AuthRequired(jwtManager *jwt.Manager) gin.HandlerFunc {
 			return
 		}
 
+		if jwtManager.IsBlacklisted(claims.TokenID) {
+			response.Error(c, http.StatusUnauthorized, "token has been revoked")
+			c.Abort()
+			return
+		}
+
+		var expiresAt time.Time
+		if claims.ExpiresAt != nil {
+			expiresAt = claims.ExpiresAt.Time
+		}
+
 		c.Set(AuthContextKey, AuthInfo{
-			AdminID:  claims.AdminID,
-			Username: claims.Username,
-			Role:     claims.Role,
+			AdminID:   claims.AdminID,
+			Username:  claims.Username,
+			Role:      claims.Role,
+			TokenID:   claims.TokenID,
+			ExpiresAt: expiresAt,
 		})
 		c.Next()
 	}

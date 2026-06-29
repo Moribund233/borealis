@@ -10,16 +10,17 @@ import (
 
 	"github.com/molder/borealis/internal/config"
 	"github.com/molder/borealis/internal/model"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
-// Run 根据配置执行 seed。
+// Run 根据配置执行业务 seed 数据。
 //
 // 行为规则：
-//   - force 为 true 时，先清空相关表，然后执行 SQL seed 文件并重新创建管理员账号；
+//   - force 为 true 时，先清空业务相关表，然后执行 SQL seed 文件；
 //   - force 为 false 时，仅当 cfg.AutoSeed 为 true 且数据库为空时才执行 seed；
 //   - 其他情况直接跳过，避免污染已有数据。
+//
+// 注意：管理员账号初始化不属于 seed，由 internal/admininit 在启动时独立处理。
 func Run(db *gorm.DB, cfg *config.Config, force bool) error {
 	if cfg == nil {
 		cfg = &config.Config{}
@@ -56,10 +57,6 @@ func Run(db *gorm.DB, cfg *config.Config, force bool) error {
 		return err
 	}
 
-	if err := seedAdmin(db, cfg); err != nil {
-		return err
-	}
-
 	slog.Info("seed completed", slog.String("path", seedPath), slog.Bool("force", force))
 	return nil
 }
@@ -81,7 +78,7 @@ func clearTables(db *gorm.DB) error {
 		defer tx.Exec("PRAGMA foreign_keys = ON")
 		models := []interface{}{
 			&model.Post{}, &model.Project{}, &model.Tag{}, &model.Category{},
-			&model.Asset{}, &model.SiteConfig{}, &model.Admin{},
+			&model.Asset{}, &model.SiteConfig{},
 		}
 		for _, m := range models {
 			if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(m).Error; err != nil {
@@ -132,27 +129,4 @@ func execSeedSQL(db *gorm.DB, path string) error {
 		return fmt.Errorf("failed to read seed sql file: %w", err)
 	}
 	return nil
-}
-
-// seedAdmin 创建默认管理员账号。密码由配置提供，不写入 seed.sql。
-func seedAdmin(db *gorm.DB, cfg *config.Config) error {
-	if cfg == nil {
-		cfg = &config.Config{
-			DefaultAdminUsername: "admin",
-			DefaultAdminPassword: "admin123",
-		}
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(cfg.DefaultAdminPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("failed to hash admin password: %w", err)
-	}
-
-	admin := model.Admin{
-		Username:     cfg.DefaultAdminUsername,
-		PasswordHash: string(hash),
-		Email:        cfg.DefaultAdminUsername + "@example.com",
-		Role:         model.AdminRoleOwner,
-	}
-	return db.Create(&admin).Error
 }

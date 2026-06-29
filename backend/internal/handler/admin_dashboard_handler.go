@@ -20,7 +20,7 @@ func NewAdminDashboardHandler(dashboardService *service.AdminDashboardService) *
 func (h *AdminDashboardHandler) GetDashboard(c *gin.Context) {
 	data, err := h.dashboardService.GetDashboard()
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get dashboard")
 		return
 	}
 	response.OK(c, data)

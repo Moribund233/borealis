@@ -93,6 +93,30 @@ func TestAuthRequired_WrongTokenType(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }
 
+func TestAuthRequired_BlacklistedToken(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	m := newTestJWTManager(t)
+	token, _, err := m.GeneratePair("admin-001", "admin", "owner")
+	requireNoError(t, err)
+
+	claims, err := m.ParseAccessToken(token)
+	requireNoError(t, err)
+	m.Blacklist(claims.TokenID, claims.ExpiresAt.Time)
+
+	r := gin.New()
+	r.GET("/protected", AuthRequired(m), func(c *gin.Context) {
+		response.OK(c, nil)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Contains(t, w.Body.String(), "token has been revoked")
+}
+
 func TestRoleRequired_Allowed(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	m := newTestJWTManager(t)

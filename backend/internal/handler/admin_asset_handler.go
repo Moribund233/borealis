@@ -70,7 +70,7 @@ func (h *AdminAssetHandler) List(c *gin.Context) {
 
 	result, err := h.assetService.List(req)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list assets")
 		return
 	}
 	response.OK(c, result)

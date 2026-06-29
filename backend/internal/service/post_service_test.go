@@ -13,7 +13,7 @@ func TestPostService_ListPosts(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewPostService(repository.NewPostRepository(db))
+	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
 	result, err := svc.ListPosts("", "latest", 1, 10)
 	require.NoError(t, err)
 	assert.Equal(t, int64(5), result.Total)
@@ -24,7 +24,7 @@ func TestPostService_GetPost(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewPostService(repository.NewPostRepository(db))
+	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
 	post, err := svc.GetPost("rsc-truth")
 	require.NoError(t, err)
 	require.NotNil(t, post)
@@ -36,7 +36,7 @@ func TestPostService_GetRelatedPosts(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewPostService(repository.NewPostRepository(db))
+	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
 	posts, err := svc.GetRelatedPosts("k8s-antipatterns", 4)
 	require.NoError(t, err)
 	assert.NotEmpty(t, posts)
@@ -46,7 +46,7 @@ func TestPostService_GetPrevNext(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewPostService(repository.NewPostRepository(db))
+	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
 	nav, err := svc.GetPrevNext("back-to-monolith")
 	require.NoError(t, err)
 	require.NotNil(t, nav)

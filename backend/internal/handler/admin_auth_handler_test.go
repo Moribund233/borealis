@@ -3,6 +3,7 @@ package handler
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -43,6 +44,7 @@ func newAdminAuthTestServer(t *testing.T) (*gin.Engine, *jwt.Manager) {
 		{
 			protected.POST("/logout", authHandler.Logout)
 			protected.GET("/profile", authHandler.Profile)
+			protected.PUT("/password", authHandler.ChangePassword)
 		}
 	}
 
@@ -65,7 +67,7 @@ func TestAdminAuthHandler_Login_Success(t *testing.T) {
 	r, _ := newAdminAuthTestServer(t)
 	w := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
 		Username: "admin",
-		Password: "admin123",
+		Password: "test-password-for-testutil-only",
 	})
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -105,7 +107,7 @@ func TestAdminAuthHandler_Refresh_Success(t *testing.T) {
 	r, _ := newAdminAuthTestServer(t)
 	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
 		Username: "admin",
-		Password: "admin123",
+		Password: "test-password-for-testutil-only",
 	})
 
 	var resp response.Response
@@ -131,7 +133,7 @@ func TestAdminAuthHandler_Profile(t *testing.T) {
 	r, _ := newAdminAuthTestServer(t)
 	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
 		Username: "admin",
-		Password: "admin123",
+		Password: "test-password-for-testutil-only",
 	})
 
 	var resp response.Response
@@ -167,7 +169,7 @@ func TestAdminAuthHandler_Logout(t *testing.T) {
 	r, _ := newAdminAuthTestServer(t)
 	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
 		Username: "admin",
-		Password: "admin123",
+		Password: "test-password-for-testutil-only",
 	})
 
 	var resp response.Response
@@ -182,4 +184,136 @@ func TestAdminAuthHandler_Logout(t *testing.T) {
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestAdminAuthHandler_Logout_BlacklistsToken(t *testing.T) {
+	r, _ := newAdminAuthTestServer(t)
+	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "test-password-for-testutil-only",
+	})
+
+	var resp response.Response
+	require.NoError(t, json.Unmarshal(loginResp.Body.Bytes(), &resp))
+	data, _ := json.Marshal(resp.Data)
+	var login dto.AdminLoginResponse
+	require.NoError(t, json.Unmarshal(data, &login))
+
+	// 登出
+	logoutReq := httptest.NewRequest(http.MethodPost, "/api/admin/logout", nil)
+	logoutReq.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	r.ServeHTTP(httptest.NewRecorder(), logoutReq)
+
+	// 再次使用同一 token 访问受保护接口应被拦截
+	profileReq := httptest.NewRequest(http.MethodGet, "/api/admin/profile", nil)
+	profileReq.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, profileReq)
+
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Contains(t, w.Body.String(), "token has been revoked")
+}
+
+func TestAdminAuthHandler_ChangePassword_Success(t *testing.T) {
+	r, _ := newAdminAuthTestServer(t)
+	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "test-password-for-testutil-only",
+	})
+
+	var resp response.Response
+	require.NoError(t, json.Unmarshal(loginResp.Body.Bytes(), &resp))
+	data, _ := json.Marshal(resp.Data)
+	var login dto.AdminLoginResponse
+	require.NoError(t, json.Unmarshal(data, &login))
+
+	req := httptest.NewRequest(http.MethodPut, "/api/admin/password", nil)
+	req.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	req.Header.Set("Content-Type", "application/json")
+	body, _ := json.Marshal(dto.AdminChangePasswordRequest{
+		OldPassword: "test-password-for-testutil-only",
+		NewPassword: "new-password-123",
+	})
+	req.Body = io.NopCloser(bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	// 旧密码应无法登录
+	oldLoginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "test-password-for-testutil-only",
+	})
+	assert.Equal(t, http.StatusUnauthorized, oldLoginResp.Code)
+
+	// 新密码应可登录
+	newLoginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "new-password-123",
+	})
+	assert.Equal(t, http.StatusOK, newLoginResp.Code)
+}
+
+func TestAdminAuthHandler_ChangePassword_WrongOldPassword(t *testing.T) {
+	r, _ := newAdminAuthTestServer(t)
+	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "test-password-for-testutil-only",
+	})
+
+	var resp response.Response
+	require.NoError(t, json.Unmarshal(loginResp.Body.Bytes(), &resp))
+	data, _ := json.Marshal(resp.Data)
+	var login dto.AdminLoginResponse
+	require.NoError(t, json.Unmarshal(data, &login))
+
+	req := httptest.NewRequest(http.MethodPut, "/api/admin/password", nil)
+	req.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	req.Header.Set("Content-Type", "application/json")
+	body, _ := json.Marshal(dto.AdminChangePasswordRequest{
+		OldPassword: "wrong-password",
+		NewPassword: "new-password-123",
+	})
+	req.Body = io.NopCloser(bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestAdminAuthHandler_ChangePassword_Unauthorized(t *testing.T) {
+	r, _ := newAdminAuthTestServer(t)
+	w := performJSONRequest(r, http.MethodPut, "/api/admin/password", dto.AdminChangePasswordRequest{
+		OldPassword: "test-password-for-testutil-only",
+		NewPassword: "new-password-123",
+	})
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestAdminAuthHandler_ChangePassword_InvalidRequest(t *testing.T) {
+	r, _ := newAdminAuthTestServer(t)
+	loginResp := performJSONRequest(r, http.MethodPost, "/api/admin/login", dto.AdminLoginRequest{
+		Username: "admin",
+		Password: "test-password-for-testutil-only",
+	})
+
+	var resp response.Response
+	require.NoError(t, json.Unmarshal(loginResp.Body.Bytes(), &resp))
+	data, _ := json.Marshal(resp.Data)
+	var login dto.AdminLoginResponse
+	require.NoError(t, json.Unmarshal(data, &login))
+
+	req := httptest.NewRequest(http.MethodPut, "/api/admin/password", nil)
+	req.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	req.Header.Set("Content-Type", "application/json")
+	body, _ := json.Marshal(map[string]string{
+		"old_password": "test-password-for-testutil-only",
+		"new_password": "123",
+	})
+	req.Body = io.NopCloser(bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }

@@ -120,7 +120,7 @@ func TestAdminAssetHandler_List(t *testing.T) {
 }
 
 func TestAdminAssetHandler_Delete(t *testing.T) {
-	r, _ := newAdminAssetTestServer(t)
+	r, uploadDir := newAdminAssetTestServer(t)
 	token := adminLogin(t, r)
 	uploadRec := performUploadRequest(r, "/api/admin/upload", token, "delete.png", "x")
 
@@ -135,8 +135,9 @@ func TestAdminAssetHandler_Delete(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	// 验证磁盘文件已删除
-	localPath := strings.TrimPrefix(items[0].URL, "/uploads")
-	_, err := os.Stat(filepath.Join("ignored", localPath))
+	relPath := strings.TrimPrefix(items[0].URL, "/uploads/")
+	localPath := filepath.Join(uploadDir, filepath.FromSlash(relPath))
+	_, err := os.Stat(localPath)
 	assert.True(t, os.IsNotExist(err) || err != nil)
 }
 

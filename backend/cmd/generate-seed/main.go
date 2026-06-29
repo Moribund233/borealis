@@ -274,24 +274,84 @@ func main() {
 			{"label": "rss.xml", "path": "/rss.xml"},
 		},
 	})
+	pathJSON, _ := json.Marshal(map[string]string{
+		"user": "dev",
+		"host": "nexus",
+		"dir":  "~/blog",
+	})
+	techStackJSON, _ := json.Marshal([]map[string]any{
+		{"name": "TypeScript", "level": 95},
+		{"name": "React / Next", "level": 92},
+		{"name": "Node.js", "level": 90},
+		{"name": "Go", "level": 82},
+		{"name": "Python", "level": 78},
+		{"name": "Rust", "level": 55},
+		{"name": "K8s / Docker", "level": 80},
+	})
+	bootLinesJSON, _ := json.Marshal([]string{
+		"[ OK ] Starting nexus.blog kernel...",
+		"[ OK ] Loading modules: react, node, go, rust",
+		"[ OK ] Mounting /dev/creativity",
+		"[ OK ] Initializing neural network...",
+		"[ OK ] Brewing coffee ☕☕☕",
+		"[ OK ] Welcome, developer.",
+	})
+	projectStatsJSON, _ := json.Marshal(map[string]string{
+		"total":        "12",
+		"stars":        "2.4k",
+		"forks":        "340",
+		"contributors": "86",
+	})
+	ghStatsJSON, _ := json.Marshal(map[string]any{
+		"repos":         24,
+		"stars":         2845,
+		"forks":         340,
+		"contributions": 1247,
+		"openIssues":    12,
+		"openPRs":       4,
+	})
+	languagesJSON, _ := json.Marshal([]map[string]any{
+		{"name": "Go", "pct": 35, "color": "#00ADD8"},
+		{"name": "TypeScript", "pct": 28, "color": "#3178c6"},
+		{"name": "Python", "pct": 18, "color": "#3572A5"},
+		{"name": "Rust", "pct": 12, "color": "#DE4C36"},
+		{"name": "HCL", "pct": 7, "color": "#f18e33"},
+	})
+	topReposJSON, _ := json.Marshal([]map[string]string{
+		{"name": "scheduler", "stars": "1.2k"},
+		{"name": "codereview-agent", "stars": "847"},
+		{"name": "blog-starter", "stars": "623"},
+		{"name": "devkit-cli", "stars": "512"},
+	})
 
 	buf.WriteString("-- site_configs\n")
 	configs := []struct{ key, value, group string }{
 		{"title", "~/dev/blog", "site"},
 		{"description", "Full-Stack Engineer", "site"},
 		{"version", "v2.4.1", "site"},
+		{"path", string(pathJSON), "site"},
 		{"author_name", "Nexus Chen", "author"},
 		{"author_handle", "@nexus_dev", "author"},
 		{"author_role", "Full-Stack Engineer", "author"},
 		{"author_bio", "写代码 · 造轮子 · 偶尔写诗\n8 年全栈 · 开源爱好者 · 远程工作者", "author"},
 		{"author_location", "Remote · Shanghai", "author"},
 		{"author_email", "hello@example.com", "author"},
+		{"author_reading", "DDIA", "author"},
+		{"author_listening", "Lo-fi Beats", "author"},
+		{"author_status", "Shipping v2.5", "author"},
+		{"author_avatar", "", "author"},
 		{"stats_posts", "42", "stats"},
 		{"stats_reads", "128k", "stats"},
 		{"stats_projects", "12", "stats"},
 		{"stats_stars", "2.4k", "stats"},
 		{"social", string(socialJSON), "site"},
 		{"navigation", string(navJSON), "site"},
+		{"tech_stack", string(techStackJSON), "site"},
+		{"boot_lines", string(bootLinesJSON), "site"},
+		{"project_stats", string(projectStatsJSON), "stats"},
+		{"gh_stats", string(ghStatsJSON), "stats"},
+		{"languages", string(languagesJSON), "stats"},
+		{"top_repos", string(topReposJSON), "stats"},
 	}
 	for _, c := range configs {
 		fmt.Fprintf(&buf, "INSERT INTO site_configs (id, key, value, \"group\", created_at, updated_at) VALUES ('%s', '%s', '%s', '%s', datetime('now'), datetime('now'));\n",

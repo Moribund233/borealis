@@ -8,10 +8,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/molder/borealis/internal/admininit"
 	"github.com/molder/borealis/internal/config"
 	"github.com/molder/borealis/internal/handler"
 	"github.com/molder/borealis/internal/middleware"
@@ -24,6 +27,10 @@ import (
 )
 
 func main() {
+	// 根据 AUTO_SEED 环境变量或 -seed 命令行标志决定是否插入业务 seed 数据。
+	forceSeed := flag.Bool("seed", false, "force seed database before starting")
+	flag.Parse()
+
 	cfg, err := config.Load("")
 	if err != nil {
 		slog.Error("failed to load config", slog.String("error", err.Error()))
@@ -38,9 +45,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 根据 AUTO_SEED 环境变量或 -seed 命令行标志决定是否插入 seed 数据。
-	forceSeed := flag.Bool("seed", false, "force seed database before starting")
-	flag.Parse()
+	// 管理员账号初始化属于系统默认行为，与业务 seed 数据解耦。
+	// 只要 admins 表为空，就会使用环境变量中的密码创建默认管理员。
+	if err := admininit.InitDefaultAdmin(db, cfg); err != nil {
+		slog.Error("failed to init admin account", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+
 	if err := seed.Run(db, cfg, *forceSeed); err != nil {
 		slog.Error("failed to seed database", slog.String("error", err.Error()))
 		os.Exit(1)
@@ -59,6 +70,20 @@ func main() {
 	}
 
 	r := gin.New()
+	r.MaxMultipartMemory = cfg.MaxUploadSize
+
+	corsCfg := cors.DefaultConfig()
+	if cfg.CORSAllowedOrigins == "*" {
+		corsCfg.AllowAllOrigins = true
+	} else {
+		corsCfg.AllowOrigins = strings.Split(cfg.CORSAllowedOrigins, ",")
+	}
+	corsCfg.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
+	corsCfg.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
+	r.Use(cors.New(corsCfg))
+
+	r.Use(middleware.MaxBodySize(cfg.MaxBodySize))
+	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	r.Use(gin.Recovery())
 	r.Use(middleware.RequestLogger())
 
@@ -71,11 +96,12 @@ func main() {
 	adminRepo := repository.NewAdminRepository(db)
 	assetRepo := repository.NewAssetRepository(db)
 
-	postService := service.NewPostService(postRepo)
-	projectService := service.NewProjectService(projectRepo)
 	siteCache := service.NewSiteCache()
+	postService := service.NewPostService(postRepo, siteCache)
+	projectService := service.NewProjectService(projectRepo, siteCache)
 	siteService := service.NewSiteService(cfgRepo, tagRepo, categoryRepo, siteCache)
-	archiveService := service.NewArchiveService(postRepo)
+	archiveService := service.NewArchiveService(postRepo, siteCache)
+	rssService := service.NewRSSService(cfg, postRepo, siteService)
 
 	jwtManager := jwt.NewManager(
 		cfg.JWTSecret,
@@ -84,14 +110,15 @@ func main() {
 	)
 	adminAuthService := service.NewAdminAuthService(adminRepo, jwtManager)
 	adminDashboardService := service.NewAdminDashboardService(postRepo, projectRepo, tagRepo, categoryRepo)
-	adminPostService := service.NewAdminPostService(postRepo, tagRepo)
-	adminProjectService := service.NewAdminProjectService(projectRepo, tagRepo)
-	adminTagService := service.NewAdminTagService(tagRepo)
+	adminPostService := service.NewAdminPostService(postRepo, tagRepo, siteCache)
+	adminProjectService := service.NewAdminProjectService(projectRepo, tagRepo, siteCache)
+	adminTagService := service.NewAdminTagService(tagRepo, siteCache)
 	adminAssetService := service.NewAdminAssetService(assetRepo, cfg.UploadDir, cfg.MaxUploadSize, "/uploads")
 	adminSiteService := service.NewAdminSiteService(cfgRepo, siteCache)
 	adminNavService := service.NewAdminNavigationService(cfgRepo, siteCache)
+	adminSettingsService := service.NewAdminSettingsService(cfgRepo)
 
-	apiHandler := handler.NewAPIHandler(postService, projectService, siteService, archiveService)
+	apiHandler := handler.NewAPIHandler(postService, projectService, siteService, archiveService, rssService)
 	adminAuthHandler := handler.NewAdminAuthHandler(adminAuthService)
 	adminDashboardHandler := handler.NewAdminDashboardHandler(adminDashboardService)
 	adminPostHandler := handler.NewAdminPostHandler(adminPostService)
@@ -100,10 +127,13 @@ func main() {
 	adminAssetHandler := handler.NewAdminAssetHandler(adminAssetService)
 	adminSiteHandler := handler.NewAdminSiteHandler(adminSiteService)
 	adminNavHandler := handler.NewAdminNavigationHandler(adminNavService)
+	adminSettingsHandler := handler.NewAdminSettingsHandler(adminSettingsService)
 	assetHandler := handler.NewAssetHandler(adminAssetService)
 
 	// 公开路由
-	healthHandler := handler.NewHealthHandler()
+	healthHandler := handler.NewHealthHandler(func() error {
+		return db.Raw("SELECT 1").Error
+	})
 	r.GET("/health", healthHandler.Check)
 
 	api := r.Group("/api")
@@ -138,6 +168,7 @@ func main() {
 		{
 			admin.POST("/logout", adminAuthHandler.Logout)
 			admin.GET("/profile", adminAuthHandler.Profile)
+			admin.PUT("/password", adminAuthHandler.ChangePassword)
 			admin.GET("/dashboard", adminDashboardHandler.GetDashboard)
 
 			admin.GET("/posts", adminPostHandler.List)
@@ -174,6 +205,9 @@ func main() {
 			admin.PUT("/site", adminSiteHandler.UpdateSiteConfig)
 			admin.GET("/navigation", adminNavHandler.GetNavigation)
 			admin.PUT("/navigation", adminNavHandler.UpdateNavigation)
+
+			admin.GET("/settings", adminSettingsHandler.GetSettings)
+			admin.PUT("/settings", adminSettingsHandler.UpdateSettings)
 		}
 	}
 	r.GET("/rss.xml", apiHandler.GetRSS)

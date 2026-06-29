@@ -21,13 +21,13 @@ func NewAdminProjectHandler(projectService *service.AdminProjectService) *AdminP
 func (h *AdminProjectHandler) List(c *gin.Context) {
 	var req dto.AdminProjectListRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		response.BadRequest(c, "invalid query: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
 	result, err := h.projectService.List(req)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to list projects")
 		return
 	}
 	response.OK(c, result)
@@ -38,7 +38,7 @@ func (h *AdminProjectHandler) GetByID(c *gin.Context) {
 	id := c.Param("id")
 	project, err := h.projectService.GetByID(id)
 	if err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to get project")
 		return
 	}
 	if project == nil {
@@ -52,7 +52,7 @@ func (h *AdminProjectHandler) GetByID(c *gin.Context) {
 func (h *AdminProjectHandler) Create(c *gin.Context) {
 	var req dto.CreateProjectRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *AdminProjectHandler) Update(c *gin.Context) {
 	id := c.Param("id")
 	var req dto.UpdateProjectRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: "+err.Error())
+		handleBadRequest(c, err)
 		return
 	}
 
@@ -89,7 +89,7 @@ func (h *AdminProjectHandler) Update(c *gin.Context) {
 func (h *AdminProjectHandler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.projectService.Delete(id); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to delete project")
 		return
 	}
 	response.OKWithMessage(c, "project deleted", nil)
@@ -110,7 +110,7 @@ type projectBoolAction func(string) error
 func (h *AdminProjectHandler) updateBool(c *gin.Context, action projectBoolAction) {
 	id := c.Param("id")
 	if err := action(id); err != nil {
-		response.InternalServerError(c, err.Error())
+		handleInternalError(c, err, "failed to update project")
 		return
 	}
 	response.OKWithMessage(c, "ok", nil)

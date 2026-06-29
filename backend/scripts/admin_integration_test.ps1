@@ -3,7 +3,9 @@
 
 param(
     [string]$BaseUrl = "http://localhost:8080",
-    [int]$WaitSeconds = 3
+    [int]$WaitSeconds = 3,
+    [string]$AdminUsername = "admin",
+    [string]$AdminPassword = "integration-test-password"
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,6 +24,8 @@ function Build-Server {
 
 function Start-Server {
     Write-Host "[INFO] Starting server with force seed..." -ForegroundColor Cyan
+    # 为集成测试提供临时管理员密码，避免依赖 .env 中的默认值。
+    [Environment]::SetEnvironmentVariable("DEFAULT_ADMIN_PASSWORD", $AdminPassword, "Process")
     $proc = Start-Process -FilePath $serverExe -ArgumentList "-seed" -WorkingDirectory $backendDir -PassThru -WindowStyle Hidden
     Start-Sleep -Seconds $WaitSeconds
     return $proc
@@ -157,7 +161,7 @@ try {
     }
 
     # 3. 正常登录
-    $login = Invoke-AdminLogin "admin" "admin123"
+    $login = Invoke-AdminLogin $AdminUsername $AdminPassword
     if (-not $login.access_token -or -not $login.refresh_token) {
         throw "Missing tokens in login response"
     }

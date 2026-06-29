@@ -60,13 +60,44 @@ func TestAdminAssetService_Upload(t *testing.T) {
 	assert.NotEmpty(t, item.FileKey)
 	assert.NotEmpty(t, item.URL)
 	assert.True(t, strings.HasPrefix(item.URL, "/uploads/"))
+	assert.NotContains(t, item.URL, "\\")
 	assert.Contains(t, item.MimeType, "image")
 
 	// 验证磁盘文件已写入
-	localPath := svc.LocalPathFromURL(item.URL)
+	localPath, err := svc.LocalPathFromURL(item.URL)
+	require.NoError(t, err)
 	_, err = os.Stat(localPath)
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(localPath, uploadDir))
+}
+
+func TestAdminAssetService_Upload_URLUsesForwardSlash(t *testing.T) {
+	svc, _ := newAdminAssetService(t)
+	fh := makeMultipartFile(t, "hello.png", "fake image content")
+
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+
+	url := items[0].URL
+	assert.True(t, strings.HasPrefix(url, "/uploads/"))
+	assert.NotContains(t, url, "\\")
+
+	// URL 应能正确映射回本地文件
+	localPath, err := svc.LocalPathFromURL(url)
+	require.NoError(t, err)
+	_, err = os.Stat(localPath)
+	require.NoError(t, err)
+}
+
+func TestAdminAssetService_LocalPathFromURL_PathTraversal(t *testing.T) {
+	svc, _ := newAdminAssetService(t)
+
+	_, err := svc.LocalPathFromURL("/uploads/../../etc/passwd")
+	assert.Error(t, err)
+
+	_, err = svc.LocalPathFromURL("/uploads/")
+	assert.Error(t, err)
 }
 
 func TestAdminAssetService_Upload_Markdown(t *testing.T) {
@@ -121,7 +152,8 @@ func TestAdminAssetService_Delete(t *testing.T) {
 	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
 	require.NoError(t, err)
 
-	localPath := svc.LocalPathFromURL(items[0].URL)
+	localPath, err := svc.LocalPathFromURL(items[0].URL)
+	require.NoError(t, err)
 	_, err = os.Stat(localPath)
 	require.NoError(t, err)
 

@@ -25,11 +25,14 @@ func newTestServer(t *testing.T) (*gin.Engine, *gorm.DB) {
 	categoryRepo := repository.NewCategoryRepository(db)
 	cfgRepo := repository.NewSiteConfigRepository(db)
 
+	siteCache := service.NewSiteCache()
+	siteService := service.NewSiteService(cfgRepo, tagRepo, categoryRepo, siteCache)
 	apiHandler := NewAPIHandler(
-		service.NewPostService(postRepo),
-		service.NewProjectService(projectRepo),
-		service.NewSiteService(cfgRepo, tagRepo, categoryRepo, nil),
-		service.NewArchiveService(postRepo),
+		service.NewPostService(postRepo, siteCache),
+		service.NewProjectService(projectRepo, siteCache),
+		siteService,
+		service.NewArchiveService(postRepo, siteCache),
+		service.NewRSSService(nil, postRepo, siteService),
 	)
 
 	api := r.Group("/api")
@@ -51,6 +54,7 @@ func newTestServer(t *testing.T) (*gin.Engine, *gorm.DB) {
 
 		api.GET("/archive", apiHandler.GetArchive)
 	}
+	r.GET("/rss.xml", apiHandler.GetRSS)
 
 	return r, db
 }

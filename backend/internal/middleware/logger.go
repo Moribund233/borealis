@@ -25,13 +25,18 @@ func RequestLogger() gin.HandlerFunc {
 			path = path + "?" + raw
 		}
 
-		slog.Info("request",
+		logAttrs := []any{
 			slog.String("client_ip", clientIP),
 			slog.String("method", method),
 			slog.String("path", path),
 			slog.Int("status", statusCode),
 			slog.Duration("latency", latency),
 			slog.Int("errors", len(c.Errors)),
-		)
+		}
+		if info, ok := GetAuthInfo(c); ok && info.AdminID != "" {
+			logAttrs = append(logAttrs, slog.String("admin_id", info.AdminID))
+		}
+
+		slog.Info("request", logAttrs...)
 	}
 }

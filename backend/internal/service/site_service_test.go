@@ -24,8 +24,17 @@ func TestSiteService_GetSiteInfo(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "~/dev/blog", info.Title)
 	assert.Equal(t, "Nexus Chen", info.Author.Name)
+	assert.Equal(t, "DDIA", info.Author.Reading)
+	assert.Equal(t, "Shipping v2.5", info.Author.Status)
 	assert.Equal(t, "42", info.Stats.Posts)
 	assert.Len(t, info.Social, 4)
+	assert.Equal(t, "dev", info.Path.User)
+	assert.Len(t, info.TechStack, 7)
+	assert.Len(t, info.BootLines, 6)
+	assert.Equal(t, "12", info.ProjectStats.Total)
+	assert.Equal(t, 24, info.GhStats.Repos)
+	assert.Len(t, info.Languages, 5)
+	assert.Len(t, info.TopRepos, 4)
 
 	// 第二次应从缓存读取
 	cached, ok := cache.GetSiteInfo()

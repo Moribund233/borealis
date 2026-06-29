@@ -11,20 +11,34 @@ import (
 // ArchiveService 归档业务逻辑。
 type ArchiveService struct {
 	postRepo *repository.PostRepository
+	cache    *SiteCache
 }
 
 // NewArchiveService 创建 ArchiveService 实例。
-func NewArchiveService(postRepo *repository.PostRepository) *ArchiveService {
-	return &ArchiveService{postRepo: postRepo}
+func NewArchiveService(postRepo *repository.PostRepository, cache *SiteCache) *ArchiveService {
+	if cache == nil {
+		cache = NewSiteCache()
+	}
+	return &ArchiveService{postRepo: postRepo, cache: cache}
 }
 
-// GetArchive 返回按年月分组的文章归档数据。
+// GetArchive 返回按年月分组的文章归档数据，优先从缓存读取。
 func (s *ArchiveService) GetArchive() ([]dto.ArchiveYear, error) {
-	posts, _, err := s.postRepo.FindAll("", model.PostStatusPublished, "oldest", 1, 10000)
+	if cached, ok := s.cache.GetArchive(); ok {
+		return cached, nil
+	}
+
+	posts, err := s.postRepo.FindPublishedForArchive(model.PostStatusPublished)
 	if err != nil {
 		return nil, err
 	}
 
+	result := buildArchive(posts)
+	s.cache.SetArchive(result)
+	return result, nil
+}
+
+func buildArchive(posts []model.Post) []dto.ArchiveYear {
 	groups := make(map[int]map[string][]dto.ArchiveEntry)
 	for _, p := range posts {
 		if p.Date == nil {
@@ -78,7 +92,7 @@ func (s *ArchiveService) GetArchive() ([]dto.ArchiveYear, error) {
 		})
 	}
 
-	return result, nil
+	return result
 }
 
 func pickDotColor(tags []model.Tag) string {

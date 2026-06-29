@@ -7,6 +7,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -83,14 +84,14 @@ func (s *AdminAssetService) Upload(files []*multipart.FileHeader, adminID string
 		// 生成唯一 file_key 与存储路径
 		fileKey := uuid.Must(uuid.NewV7()).String()
 		now := time.Now()
-		relDir := filepath.Join(now.Format("2006"), now.Format("01"))
+		relDir := path.Join(now.Format("2006"), now.Format("01"))
 		fileName := fileKey
 		if ext != "" {
 			fileName += ext
 		}
-		diskDir := filepath.Join(s.uploadDir, relDir)
+		diskDir := filepath.Join(s.uploadDir, now.Format("2006"), now.Format("01"))
 		diskPath := filepath.Join(diskDir, fileName)
-		relPath := filepath.Join(relDir, fileName)
+		relPath := path.Join(relDir, fileName)
 
 		if err := os.MkdirAll(diskDir, 0o755); err != nil {
 			return nil, fmt.Errorf("failed to create upload directory: %w", err)
@@ -114,7 +115,7 @@ func (s *AdminAssetService) Upload(files []*multipart.FileHeader, adminID string
 		asset := &model.Asset{
 			FileName:    fileHeader.Filename,
 			FileKey:     fileKey,
-			URL:         s.publicPath + "/" + strings.ReplaceAll(relPath, "\\", "/"),
+			URL:         path.Join(s.publicPath, relPath),
 			MimeType:    detectedMime,
 			Size:        written,
 			StorageType: model.StorageTypeLocal,
@@ -174,7 +175,9 @@ func (s *AdminAssetService) Delete(id string) error {
 
 	// 删除磁盘文件；如果文件不存在也继续清理数据库记录
 	if asset.URL != "" {
-		_ = os.Remove(s.LocalPathFromURL(asset.URL))
+		if localPath, err := s.LocalPathFromURL(asset.URL); err == nil {
+			_ = os.Remove(localPath)
+		}
 	}
 
 	return s.assetRepo.Delete(id)
@@ -196,14 +199,35 @@ func (s *AdminAssetService) LocalPath(fileKey string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return s.LocalPathFromURL(asset.URL), nil
+	return s.LocalPathFromURL(asset.URL)
 }
 
 // LocalPathFromURL 根据公开 URL 反推本地绝对路径。
-func (s *AdminAssetService) LocalPathFromURL(url string) string {
+// 若 URL 非法或解析后的路径越出 uploadDir，则返回错误。
+func (s *AdminAssetService) LocalPathFromURL(url string) (string, error) {
 	trimmed := strings.TrimPrefix(url, s.publicPath)
 	trimmed = strings.TrimPrefix(trimmed, "/")
-	return filepath.Join(s.uploadDir, trimmed)
+	if trimmed == "" || strings.Contains(trimmed, "..") {
+		return "", fmt.Errorf("invalid asset URL")
+	}
+
+	local := filepath.Join(s.uploadDir, filepath.FromSlash(trimmed))
+	absLocal, err := filepath.Abs(local)
+	if err != nil {
+		return "", err
+	}
+	absBase, err := filepath.Abs(s.uploadDir)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(absBase, absLocal)
+	if err != nil {
+		return "", err
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("asset path escapes upload directory")
+	}
+	return absLocal, nil
 }
 
 // isAllowedFile 校验文件扩展名与 MIME 类型是否在允许范围内。

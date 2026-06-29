@@ -1,7 +1,6 @@
 # === Go Backend ===
-backend/main.exe
-backend/main
-backend/bin/
+*.exe
+backend/bin
 backend/tmp/
 backend/data/*.db
 backend/data/*.db-journal

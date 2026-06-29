@@ -13,7 +13,7 @@ func TestArchiveService_GetArchive(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewArchiveService(repository.NewPostRepository(db))
+	svc := NewArchiveService(repository.NewPostRepository(db), NewSiteCache())
 	archive, err := svc.GetArchive()
 	require.NoError(t, err)
 	require.Len(t, archive, 2)

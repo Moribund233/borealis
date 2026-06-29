@@ -83,7 +83,6 @@
 - [x] 资源管理：`POST /api/admin/upload`、`GET /api/admin/assets`、`DELETE /api/admin/assets/:id`
 - [x] 站点配置：`GET /api/admin/site`、`PUT /api/admin/site`
 - [x] 导航配置：`GET /api/admin/navigation`、`PUT /api/admin/navigation`
-- [ ] 管理员账号：`/api/admin/users`（CRUD，可选）
 
 ### 11.8 前端接入
 - [ ] 替换 `web/src/services/api.tsx` 中的 mock 实现为真实 HTTP 请求
@@ -199,12 +198,6 @@
   - `PUT /api/admin/navigation`：更新导航配置
 - [x] 单元测试 + 集成测试脚本
 
-### Step 8: 管理员账号管理（可选）
-- [ ] 新增 `AdminUserService` 与 `AdminUserHandler`
-- [ ] 实现：列表、创建、编辑角色、重置密码、删除
-- [ ] 注册路由：`/api/admin/users`（CRUD）
-- [ ] 仅 `owner` 角色可访问
-- [ ] 单元测试 + 集成测试脚本
 
 ### Step 9: 管理后台 API 集成测试与联调准备
 - [x] 编写 `backend/scripts/admin_integration_test.ps1`：覆盖登录、刷新、受保护接口访问、登出

@@ -13,11 +13,23 @@ import (
 // AdminTagService 处理管理员标签管理业务逻辑。
 type AdminTagService struct {
 	tagRepo *repository.TagRepository
+	cache   *SiteCache
 }
 
 // NewAdminTagService 创建 AdminTagService 实例。
-func NewAdminTagService(tagRepo *repository.TagRepository) *AdminTagService {
-	return &AdminTagService{tagRepo: tagRepo}
+// cache 为可选参数；未传入时使用独立的 SiteCache。
+func NewAdminTagService(tagRepo *repository.TagRepository, cache ...*SiteCache) *AdminTagService {
+	c := NewSiteCache()
+	if len(cache) > 0 && cache[0] != nil {
+		c = cache[0]
+	}
+	return &AdminTagService{tagRepo: tagRepo, cache: c}
+}
+
+func (s *AdminTagService) invalidatePublicCache() {
+	if s.cache != nil {
+		s.cache.InvalidatePublic()
+	}
 }
 
 // List 返回管理员标签列表。
@@ -94,6 +106,7 @@ func (s *AdminTagService) Create(req dto.CreateTagRequest) (*dto.AdminTagDetail,
 	if err := s.tagRepo.Create(tag); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(tag.ID)
 }
@@ -125,6 +138,7 @@ func (s *AdminTagService) Update(id string, req dto.UpdateTagRequest) (*dto.Admi
 	if err := s.tagRepo.Update(tag); err != nil {
 		return nil, err
 	}
+	s.invalidatePublicCache()
 
 	return s.GetByID(tag.ID)
 }
@@ -138,7 +152,11 @@ func (s *AdminTagService) Delete(id string) error {
 	if postCount > 0 || projectCount > 0 {
 		return fmt.Errorf("tag is referenced by %d post(s) and %d project(s)", postCount, projectCount)
 	}
-	return s.tagRepo.Delete(id)
+	if err := s.tagRepo.Delete(id); err != nil {
+		return err
+	}
+	s.invalidatePublicCache()
+	return nil
 }
 
 func toAdminTagListItem(tag *model.Tag) dto.AdminTagListItem {

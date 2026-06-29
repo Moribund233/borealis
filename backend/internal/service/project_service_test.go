@@ -13,7 +13,7 @@ func TestProjectService_ListProjects(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewProjectService(repository.NewProjectRepository(db))
+	svc := NewProjectService(repository.NewProjectRepository(db), NewSiteCache())
 	projects, err := svc.ListProjects("")
 	require.NoError(t, err)
 	assert.Len(t, projects, 7)
@@ -24,7 +24,7 @@ func TestProjectService_ListProjects_ByLanguage(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewProjectService(repository.NewProjectRepository(db))
+	svc := NewProjectService(repository.NewProjectRepository(db), NewSiteCache())
 	projects, err := svc.ListProjects("Python")
 	require.NoError(t, err)
 	assert.Len(t, projects, 2)
@@ -34,7 +34,7 @@ func TestProjectService_GetFeaturedProject(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
-	svc := NewProjectService(repository.NewProjectRepository(db))
+	svc := NewProjectService(repository.NewProjectRepository(db), NewSiteCache())
 	project, err := svc.GetFeaturedProject()
 	require.NoError(t, err)
 	require.NotNil(t, project)

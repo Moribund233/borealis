@@ -40,6 +40,11 @@ func (r *AdminRepository) UpdateLastLoginAt(id string, t time.Time) error {
 	return r.db.Model(&model.Admin{}).Where("id = ?", id).Update("last_login_at", t).Error
 }
 
+// UpdatePasswordHash 更新管理员密码哈希。
+func (r *AdminRepository) UpdatePasswordHash(id string, passwordHash string) error {
+	return r.db.Model(&model.Admin{}).Where("id = ?", id).Update("password_hash", passwordHash).Error
+}
+
 // ExistsByUsername 检查指定用户名是否已存在。
 func (r *AdminRepository) ExistsByUsername(username string) (bool, error) {
 	var count int64
@@ -47,6 +52,15 @@ func (r *AdminRepository) ExistsByUsername(username string) (bool, error) {
 		return false, err
 	}
 	return count > 0, nil
+}
+
+// Count 返回管理员账号总数。
+func (r *AdminRepository) Count() (int64, error) {
+	var count int64
+	if err := r.db.Model(&model.Admin{}).Count(&count).Error; err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 // Create 创建新管理员账号。

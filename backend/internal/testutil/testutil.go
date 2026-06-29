@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/glebarez/sqlite"
+	"github.com/molder/borealis/internal/admininit"
 	"github.com/molder/borealis/internal/config"
 	"github.com/molder/borealis/internal/seed"
 	"github.com/molder/borealis/pkg/migration"
@@ -38,15 +39,19 @@ func migrationsDirFromCaller() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "migrations")
 }
 
-// SeedTestDB 向测试数据库插入初始 seed 数据。
+// SeedTestDB 向测试数据库插入初始 seed 数据并初始化默认管理员账号。
 func SeedTestDB(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	cfg := &config.Config{
 		DefaultAdminUsername: "admin",
-		DefaultAdminPassword: "admin123",
+		DefaultAdminPassword: "test-password-for-testutil-only",
 		SeedSQLPath:          seedSQLPathFromCaller(),
 	}
-	err := seed.Run(db, cfg, true)
+
+	err := admininit.InitDefaultAdmin(db, cfg)
+	require.NoError(t, err)
+
+	err = seed.Run(db, cfg, true)
 	require.NoError(t, err)
 }
 

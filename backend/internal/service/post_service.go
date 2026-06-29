@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/molder/borealis/internal/dto"
 	"github.com/molder/borealis/internal/model"
@@ -12,20 +13,33 @@ import (
 // PostService 文章业务逻辑。
 type PostService struct {
 	postRepo *repository.PostRepository
+	cache    *SiteCache
 }
 
 // NewPostService 创建 PostService 实例。
-func NewPostService(postRepo *repository.PostRepository) *PostService {
-	return &PostService{postRepo: postRepo}
+func NewPostService(postRepo *repository.PostRepository, cache *SiteCache) *PostService {
+	if cache == nil {
+		cache = NewSiteCache()
+	}
+	return &PostService{postRepo: postRepo, cache: cache}
 }
 
-// ListPosts 返回文章列表。
+func postListCacheKey(tag, sort string, page, pageSize int) string {
+	return fmt.Sprintf("tag=%s&sort=%s&page=%d&size=%d", tag, sort, page, pageSize)
+}
+
+// ListPosts 返回文章列表，优先从缓存读取。
 func (s *PostService) ListPosts(tag, sort string, page, pageSize int) (*dto.PostPagination, error) {
 	if sort == "" {
 		sort = "latest"
 	}
 	pageQuery := dto.PaginationQuery{Page: page, PageSize: pageSize}
 	pageQuery.Normalize()
+
+	cacheKey := postListCacheKey(tag, sort, pageQuery.Page, pageQuery.PageSize)
+	if cached, ok := s.cache.GetPostList(cacheKey); ok {
+		return cached, nil
+	}
 
 	posts, total, err := s.postRepo.FindAll(tag, model.PostStatusPublished, sort, pageQuery.Page, pageQuery.PageSize)
 	if err != nil {
@@ -37,12 +51,14 @@ func (s *PostService) ListPosts(tag, sort string, page, pageSize int) (*dto.Post
 		items = append(items, toPostListItem(&p))
 	}
 
-	return &dto.PostPagination{
+	result := &dto.PostPagination{
 		List:  items,
 		Total: total,
 		Page:  pageQuery.Page,
 		Size:  pageQuery.PageSize,
-	}, nil
+	}
+	s.cache.SetPostList(cacheKey, result)
+	return result, nil
 }
 
 // GetPost 返回文章详情。
@@ -60,8 +76,12 @@ func (s *PostService) GetPost(slug string) (*dto.PostDetail, error) {
 	}, nil
 }
 
-// GetFeaturedPost 返回特色文章。
+// GetFeaturedPost 返回特色文章，优先从缓存读取。
 func (s *PostService) GetFeaturedPost() (*dto.PostListItem, error) {
+	if cached, ok := s.cache.GetFeaturedPost(); ok {
+		return cached, nil
+	}
+
 	post, err := s.postRepo.FindFeatured()
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -70,6 +90,7 @@ func (s *PostService) GetFeaturedPost() (*dto.PostListItem, error) {
 		return nil, err
 	}
 	item := toPostListItem(post)
+	s.cache.SetFeaturedPost(&item)
 	return &item, nil
 }
 

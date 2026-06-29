@@ -107,6 +107,25 @@ func TestPostRepository_FindRecentPublished(t *testing.T) {
 	assert.Equal(t, "distributed-scheduler", posts[0].Slug)
 }
 
+func TestPostRepository_FindPublishedForArchive(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewPostRepository(db)
+	posts, err := repo.FindPublishedForArchive(model.PostStatusPublished)
+	require.NoError(t, err)
+	assert.Len(t, posts, 5)
+
+	for _, p := range posts {
+		assert.NotNil(t, p.Date)
+		assert.NotEmpty(t, p.Slug)
+		assert.NotEmpty(t, p.Title)
+		// 归档查询不应加载正文与摘要
+		assert.Empty(t, p.Content)
+		assert.Empty(t, p.Excerpt)
+	}
+}
+
 func TestPostRepository_FindAllAdmin(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)

@@ -87,25 +87,43 @@ type NavItem struct {
 
 // SiteInfo 站点信息 DTO。
 type SiteInfo struct {
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	Version     string   `json:"version"`
-	Author      Author   `json:"author"`
-	Stats       Stats    `json:"stats"`
-	Social      []Social `json:"social"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
+	Version     string        `json:"version"`
+	Path        SitePath      `json:"path"`
+	Author      Author        `json:"author"`
+	Stats       Stats         `json:"stats"`
+	Social      []Social      `json:"social"`
+	TechStack   []TechStack   `json:"techStack"`
+	BootLines   []string      `json:"bootLines"`
+	ProjectStats ProjectStats `json:"projectStats"`
+	GhStats     GhStats       `json:"ghStats"`
+	Languages   []Language    `json:"languages"`
+	TopRepos    []TopRepo     `json:"topRepos"`
+}
+
+// SitePath 站点路径信息 DTO。
+type SitePath struct {
+	User string `json:"user"`
+	Host string `json:"host"`
+	Dir  string `json:"dir"`
 }
 
 // Author 作者信息 DTO。
 type Author struct {
-	Name     string `json:"name"`
-	Handle   string `json:"handle"`
-	Role     string `json:"role"`
-	Bio      string `json:"bio"`
-	Location string `json:"location"`
-	Email    string `json:"email"`
+	Name      string `json:"name"`
+	Handle    string `json:"handle"`
+	Role      string `json:"role"`
+	Bio       string `json:"bio"`
+	Location  string `json:"location"`
+	Email     string `json:"email"`
+	Reading   string `json:"reading"`
+	Listening string `json:"listening"`
+	Status    string `json:"status"`
+	Avatar    string `json:"avatar"`
 }
 
-// Stats 统计数据 DTO。
+// Stats 站点统计数据 DTO。
 type Stats struct {
 	Posts    string `json:"posts"`
 	Reads    string `json:"reads"`
@@ -117,6 +135,43 @@ type Stats struct {
 type Social struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
+}
+
+// TechStack 技术栈项 DTO。
+type TechStack struct {
+	Name  string `json:"name"`
+	Level int    `json:"level"`
+}
+
+// ProjectStats 项目统计 DTO。
+type ProjectStats struct {
+	Total        string `json:"total"`
+	Stars        string `json:"stars"`
+	Forks        string `json:"forks"`
+	Contributors string `json:"contributors"`
+}
+
+// GhStats GitHub 统计 DTO。
+type GhStats struct {
+	Repos         int `json:"repos"`
+	Stars         int `json:"stars"`
+	Forks         int `json:"forks"`
+	Contributions int `json:"contributions"`
+	OpenIssues    int `json:"openIssues"`
+	OpenPRs       int `json:"openPRs"`
+}
+
+// Language 语言分布 DTO。
+type Language struct {
+	Name  string `json:"name"`
+	Pct   int    `json:"pct"`
+	Color string `json:"color"`
+}
+
+// TopRepo 热门仓库 DTO。
+type TopRepo struct {
+	Name  string `json:"name"`
+	Stars string `json:"stars"`
 }
 
 // ArchiveEntry 归档条目 DTO。

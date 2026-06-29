@@ -35,7 +35,7 @@ func newAdminPostTestServer(t *testing.T) (*gin.Engine, *jwt.Manager) {
 
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	authService := service.NewAdminAuthService(adminRepo, jwtManager)
-	postService := service.NewAdminPostService(postRepo, tagRepo)
+	postService := service.NewAdminPostService(postRepo, tagRepo, nil)
 
 	authHandler := NewAdminAuthHandler(authService)
 	postHandler := NewAdminPostHandler(postService)
@@ -63,7 +63,7 @@ func newAdminPostTestServer(t *testing.T) (*gin.Engine, *jwt.Manager) {
 func adminLogin(t *testing.T, r http.Handler) string {
 	t.Helper()
 	var buf bytes.Buffer
-	_ = json.NewEncoder(&buf).Encode(dto.AdminLoginRequest{Username: "admin", Password: "admin123"})
+	_ = json.NewEncoder(&buf).Encode(dto.AdminLoginRequest{Username: "admin", Password: "test-password-for-testutil-only"})
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/login", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()

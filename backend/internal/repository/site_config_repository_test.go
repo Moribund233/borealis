@@ -26,7 +26,7 @@ func TestSiteConfigRepository_FindByGroup(t *testing.T) {
 	repo := NewSiteConfigRepository(db)
 	configs, err := repo.FindByGroup("stats")
 	require.NoError(t, err)
-	assert.Len(t, configs, 4)
+	assert.Len(t, configs, 8)
 }
 
 func TestSiteConfigRepository_BatchSave(t *testing.T) {
