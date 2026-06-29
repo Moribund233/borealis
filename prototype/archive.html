@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archive — dev@Moribund</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;    --bg-2: #0f1424;    --bg-3: #151b2e;
+  --border: #1e2740; --text: #c8d3e8;    --text-dim: #5a6785;
+  --cyan: #00d4ff;   --purple: #b967ff;  --green: #05ffa1;
+  --yellow: #ffcb6b; --pink: #ff6b9d;    --orange: #ff9f43;
+  --red: #ff5370;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+  cursor: default;
+}
+
+::selection { background: rgba(0,212,255,.25); color: #fff; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Glow ── */
+#glow {
+  position: fixed; inset: 0; z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(600px circle at 0 0, rgba(0,212,255,.06), transparent 70%);
+  transition: background .05s;
+}
+
+/* ── Grid BG ── */
+#grid-bg {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,212,255,.03) 39px, rgba(0,212,255,.03) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,212,255,.03) 39px, rgba(0,212,255,.03) 40px);
+}
+#grid-bg::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 0% 50%, rgba(185,103,255,.08), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 100% 50%, rgba(0,212,255,.06), transparent 70%);
+  pointer-events: none;
+}
+
+/* ── Boot ── */
+#boot {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  transition: opacity .6s, visibility .6s;
+}
+#boot.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+#boot .boot-text { font-size: .85rem; color: var(--text-dim); white-space: pre; line-height: 1.7; text-align: center; }
+#boot .boot-text .accent { color: var(--cyan); }
+#boot .boot-text .ok { color: var(--green); }
+#boot .boot-text .warn { color: var(--yellow); }
+#boot .progress-track { width: 320px; height: 4px; background: var(--bg-3); border-radius: 2px; overflow: hidden; }
+#boot .progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--purple)); border-radius: 2px; transition: width .15s; }
+
+/* ── Layout ── */
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Title Bar */
+.titlebar {
+  display: flex; align-items: center; gap: 1rem;
+  height: 40px; padding: 0 1rem;
+  background: var(--bg-2); border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  flex-shrink: 0;
+}
+.titlebar .dots { display: flex; gap: 6px; }
+.titlebar .dot { width: 10px; height: 10px; border-radius: 50%; }
+.titlebar .dot.r { background: var(--red); }
+.titlebar .dot.y { background: var(--yellow); }
+.titlebar .dot.g { background: var(--green); }
+.titlebar .path { color: var(--text-dim); margin-left: .5rem; }
+.titlebar .path .cyan { color: var(--cyan); }
+.titlebar .path .green { color: var(--green); }
+.titlebar .path .dim { color: var(--text-dim); }
+
+/* Main */
+.main { display: grid; grid-template-columns: 240px 1fr 300px; flex: 1; }
+
+/* ── Sidebar ── */
+.sidebar {
+  background: var(--bg-2); border-right: 1px solid var(--border);
+  padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem;
+  font-size: .82rem;
+}
+.sb-search {
+  display: flex; align-items: center; gap: .5rem;
+  background: var(--bg-3); border: 1px solid var(--border); border-radius: 4px;
+  padding: .4rem .6rem; color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+}
+.sb-search input {
+  background: none; border: none; outline: none; color: var(--text);
+  font-family: inherit; font-size: inherit; width: 100%;
+}
+.sb-search input::placeholder { color: var(--text-dim); }
+.sb-section .sb-head {
+  font-size: .65rem; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-dim); margin-bottom: .4rem; font-weight: 600;
+}
+.sb-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .25rem .5rem; border-radius: 3px; cursor: pointer;
+  color: var(--text); transition: background .15s;
+}
+.sb-item:hover { background: rgba(0,212,255,.06); }
+.sb-item.active { background: rgba(0,212,255,.1); color: var(--cyan); }
+.sb-item .label { display: flex; align-items: center; gap: .5rem; }
+.sb-item .icon { width: 16px; text-align: center; color: var(--text-dim); }
+.sb-item .badge {
+  font-size: .7rem; padding: 1px 6px; border-radius: 8px;
+  background: var(--bg-3); color: var(--text-dim);
+}
+.sb-item .badge.new {
+  background: rgba(255,107,157,.15); color: var(--pink);
+  font-size: .6rem; text-transform: uppercase; letter-spacing: .04em;
+}
+.sb-item .badge.active { background: rgba(0,212,255,.12); color: var(--cyan); }
+.sb-link { color: var(--text-dim); transition: color .15s; cursor: pointer; display: block; padding: .2rem .5rem; }
+.sb-link:hover { color: var(--cyan); }
+
+/* ── Content ── */
+.content {
+  padding: 1.5rem 2rem; overflow-y: auto;
+}
+
+.breadcrumb {
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  color: var(--text-dim); margin-bottom: 1.5rem;
+}
+.breadcrumb .sep { margin: 0 .3rem; }
+.breadcrumb .cur { color: var(--cyan); }
+
+/* Hero */
+.hero { margin-bottom: 2rem; }
+.hero h1 {
+  font-family: 'JetBrains Mono', monospace; font-size: 2.8rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--cyan), var(--purple), var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: .4rem;
+}
+.hero .sub { color: var(--text-dim); font-size: .95rem; margin-bottom: 1rem; }
+.hero .stats {
+  display: flex; gap: 1.5rem; flex-wrap: wrap;
+}
+.hero .stat {
+  display: flex; align-items: center; gap: .4rem;
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  color: var(--text-dim);
+}
+.hero .stat .num { color: var(--text); font-weight: 700; }
+
+/* Year */
+.archive-year { margin-bottom: 1.5rem; }
+.year-header {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .6rem 0; cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.year-header:hover .toggle { color: var(--cyan); }
+.year-header .toggle {
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem;
+  color: var(--text-dim); transition: transform .2s, color .15s;
+  width: 16px; text-align: center;
+}
+.year-header .toggle.collapsed { transform: rotate(-90deg); }
+.year-header .year-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700;
+  color: var(--text);
+}
+.year-header .year-count { font-size: .8rem; color: var(--text-dim); }
+
+.year-body { padding-top: .5rem; }
+.year-body.collapsed { display: none; }
+
+.month-group { margin-bottom: 1rem; }
+.month-label {
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  color: var(--purple); margin-bottom: .5rem; letter-spacing: .04em;
+}
+
+/* Entry */
+.entry {
+  display: flex; align-items: center; gap: .8rem;
+  padding: .5rem .6rem; border-radius: 4px;
+  border-left: 2px solid transparent;
+  transition: background .15s, border-color .15s;
+  cursor: pointer;
+}
+.entry:hover { background: rgba(0,212,255,.04); border-left-color: var(--cyan); }
+.entry .date {
+  font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+  color: var(--text-dim); min-width: 56px;
+  flex-shrink: 0;
+}
+.entry .dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.entry .dot.cyan { background: var(--cyan); }
+.entry .dot.purple { background: var(--purple); }
+.entry .dot.green { background: var(--green); }
+.entry .dot.yellow { background: var(--yellow); }
+.entry .dot.pink { background: var(--pink); }
+.entry .dot.orange { background: var(--orange); }
+.entry .dot.red { background: var(--red); }
+.entry .title { flex: 1; font-size: .88rem; }
+.entry .tags { display: flex; gap: .3rem; flex-wrap: wrap; }
+.entry .tag {
+  font-size: .65rem; padding: 1px 6px; border-radius: 3px;
+  background: var(--bg-3); color: var(--text-dim);
+}
+.entry .read-time {
+  font-size: .7rem; color: var(--text-dim); flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Right Panel ── */
+.right-panel {
+  background: var(--bg-2); border-left: 1px solid var(--border);
+  padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem;
+  font-size: .82rem;
+}
+
+.rp-section .rp-head {
+  font-size: .65rem; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-dim); margin-bottom: .6rem; font-weight: 600;
+}
+
+/* By Year */
+.by-year-list { display: flex; flex-direction: column; gap: .4rem; }
+.by-year-item {
+  display: flex; align-items: center; justify-content: space-between; padding: .3rem .5rem;
+  border-radius: 3px; background: var(--bg-3); font-size: .82rem;
+}
+.by-year-item .ycount { color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: .75rem; }
+
+/* Heatmap */
+.heatmap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.hm-cell {
+  aspect-ratio: 1; border-radius: 3px; background: var(--bg-3);
+  position: relative; cursor: pointer;
+}
+.hm-cell:hover::after {
+  content: attr(data-label);
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  background: var(--bg); color: var(--text); font-size: .65rem;
+  padding: 2px 6px; border-radius: 3px; white-space: nowrap; border: 1px solid var(--border);
+}
+.hm-cell.l0 { background: var(--bg-3); }
+.hm-cell.l1 { background: rgba(0,212,255,.15); }
+.hm-cell.l2 { background: rgba(0,212,255,.3); }
+.hm-cell.l3 { background: rgba(0,212,255,.5); }
+.hm-cell.l4 { background: rgba(0,212,255,.75); }
+
+.hm-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 4px; }
+.hm-label { font-size: .6rem; text-align: center; color: var(--text-dim); }
+
+/* Category Bars */
+.cat-bars { display: flex; flex-direction: column; gap: .4rem; }
+.cat-bar-row { display: flex; align-items: center; gap: .5rem; }
+.cat-bar-row .cat-name { width: 90px; font-size: .78rem; color: var(--text); flex-shrink: 0; }
+.cat-bar-row .cat-track { flex: 1; height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden; }
+.cat-bar-row .cat-fill { height: 100%; border-radius: 3px; }
+.cat-bar-row .cat-count { font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: var(--text-dim); width: 20px; text-align: right; }
+.cat-fill.cyan { background: var(--cyan); }
+.cat-fill.purple { background: var(--purple); }
+.cat-fill.orange { background: var(--orange); }
+.cat-fill.pink { background: var(--pink); }
+.cat-fill.yellow { background: var(--yellow); }
+.cat-fill.green { background: var(--green); }
+
+/* Tags */
+.tag-cloud { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tag-cloud .tc-item {
+  padding: 2px 8px; border-radius: 3px;
+  background: var(--bg-3); color: var(--text-dim); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.tag-cloud .tc-item:hover { background: rgba(0,212,255,.1); color: var(--cyan); }
+.tag-cloud .tc-item.sm { font-size: .7rem; }
+.tag-cloud .tc-item.md { font-size: .82rem; }
+.tag-cloud .tc-item.lg { font-size: .95rem; }
+.tag-cloud .tc-item.xl { font-size: 1.1rem; }
+.tag-cloud .tc-item.xxl { font-size: 1.25rem; }
+
+/* Connect */
+.connect { display: flex; flex-wrap: wrap; gap: .4rem; }
+.connect .btn {
+  display: flex; align-items: center; gap: .3rem;
+  padding: .4rem .7rem; border-radius: 4px;
+  background: var(--bg-3); border: 1px solid var(--border);
+  color: var(--text); font-size: .75rem; cursor: pointer;
+  transition: border-color .15s, background .15s;
+  text-decoration: none;
+}
+.connect .btn:hover { border-color: var(--cyan); background: rgba(0,212,255,.06); }
+
+/* ── Status Bar ── */
+.statusbar {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 28px; padding: 0 1rem;
+  background: var(--bg-2); border-top: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace; font-size: .7rem;
+  color: var(--text-dim); flex-shrink: 0;
+}
+.statusbar .left, .statusbar .right { display: flex; align-items: center; gap: 1rem; }
+.statusbar .mode { color: var(--green); font-weight: 700; }
+.statusbar .branch { color: var(--cyan); }
+.statusbar .err { color: var(--green); }
+.statusbar .warn { color: var(--yellow); }
+.statusbar .clock { color: var(--text); }
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp .5s ease both; }
+.fade-up-1 { animation-delay: .1s; }
+.fade-up-2 { animation-delay: .2s; }
+.fade-up-3 { animation-delay: .3s; }
+.fade-up-4 { animation-delay: .4s; }
+.fade-up-5 { animation-delay: .5s; }
+.fade-up-6 { animation-delay: .6s; }
+.fade-up-7 { animation-delay: .7s; }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .main { grid-template-columns: 200px 1fr; }
+  .right-panel { display: none; }
+}
+@media (max-width: 720px) {
+  .main { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .content { padding: 1rem; }
+  .hero h1 { font-size: 2rem; }
+  .hero .stats { gap: .8rem; }
+  .entry { flex-wrap: wrap; gap: .4rem; }
+  .entry .tags { order: 10; width: 100%; }
+  .titlebar .path { font-size: .7rem; overflow: hidden; text-overflow: ellipsis; }
+}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="boot-text">
+    <span class="accent">[</span>  <span class="ok">OK</span>  <span class="accent">]</span> Initializing kernel modules...<br>
+    <span class="accent">[</span>  <span class="ok">OK</span>  <span class="accent">]</span> Mounting filesystems...<br>
+    <span class="accent">[</span>  <span class="ok">OK</span>  <span class="accent">]</span> Starting display manager...<br>
+    <span class="accent">[</span>  <span class="ok">OK</span>  <span class="accent">]</span> Loading user profile: <span class="accent">dev@Moribund</span><br>
+    <span class="accent">[</span>  <span class="warn">WA</span> <span class="accent">]</span> 2 deprecated packages detected<br>
+    <span class="accent">[</span>  <span class="ok">OK</span>  <span class="accent">]</span> Ready.
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="boot-bar"></div></div>
+</div>
+
+<div id="glow"></div>
+<div id="grid-bg"></div>
+
+<div class="app">
+  <div class="titlebar">
+    <div class="dots">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+    </div>
+    <div class="path"><span class="green">dev@Moribund</span>:<span class="cyan">~/archive</span><span class="dim">$ ls -la --sort=time</span></div>
+  </div>
+
+  <div class="main">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sb-search">
+        <span>🔍</span>
+        <input type="text" placeholder="Search posts..." id="search-input">
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-head">Explorer</div>
+        <div class="sb-item active" data-tree="posts">
+          <span class="label"><span class="icon">📁</span> posts</span>
+          <span class="badge active">42</span>
+        </div>
+        <div class="sb-item" data-tree="projects">
+          <span class="label"><span class="icon">📁</span> projects</span>
+          <span class="badge">12</span>
+        </div>
+        <div class="sb-item" data-tree="snippets">
+          <span class="label"><span class="icon">📁</span> snippets</span>
+          <span class="badge new">NEW</span>
+        </div>
+        <div class="sb-item" data-tree="talks">
+          <span class="label"><span class="icon">📁</span> talks</span>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-head">Categories</div>
+        <div class="sb-item"><span class="label">Frontend</span><span class="badge">18</span></div>
+        <div class="sb-item"><span class="label">Backend</span><span class="badge">14</span></div>
+        <div class="sb-item"><span class="label">DevOps</span><span class="badge">6</span></div>
+        <div class="sb-item"><span class="label">AI/ML</span><span class="badge">5</span></div>
+        <div class="sb-item"><span class="label">System Design</span><span class="badge">8</span></div>
+        <div class="sb-item"><span class="label">Career</span><span class="badge">3</span></div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-head">Archive</div>
+        <div class="sb-item"><span class="label">2025</span><span class="badge">7</span></div>
+        <div class="sb-item"><span class="label">2024</span><span class="badge">21</span></div>
+        <div class="sb-item"><span class="label">2023</span><span class="badge">14</span></div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-head">Links</div>
+        <a class="sb-link">📄 about.md</a>
+        <a class="sb-link">📞 contact.sh</a>
+        <a class="sb-link">📡 rss.xml</a>
+      </div>
+    </aside>
+
+    <!-- ── Content ── -->
+    <main class="content">
+      <div class="breadcrumb fade-up">~/blog <span class="sep">›</span> <span class="cur">archive</span></div>
+
+      <section class="hero fade-up fade-up-1">
+        <h1>Archive</h1>
+        <div class="sub">全部文章 · 共 42 篇 · 覆盖 6 个分类</div>
+        <div class="stats">
+          <span class="stat">Total <span class="num">42</span></span>
+          <span class="stat">2025 <span class="num">7</span></span>
+          <span class="stat">2024 <span class="num">21</span></span>
+          <span class="stat">2023 <span class="num">14</span></span>
+          <span class="stat">Categories <span class="num">6</span></span>
+          <span class="stat">Reads <span class="num">128k</span></span>
+        </div>
+      </section>
+
+      <!-- 2025 -->
+      <section class="archive-year fade-up fade-up-2">
+        <div class="year-header" data-year="2025">
+          <span class="toggle">▾</span>
+          <span class="year-num">2025</span>
+          <span class="year-count">— 7 posts</span>
+        </div>
+        <div class="year-body" id="year-2025">
+          <!-- January -->
+          <div class="month-group">
+            <div class="month-label">▸ January</div>
+            <div class="entry"><span class="date">01-15</span><span class="dot cyan"></span><span class="title">Building a Distributed Task Queue in Go</span><div class="tags"><span class="tag">Go</span><span class="tag">Architecture</span><span class="tag">Backend</span></div><span class="read-time">12m</span></div>
+            <div class="entry"><span class="date">01-08</span><span class="dot orange"></span><span class="title">My Development Setup for 2025</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Productivity</span></div><span class="read-time">8m</span></div>
+            <div class="entry"><span class="date">01-02</span><span class="dot orange"></span><span class="title">Understanding Rust's Ownership Model</span><div class="tags"><span class="tag">Rust</span><span class="tag">Backend</span></div><span class="read-time">15m</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2024 -->
+      <section class="archive-year fade-up fade-up-3">
+        <div class="year-header" data-year="2024">
+          <span class="toggle">▾</span>
+          <span class="year-num">2024</span>
+          <span class="year-count">— 21 posts</span>
+        </div>
+        <div class="year-body" id="year-2024">
+          <!-- December -->
+          <div class="month-group">
+            <div class="month-label">▸ December</div>
+            <div class="entry"><span class="date">12-24</span><span class="dot purple"></span><span class="title">Kubernetes Monitoring with Prometheus</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Kubernetes</span></div><span class="read-time">10m</span></div>
+            <div class="entry"><span class="date">12-18</span><span class="dot green"></span><span class="title">Building Real-time Apps with WebSockets</span><div class="tags"><span class="tag">Node.js</span><span class="tag">Backend</span></div><span class="read-time">14m</span></div>
+            <div class="entry"><span class="date">12-11</span><span class="dot yellow"></span><span class="title">System Design: Rate Limiting</span><div class="tags"><span class="tag">System Design</span><span class="tag">Architecture</span></div><span class="read-time">11m</span></div>
+            <div class="entry"><span class="date">12-04</span><span class="dot cyan"></span><span class="title">Modern CSS Layout Techniques</span><div class="tags"><span class="tag">Frontend</span><span class="tag">CSS</span></div><span class="read-time">9m</span></div>
+          </div>
+          <!-- November -->
+          <div class="month-group">
+            <div class="month-label">▸ November</div>
+            <div class="entry"><span class="date">11-27</span><span class="dot orange"></span><span class="title">Introduction to eBPF</span><div class="tags"><span class="tag">Rust</span><span class="tag">DevOps</span></div><span class="read-time">16m</span></div>
+            <div class="entry"><span class="date">11-20</span><span class="dot cyan"></span><span class="title">Building CLI Tools in Go</span><div class="tags"><span class="tag">Go</span><span class="tag">DevOps</span></div><span class="read-time">10m</span></div>
+            <div class="entry"><span class="date">11-13</span><span class="dot purple"></span><span class="title">React Server Components Explained</span><div class="tags"><span class="tag">React</span><span class="tag">Frontend</span></div><span class="read-time">13m</span></div>
+          </div>
+          <!-- October -->
+          <div class="month-group">
+            <div class="month-label">▸ October</div>
+            <div class="entry"><span class="date">10-30</span><span class="dot yellow"></span><span class="title">Microservices Communication Patterns</span><div class="tags"><span class="tag">System Design</span><span class="tag">Architecture</span></div><span class="read-time">14m</span></div>
+            <div class="entry"><span class="date">10-23</span><span class="dot cyan"></span><span class="title">WebAssembly: A Practical Guide</span><div class="tags"><span class="tag">Frontend</span></div><span class="read-time">12m</span></div>
+            <div class="entry"><span class="date">10-16</span><span class="dot green"></span><span class="title">Python Async Fundamentals</span><div class="tags"><span class="tag">Python</span><span class="tag">Backend</span></div><span class="read-time">11m</span></div>
+          </div>
+          <!-- September -->
+          <div class="month-group">
+            <div class="month-label">▸ September</div>
+            <div class="entry"><span class="date">09-25</span><span class="dot pink"></span><span class="title">Building with LangChain</span><div class="tags"><span class="tag">Python</span><span class="tag">AI/ML</span><span class="tag">LLM</span></div><span class="read-time">15m</span></div>
+            <div class="entry"><span class="date">09-18</span><span class="dot yellow"></span><span class="title">Database Sharding Strategies</span><div class="tags"><span class="tag">System Design</span><span class="tag">Architecture</span></div><span class="read-time">13m</span></div>
+            <div class="entry"><span class="date">09-11</span><span class="dot yellow"></span><span class="title">TypeScript 5.x New Features</span><div class="tags"><span class="tag">TypeScript</span><span class="tag">Frontend</span></div><span class="read-time">9m</span></div>
+          </div>
+          <!-- August -->
+          <div class="month-group">
+            <div class="month-label">▸ August</div>
+            <div class="entry"><span class="date">08-28</span><span class="dot purple"></span><span class="title">Container Security Best Practices</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Kubernetes</span></div><span class="read-time">11m</span></div>
+            <div class="entry"><span class="date">08-14</span><span class="dot orange"></span><span class="title">Building REST APIs with Axum</span><div class="tags"><span class="tag">Rust</span><span class="tag">Backend</span></div><span class="read-time">14m</span></div>
+          </div>
+          <!-- July -->
+          <div class="month-group">
+            <div class="month-label">▸ July</div>
+            <div class="entry"><span class="date">07-31</span><span class="dot purple"></span><span class="title">Performance Optimization in React</span><div class="tags"><span class="tag">React</span><span class="tag">Frontend</span></div><span class="read-time">12m</span></div>
+            <div class="entry"><span class="date">07-17</span><span class="dot orange"></span><span class="title">Distributed Tracing with OpenTelemetry</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Architecture</span></div><span class="read-time">13m</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2023 -->
+      <section class="archive-year fade-up fade-up-4">
+        <div class="year-header" data-year="2023">
+          <span class="toggle">▾</span>
+          <span class="year-num">2023</span>
+          <span class="year-count">— 14 posts</span>
+        </div>
+        <div class="year-body" id="year-2023">
+          <!-- December -->
+          <div class="month-group">
+            <div class="month-label">▸ December</div>
+            <div class="entry"><span class="date">12-20</span><span class="dot orange"></span><span class="title">Advent of Code 2023 in Rust</span><div class="tags"><span class="tag">Rust</span></div><span class="read-time">10m</span></div>
+            <div class="entry"><span class="date">12-13</span><span class="dot green"></span><span class="title">Year in Review: Tech Predictions</span><div class="tags"><span class="tag">Career</span></div><span class="read-time">8m</span></div>
+          </div>
+          <!-- November -->
+          <div class="month-group">
+            <div class="month-label">▸ November</div>
+            <div class="entry"><span class="date">11-29</span><span class="dot cyan"></span><span class="title">Building a Compiler in Go</span><div class="tags"><span class="tag">Go</span><span class="tag">Architecture</span></div><span class="read-time">18m</span></div>
+            <div class="entry"><span class="date">11-15</span><span class="dot yellow"></span><span class="title">API Gateway Patterns</span><div class="tags"><span class="tag">System Design</span><span class="tag">Architecture</span></div><span class="read-time">12m</span></div>
+          </div>
+          <!-- October -->
+          <div class="month-group">
+            <div class="month-label">▸ October</div>
+            <div class="entry"><span class="date">10-25</span><span class="dot yellow"></span><span class="title">Testing Strategies for Microservices</span><div class="tags"><span class="tag">System Design</span><span class="tag">DevOps</span></div><span class="read-time">11m</span></div>
+            <div class="entry"><span class="date">10-11</span><span class="dot purple"></span><span class="title">gRPC vs REST: When to Use Which</span><div class="tags"><span class="tag">Backend</span><span class="tag">Architecture</span></div><span class="read-time">10m</span></div>
+          </div>
+          <!-- September -->
+          <div class="month-group">
+            <div class="month-label">▸ September</div>
+            <div class="entry"><span class="date">09-27</span><span class="dot green"></span><span class="title">Data Engineering with Apache Arrow</span><div class="tags"><span class="tag">Python</span><span class="tag">Backend</span></div><span class="read-time">14m</span></div>
+            <div class="entry"><span class="date">09-13</span><span class="dot orange"></span><span class="title">Edge Computing with Cloudflare Workers</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Frontend</span></div><span class="read-time">9m</span></div>
+          </div>
+          <!-- August -->
+          <div class="month-group">
+            <div class="month-label">▸ August</div>
+            <div class="entry"><span class="date">08-30</span><span class="dot pink"></span><span class="title">Neural Networks from Scratch</span><div class="tags"><span class="tag">AI/ML</span><span class="tag">Python</span></div><span class="read-time">20m</span></div>
+            <div class="entry"><span class="date">08-16</span><span class="dot orange"></span><span class="title">Observability in Production Systems</span><div class="tags"><span class="tag">DevOps</span><span class="tag">Architecture</span></div><span class="read-time">13m</span></div>
+          </div>
+          <!-- July -->
+          <div class="month-group">
+            <div class="month-label">▸ July</div>
+            <div class="entry"><span class="date">07-26</span><span class="dot cyan"></span><span class="title">CSS Container Queries Deep Dive</span><div class="tags"><span class="tag">Frontend</span></div><span class="read-time">10m</span></div>
+            <div class="entry"><span class="date">07-12</span><span class="dot yellow"></span><span class="title">Event-Driven Architecture Patterns</span><div class="tags"><span class="tag">System Design</span></div><span class="read-time">15m</span></div>
+          </div>
+          <!-- June -->
+          <div class="month-group">
+            <div class="month-label">▸ June</div>
+            <div class="entry"><span class="date">06-28</span><span class="dot cyan"></span><span class="title">Go 1.22 Features and Changes</span><div class="tags"><span class="tag">Go</span></div><span class="read-time">8m</span></div>
+            <div class="entry"><span class="date">06-14</span><span class="dot pink"></span><span class="title">Prompt Engineering for LLMs</span><div class="tags"><span class="tag">AI/ML</span><span class="tag">LLM</span></div><span class="read-time">12m</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ── Right Panel ── -->
+    <aside class="right-panel">
+      <div class="rp-section fade-up fade-up-3">
+        <div class="rp-head">By Year</div>
+        <div class="by-year-list">
+          <div class="by-year-item">2025 <span class="ycount">7</span></div>
+          <div class="by-year-item">2024 <span class="ycount">21</span></div>
+          <div class="by-year-item">2023 <span class="ycount">14</span></div>
+        </div>
+      </div>
+
+      <div class="rp-section fade-up fade-up-4">
+        <div class="rp-head">Monthly Activity</div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="hm-labels" id="hm-labels"></div>
+      </div>
+
+      <div class="rp-section fade-up fade-up-5">
+        <div class="rp-head">Categories</div>
+        <div class="cat-bars">
+          <div class="cat-bar-row"><span class="cat-name">Frontend</span><div class="cat-track"><div class="cat-fill cyan" style="width:100%"></div></div><span class="cat-count">18</span></div>
+          <div class="cat-bar-row"><span class="cat-name">Backend</span><div class="cat-track"><div class="cat-fill purple" style="width:77%"></div></div><span class="cat-count">14</span></div>
+          <div class="cat-bar-row"><span class="cat-name">System Design</span><div class="cat-track"><div class="cat-fill yellow" style="width:44%"></div></div><span class="cat-count">8</span></div>
+          <div class="cat-bar-row"><span class="cat-name">DevOps</span><div class="cat-track"><div class="cat-fill orange" style="width:33%"></div></div><span class="cat-count">6</span></div>
+          <div class="cat-bar-row"><span class="cat-name">AI/ML</span><div class="cat-track"><div class="cat-fill pink" style="width:27%"></div></div><span class="cat-count">5</span></div>
+          <div class="cat-bar-row"><span class="cat-name">Career</span><div class="cat-track"><div class="cat-fill green" style="width:16%"></div></div><span class="cat-count">3</span></div>
+        </div>
+      </div>
+
+      <div class="rp-section fade-up fade-up-6">
+        <div class="rp-head">Popular Tags</div>
+        <div class="tag-cloud">
+          <span class="tc-item xl">Go</span>
+          <span class="tc-item xxl">React</span>
+          <span class="tc-item xl">TypeScript</span>
+          <span class="tc-item lg">Rust</span>
+          <span class="tc-item md">Python</span>
+          <span class="tc-item lg">Kubernetes</span>
+          <span class="tc-item xxl">Architecture</span>
+          <span class="tc-item xl">LLM</span>
+          <span class="tc-item lg">Node.js</span>
+          <span class="tc-item md">DevOps</span>
+          <span class="tc-item lg">System Design</span>
+          <span class="tc-item sm">Performance</span>
+        </div>
+      </div>
+
+      <div class="rp-section fade-up fade-up-7">
+        <div class="rp-head">Connect</div>
+        <div class="connect">
+          <a class="btn" href="#">🐙 GitHub</a>
+          <a class="btn" href="#">🐦 Twitter</a>
+          <a class="btn" href="#">💬 Discord</a>
+          <a class="btn" href="#">📧 Email</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="statusbar">
+    <div class="left">
+      <span class="mode">NORMAL</span>
+      <span class="branch"> main</span>
+      <span class="synced">● synced</span>
+      <span class="err">✔ 0 errors</span>
+      <span class="warn">⚠ 2 warnings</span>
+    </div>
+    <div class="right">
+      <span>UTF-8</span>
+      <span>LF</span>
+      <span>Markdown</span>
+      <span class="clock" id="clock"></span>
+      <span>🔋 87%</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ── Boot ──
+  const bootBar = document.getElementById('boot-bar');
+  const boot = document.getElementById('boot');
+  let p = 0;
+  const bootInterval = setInterval(() => {
+    p += Math.random() * 12 + 4;
+    if (p >= 100) { p = 100; clearInterval(bootInterval); }
+    bootBar.style.width = p + '%';
+    if (p >= 100) setTimeout(() => boot.classList.add('hidden'), 400);
+  }, 160);
+
+  // ── Clock ──
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Mouse Glow ──
+  const glow = document.getElementById('glow');
+  document.addEventListener('mousemove', e => {
+    const x = e.clientX, y = e.clientY;
+    glow.style.background = `radial-gradient(600px circle at ${x}px ${y}px, rgba(0,212,255,.07), transparent 70%)`;
+  });
+
+  // ── Tree item active state ──
+  document.querySelectorAll('.sb-item[data-tree]').forEach(el => {
+    el.addEventListener('click', function() {
+      document.querySelectorAll('.sb-item[data-tree]').forEach(e => e.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // ── Year toggle ──
+  document.querySelectorAll('.year-header').forEach(h => {
+    h.addEventListener('click', function() {
+      const body = this.nextElementSibling;
+      const toggle = this.querySelector('.toggle');
+      body.classList.toggle('collapsed');
+      toggle.classList.toggle('collapsed');
+    });
+  });
+
+  // ── Heatmap ──
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const levels = [2,0,1,1,1,3,3,3,3,3,4,2]; // Jan-Dec activity levels
+  const hm = document.getElementById('heatmap');
+  const lm = document.getElementById('hm-labels');
+  months.forEach((m, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'hm-cell l' + levels[i];
+    cell.dataset.label = m + ' — lv' + levels[i];
+    hm.appendChild(cell);
+    const label = document.createElement('div');
+    label.className = 'hm-label';
+    label.textContent = m.slice(0,3);
+    lm.appendChild(label);
+  });
+})();
+</script>
+</body>
+</html>

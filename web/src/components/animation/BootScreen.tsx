@@ -1,0 +1,50 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { SITE } from '../../config/constants';
+
+export default function BootScreen() {
+  const [visible, setVisible] = useState(true);
+  const [text, setText] = useState('');
+
+  useEffect(() => {
+    let i = 0;
+    const id = setInterval(() => {
+      if (i < SITE.bootLines.length) {
+        setText(prev => prev + SITE.bootLines[i] + '\n');
+        i++;
+      } else {
+        clearInterval(id);
+        setTimeout(() => setVisible(false), 500);
+      }
+    }, 220);
+
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          className="fixed inset-0 z-[9999] bg-black flex items-center justify-center flex-col"
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <pre
+            className="text-green text-[11px] leading-relaxed font-mono"
+            style={{ textShadow: '0 0 10px rgba(5,255,161,0.5)' }}
+          >
+            {text}
+          </pre>
+          <div className="mt-5 w-[300px] h-1 bg-[#111] border border-[#222] overflow-hidden rounded">
+            <motion.div
+              className="h-full bg-gradient-to-r from-cyan to-purple rounded"
+              initial={{ width: '0%' }}
+              animate={{ width: '100%' }}
+              transition={{ duration: 1.8, ease: 'easeOut' }}
+            />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

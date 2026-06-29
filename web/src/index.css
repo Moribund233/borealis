@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'JetBrains Mono', 'Inter', monospace;
+    font-size: 14px;
+    background: #0a0e1a;
+    color: #c8d3e8;
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0f1424;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1e2740;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2a3550;
+  }
+
+  ::selection {
+    background: rgba(0, 212, 255, 0.25);
+    color: #fff;
+  }
+}
+
+@layer utilities {
+  .article-body {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  .article-body pre,
+  .article-body code {
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  .article-body pre {
+    max-width: 100%;
+  }
+}

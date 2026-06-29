@@ -1,0 +1,11 @@
+-- 回滚初始表结构
+DROP TABLE IF EXISTS admins;
+DROP TABLE IF EXISTS site_configs;
+DROP TABLE IF EXISTS assets;
+DROP TABLE IF EXISTS project_tags;
+DROP TABLE IF EXISTS post_tags;
+DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS posts;
+DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS schema_migrations;

@@ -1,0 +1,166 @@
+package dto
+
+import "time"
+
+// Tag 标签 DTO，与前端类型一致。
+type Tag struct {
+	Label     string `json:"label"`
+	ClassName string `json:"className"`
+}
+
+// PostListItem 文章列表项 DTO。
+type PostListItem struct {
+	ID        string `json:"id"`
+	Slug      string `json:"slug"`
+	Num       string `json:"num"`
+	Title     string `json:"title"`
+	Excerpt   string `json:"excerpt"`
+	Date      string `json:"date"`
+	ReadTime  string `json:"readTime"`
+	Published bool   `json:"published"`
+	Tags      []Tag  `json:"tags"`
+}
+
+// PostDetail 文章详情 DTO。
+type PostDetail struct {
+	PostListItem
+	Content string `json:"content"`
+}
+
+// PostPagination 文章分页响应。
+type PostPagination struct {
+	List  []PostListItem `json:"list"`
+	Total int64          `json:"total"`
+	Page  int            `json:"page"`
+	Size  int            `json:"size"`
+}
+
+// PrevNextPost 上一篇/下一篇 DTO。
+type PrevNextPost struct {
+	Slug  string `json:"slug,omitempty"`
+	Title string `json:"title,omitempty"`
+}
+
+// PostNavigation 文章详情页导航。
+type PostNavigation struct {
+	Prev *PrevNextPost `json:"prev"`
+	Next *PrevNextPost `json:"next"`
+}
+
+// ProjectLink 项目外部链接 DTO。
+type ProjectLink struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// Project 项目 DTO。
+type Project struct {
+	ID           string        `json:"id"`
+	Slug         string        `json:"slug"`
+	Name         string        `json:"name"`
+	Description  string        `json:"description"`
+	Stars        int64         `json:"stars"`
+	Language     string        `json:"language"`
+	LangColor    string        `json:"langColor"`
+	Tags         []Tag         `json:"tags"`
+	Icon         string        `json:"icon"`
+	IconGradient string        `json:"iconGradient"`
+	Featured     bool          `json:"featured"`
+	UpdatedAt    string        `json:"updatedAt,omitempty"`
+	Links        []ProjectLink `json:"links,omitempty"`
+}
+
+// Category 分类 DTO。
+type Category struct {
+	Label string `json:"label"`
+	Color string `json:"color"`
+	Count int64  `json:"count"`
+	IsNew bool   `json:"isNew"`
+}
+
+// NavItem 导航项 DTO。
+type NavItem struct {
+	Label string `json:"label"`
+	Path  string `json:"path"`
+	Badge string `json:"badge,omitempty"`
+}
+
+// SiteInfo 站点信息 DTO。
+type SiteInfo struct {
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Version     string   `json:"version"`
+	Author      Author   `json:"author"`
+	Stats       Stats    `json:"stats"`
+	Social      []Social `json:"social"`
+}
+
+// Author 作者信息 DTO。
+type Author struct {
+	Name     string `json:"name"`
+	Handle   string `json:"handle"`
+	Role     string `json:"role"`
+	Bio      string `json:"bio"`
+	Location string `json:"location"`
+	Email    string `json:"email"`
+}
+
+// Stats 统计数据 DTO。
+type Stats struct {
+	Posts    string `json:"posts"`
+	Reads    string `json:"reads"`
+	Projects string `json:"projects"`
+	Stars    string `json:"stars"`
+}
+
+// Social 社交链接 DTO。
+type Social struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// ArchiveEntry 归档条目 DTO。
+type ArchiveEntry struct {
+	Date     string `json:"date"`
+	Title    string `json:"title"`
+	Slug     string `json:"slug"`
+	Tags     []Tag  `json:"tags"`
+	ReadTime string `json:"readTime"`
+	DotColor string `json:"dotColor"`
+}
+
+// ArchiveMonth 归档月份 DTO。
+type ArchiveMonth struct {
+	Month   string         `json:"month"`
+	Entries []ArchiveEntry `json:"entries"`
+}
+
+// ArchiveYear 归档年份 DTO。
+type ArchiveYear struct {
+	Year   int            `json:"year"`
+	Months []ArchiveMonth `json:"months"`
+}
+
+// PaginationQuery 通用分页查询参数。
+type PaginationQuery struct {
+	Page     int
+	PageSize int
+}
+
+// Normalize 确保分页参数合法。
+func (p *PaginationQuery) Normalize() {
+	if p.Page <= 0 {
+		p.Page = 1
+	}
+	if p.PageSize <= 0 || p.PageSize > 100 {
+		p.PageSize = 10
+	}
+}
+
+// FormatDate 将 time.Time 格式化为前端日期字符串。
+func FormatDate(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.Format("2006-01-02")
+}

@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/dev/blog — Full-Stack Engineer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-700-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0e1a;
+    --bg-2: #0f1424;
+    --bg-3: #151b2e;
+    --border: #1e2740;
+    --text: #c8d3e8;
+    --text-dim: #5a6785;
+    --cyan: #00d4ff;
+    --purple: #b967ff;
+    --green: #05ffa1;
+    --yellow: #ffcb6b;
+    --pink: #ff6b9d;
+    --orange: #ff9f43;
+    --red: #ff5370;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Inter', monospace;
+    font-size: 14px;
+    overflow: hidden;
+    height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(185, 103, 255, 0.08), transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(0, 212, 255, 0.08), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== BOOT SCREEN ===== */
+  #boot {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-family: 'JetBrains Mono', monospace;
+    transition: opacity 0.6s;
+  }
+  #boot.done { opacity: 0; pointer-events: none; }
+  #boot pre {
+    color: var(--green);
+    font-size: 11px;
+    line-height: 1.3;
+    text-shadow: 0 0 10px rgba(5, 255, 161, 0.5);
+    white-space: pre;
+  }
+  #boot .bar {
+    margin-top: 20px;
+    width: 300px;
+    height: 4px;
+    background: #111;
+    border: 1px solid #222;
+    overflow: hidden;
+  }
+  #boot .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    width: 0%;
+    animation: load 1.8s ease-out forwards;
+  }
+  @keyframes load { to { width: 100%; } }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: 36px 1fr 24px;
+    height: 100vh;
+  }
+
+  /* Title bar */
+  .titlebar {
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .titlebar .path {
+    color: var(--text);
+    flex: 1;
+    text-align: center;
+  }
+  .titlebar .path .u { color: var(--green); }
+  .titlebar .path .at { color: var(--text-dim); }
+  .titlebar .path .h { color: var(--purple); }
+  .titlebar .path .d { color: var(--cyan); }
+  .titlebar .meta { color: var(--text-dim); }
+
+  /* Main */
+  .main {
+    display: grid;
+    grid-template-columns: 240px 1fr 300px;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 0;
+  }
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+  .section-title {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 8px 16px 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title::before {
+    content: '▾';
+    font-size: 8px;
+  }
+  .tree-item {
+    padding: 4px 16px 4px 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+    transition: background 0.15s;
+    position: relative;
+  }
+  .tree-item:hover { background: rgba(0, 212, 255, 0.05); }
+  .tree-item.active {
+    background: rgba(0, 212, 255, 0.1);
+    color: var(--cyan);
+  }
+  .tree-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--cyan);
+  }
+  .tree-item .icon { font-size: 14px; }
+  .tree-item .badge {
+    margin-left: auto;
+    background: var(--bg-3);
+    color: var(--text-dim);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+  }
+  .tree-item .badge.new { background: rgba(5, 255, 161, 0.15); color: var(--green); }
+  .tree-sub { padding-left: 16px; }
+  .tree-sub .tree-item { font-size: 12px; color: var(--text-dim); }
+
+  /* Content */
+  .content {
+    overflow-y: auto;
+    padding: 32px 48px;
+    position: relative;
+  }
+  .content::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .breadcrumb {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .breadcrumb span { color: var(--cyan); }
+
+  .hero {
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .hero h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 50%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hero .sub .k { color: var(--purple); }
+  .hero .sub .s { color: var(--green); }
+  .hero .sub .c { color: var(--cyan); }
+  .hero .sub .cm { color: var(--text-dim); font-style: italic; }
+
+  .cursor {
+    display: inline-block;
+    width: 10px;
+    height: 18px;
+    background: var(--cyan);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.02); }
+  .tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+    background: rgba(0, 212, 255, 0.05);
+  }
+  .tab .x { opacity: 0.3; font-size: 10px; }
+  .tab.active .x { opacity: 0.6; }
+
+  /* Posts */
+  .posts { display: flex; flex-direction: column; gap: 16px; }
+  .post {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .post::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--cyan);
+    transform: scaleY(0);
+    transition: transform 0.25s;
+  }
+  .post:hover {
+    border-color: rgba(0, 212, 255, 0.3);
+    transform: translateX(4px);
+    background: var(--bg-3);
+  }
+  .post:hover::before { transform: scaleY(1); }
+  .post .meta {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .post .meta .ln { color: var(--purple); }
+  .post .meta .date { color: var(--text-dim); }
+  .post .meta .read { color: var(--yellow); }
+  .post h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    font-family: 'Inter', sans-serif;
+  }
+  .post h3 .num { color: var(--text-dim); font-weight: 400; font-family: 'JetBrains Mono'; font-size: 14px; margin-right: 8px; }
+  .post p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--bg-3);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .tag.ts { color: var(--cyan); border-color: rgba(0, 212, 255, 0.3); }
+  .tag.react { color: var(--cyan); border-color: rgba(0, 212, 255, 0.3); }
+  .tag.node { color: var(--green); border-color: rgba(5, 255, 161, 0.3); }
+  .tag.py { color: var(--yellow); border-color: rgba(255, 203, 107, 0.3); }
+  .tag.go { color: var(--cyan); border-color: rgba(0, 212, 255, 0.3); }
+  .tag.rust { color: var(--orange); border-color: rgba(255, 159, 67, 0.3); }
+  .tag.devops { color: var(--purple); border-color: rgba(185, 103, 255, 0.3); }
+  .tag.ai { color: var(--pink); border-color: rgba(255, 107, 157, 0.3); }
+
+  /* Right panel */
+  .panel {
+    background: var(--bg-2);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .panel::-webkit-scrollbar { width: 6px; }
+  .panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .avatar-card {
+    text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    padding: 3px;
+    position: relative;
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg);
+  }
+  .avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+    background: var(--green);
+    border: 3px solid var(--bg-2);
+    border-radius: 50%;
+  }
+  .avatar-card .name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+  .avatar-card .handle {
+    font-size: 12px;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+  .avatar-card .bio {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .stat .n {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono';
+  }
+  .stat .l {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .panel-section { margin-bottom: 20px; }
+  .panel-title {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title::before { content: '//'; color: var(--purple); }
+
+  .stack-list { display: flex; flex-direction: column; gap: 8px; }
+  .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .stack-item .name { flex: 1; color: var(--text); }
+  .stack-item .bar {
+    flex: 2;
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stack-item .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 2px;
+    transition: width 1s;
+  }
+  .stack-item .pct {
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 30px;
+    text-align: right;
+  }
+
+  .social-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .social-btn {
+    flex: 1;
+    min-width: 70px;
+    padding: 8px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .social-btn:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+
+  /* Status bar */
+  .statusbar {
+    background: var(--bg-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    gap: 16px;
+  }
+  .statusbar .left, .statusbar .right { display: flex; gap: 16px; align-items: center; }
+  .statusbar .right { margin-left: auto; }
+  .statusbar .branch { color: var(--purple); }
+  .statusbar .sync { color: var(--green); }
+  .statusbar .err { color: var(--red); }
+  .statusbar .warn { color: var(--yellow); }
+  .statusbar .mode {
+    background: var(--cyan);
+    color: var(--bg);
+    padding: 0 8px;
+    margin: -4px 0;
+    height: calc(100% + 8px);
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+  }
+
+  /* Glow */
+  .glow {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.15), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+
+  /* Floating ascii */
+  .ascii-deco {
+    position: absolute;
+    right: 48px;
+    top: 32px;
+    font-size: 10px;
+    color: rgba(0, 212, 255, 0.15);
+    line-height: 1.1;
+    pointer-events: none;
+    white-space: pre;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Search */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin: 0 12px 12px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .search-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .search-bar kbd {
+    font-size: 10px;
+    padding: 1px 5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-dim);
+  }
+
+  /* Featured */
+  .featured {
+    background: linear-gradient(135deg, rgba(185, 103, 255, 0.08), rgba(0, 212, 255, 0.08));
+    border: 1px solid rgba(185, 103, 255, 0.2);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .featured::before {
+    content: 'FEATURED';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 9px;
+    color: var(--purple);
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  .featured h3 {
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .featured p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* Activity graph */
+  .activity {
+    display: grid;
+    grid-template-columns: repeat(26, 1fr);
+    gap: 2px;
+    margin-top: 8px;
+  }
+  .activity .cell {
+    aspect-ratio: 1;
+    background: var(--bg-3);
+    border-radius: 1px;
+  }
+  .activity .cell.l1 { background: rgba(0, 212, 255, 0.2); }
+  .activity .cell.l2 { background: rgba(0, 212, 255, 0.4); }
+  .activity .cell.l3 { background: rgba(0, 212, 255, 0.6); }
+  .activity .cell.l4 { background: var(--cyan); box-shadow: 0 0 4px rgba(0, 212, 255, 0.5); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .post { animation: fadeUp 0.4s backwards; }
+  .post:nth-child(1) { animation-delay: 0.05s; }
+  .post:nth-child(2) { animation-delay: 0.1s; }
+  .post:nth-child(3) { animation-delay: 0.15s; }
+  .post:nth-child(4) { animation-delay: 0.2s; }
+  .post:nth-child(5) { animation-delay: 0.25s; }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .main { grid-template-columns: 200px 1fr; }
+    .panel { display: none; }
+  }
+  @media (max-width: 720px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 20px; }
+    .hero h1 { font-size: 28px; }
+    .ascii-deco { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Boot screen -->
+<div id="boot">
+  <pre id="boot-text"></pre>
+  <div class="bar"><div></div></div>
+</div>
+
+<div class="glow" id="glow"></div>
+
+<div class="app">
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="dots">
+      <div class="dot r"></div>
+      <div class="dot y"></div>
+      <div class="dot g"></div>
+    </div>
+    <div class="path">
+      <span class="u">dev</span><span class="at">@</span><span class="h">nexus</span><span class="at">:</span><span class="d">~/blog</span><span class="at">$</span>
+      <span> cat ./posts/index.md</span>
+    </div>
+    <div class="meta">v2.4.1 · utf-8</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="search-bar">
+        <span>⌕</span>
+        <input type="text" placeholder="grep -r '...'" />
+        <kbd>⌘K</kbd>
+      </div>
+
+      <div class="section-title">Explorer</div>
+      <div class="tree-item">
+        <span class="icon">📁</span>
+        <span>src/</span>
+      </div>
+      <div class="tree-sub">
+        <div class="tree-item active">
+          <span class="icon">📄</span>
+          <span>posts/</span>
+          <span class="badge">42</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span>
+          <span>projects/</span>
+          <span class="badge">12</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span>
+          <span>snippets/</span>
+          <span class="badge new">NEW</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span>
+          <span>talks/</span>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 12px;">Categories</div>
+      <div class="tree-item"><span class="icon" style="color: var(--cyan)">◆</span><span>Frontend</span><span class="badge">18</span></div>
+      <div class="tree-item"><span class="icon" style="color: var(--green)">◆</span><span>Backend</span><span class="badge">14</span></div>
+      <div class="tree-item"><span class="icon" style="color: var(--purple)">◆</span><span>DevOps</span><span class="badge">6</span></div>
+      <div class="tree-item"><span class="icon" style="color: var(--pink)">◆</span><span>AI / ML</span><span class="badge new">5</span></div>
+      <div class="tree-item"><span class="icon" style="color: var(--yellow)">◆</span><span>System Design</span><span class="badge">8</span></div>
+      <div class="tree-item"><span class="icon" style="color: var(--orange)">◆</span><span>Career</span><span class="badge">3</span></div>
+
+      <div class="section-title" style="margin-top: 12px;">Archive</div>
+      <div class="tree-item"><span class="icon">📅</span><span>2025</span><span class="badge">7</span></div>
+      <div class="tree-item"><span class="icon">📅</span><span>2024</span><span class="badge">21</span></div>
+      <div class="tree-item"><span class="icon">📅</span><span>2023</span><span class="badge">14</span></div>
+
+      <div class="section-title" style="margin-top: 12px;">Links</div>
+      <div class="tree-item"><span class="icon">🔗</span><span>about.md</span></div>
+      <div class="tree-item"><span class="icon">📬</span><span>contact.sh</span></div>
+      <div class="tree-item"><span class="icon">📡</span><span>rss.xml</span></div>
+    </aside>
+
+    <!-- Content -->
+    <main class="content">
+      <div class="ascii-deco">    ╔═══════════════════════════╗
+    ║   &gt; HELLO_WORLD.exe       ║
+    ║   &gt; LOADING THOUGHTS...   ║
+    ║   &gt; STATUS: CREATING      ║
+    ╚═══════════════════════════╝</div>
+
+      <div class="breadcrumb">
+        ~/blog <span>›</span> posts <span>›</span> <span>index</span>
+      </div>
+
+      <div class="hero">
+        <h1>console.log("Hi, I'm Nexus.")</h1>
+        <div class="sub">
+          <span class="k">const</span> me = {<br>
+          &nbsp;&nbsp;role: <span class="s">"Full-Stack Engineer"</span>,<br>
+          &nbsp;&nbsp;focus: [<span class="s">"distributed systems"</span>, <span class="s">"DX"</span>, <span class="s">"AI infra"</span>],<br>
+          &nbsp;&nbsp;coffee: <span class="c">Infinity</span>, <span class="cm">// ☕</span><br>
+          };<span class="cursor"></span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active">📝 latest.md <span class="x">×</span></div>
+        <div class="tab">🔥 popular.md <span class="x">×</span></div>
+        <div class="tab">🏷️ tagged.md <span class="x">×</span></div>
+        <div class="tab">📦 series/ <span class="x">×</span></div>
+      </div>
+
+      <div class="featured">
+        <h3>🚀 系列连载：从零构建一个分布式任务调度系统</h3>
+        <p>历时 6 个月，我用 Go + etcd + gRPC 实现了一个支持百万级并发的调度引擎。本文是这个系列的第 7 篇——聊聊我在生产环境踩过的坑，以及那些教科书不会告诉你的事。</p>
+        <div class="tags" style="margin-top: 12px;">
+          <span class="tag go">Go</span>
+          <span class="tag devops">Distributed</span>
+          <span class="tag">etcd</span>
+          <span class="tag">gRPC</span>
+        </div>
+      </div>
+
+      <div class="posts" id="posts">
+        <!-- posts injected by JS -->
+      </div>
+    </main>
+
+    <!-- Right panel -->
+    <aside class="panel">
+      <div class="avatar-card">
+        <div class="avatar">
+          <img id="avatar-img" alt="avatar" />
+        </div>
+        <div class="name">Nexus Chen</div>
+        <div class="handle">@nexus_dev</div>
+        <div class="bio">写代码 · 造轮子 · 偶尔写诗<br>8 年全栈 · 开源爱好者 · 远程工作者</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="n">42</div><div class="l">Posts</div></div>
+        <div class="stat"><div class="n">128k</div><div class="l">Reads</div></div>
+        <div class="stat"><div class="n">12</div><div class="l">Projects</div></div>
+        <div class="stat"><div class="n">2.4k</div><div class="l">Stars</div></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Tech Stack</div>
+        <div class="stack-list">
+          <div class="stack-item"><span class="name">TypeScript</span><div class="bar"><div style="width: 95%"></div></div><span class="pct">95</span></div>
+          <div class="stack-item"><span class="name">React / Next</span><div class="bar"><div style="width: 92%"></div></div><span class="pct">92</span></div>
+          <div class="stack-item"><span class="name">Node.js</span><div class="bar"><div style="width: 90%"></div></div><span class="pct">90</span></div>
+          <div class="stack-item"><span class="name">Go</span><div class="bar"><div style="width: 82%"></div></div><span class="pct">82</span></div>
+          <div class="stack-item"><span class="name">Python</span><div class="bar"><div style="width: 78%"></div></div><span class="pct">78</span></div>
+          <div class="stack-item"><span class="name">Rust</span><div class="bar"><div style="width: 55%"></div></div><span class="pct">55</span></div>
+          <div class="stack-item"><span class="name">K8s / Docker</span><div class="bar"><div style="width: 80%"></div></div><span class="pct">80</span></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Activity · 26 weeks</div>
+        <div class="activity" id="activity"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Connect</div>
+        <div class="social-row">
+          <a class="social-btn" href="#">⌥ GitHub</a>
+          <a class="social-btn" href="#">✦ Twitter</a>
+          <a class="social-btn" href="#">◉ RSS</a>
+          <a class="social-btn" href="#">✉ Mail</a>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Currently</div>
+        <div style="font-size: 12px; color: var(--text-dim); line-height: 1.7;">
+          <div>📖 在读：<span style="color: var(--yellow)">DDIA</span></div>
+          <div>🎧 在听：<span style="color: var(--green)">Lo-fi Beats</span></div>
+          <div>☕ 状态：<span style="color: var(--cyan)">Shipping v2.5</span></div>
+          <div>📍 位置：<span style="color: var(--purple)">Remote · Shanghai</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Status bar -->
+  <div class="statusbar">
+    <div class="left">
+      <span class="mode">NORMAL</span>
+      <span class="branch">⎇ main</span>
+      <span class="sync">✓ synced</span>
+      <span>⚡ 0 errors</span>
+      <span class="warn">⚠ 2 warnings</span>
+    </div>
+    <div class="right">
+      <span>UTF-8</span>
+      <span>LF</span>
+      <span>Markdown</span>
+      <span id="clock"></span>
+      <span>🔋 100%</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Boot sequence =====
+  const bootLines = [
+    '[ OK ] Starting nexus.blog kernel...',
+    '[ OK ] Loading modules: react, node, go, rust',
+    '[ OK ] Mounting /dev/creativity',
+    '[ OK ] Initializing neural network...',
+    '[ OK ] Brewing coffee ☕☕☕',
+    '[ OK ] Welcome, developer.',
+  ];
+  const bootEl = document.getElementById('boot-text');
+  let bi = 0;
+  const bootInterval = setInterval(() => {
+    if (bi >= bootLines.length) {
+      clearInterval(bootInterval);
+      setTimeout(() => document.getElementById('boot').classList.add('done'), 300);
+      setTimeout(() => document.getElementById('boot').remove(), 1000);
+      return;
+    }
+    bootEl.textContent += bootLines[bi] + '\n';
+    bi++;
+  }, 220);
+
+  // ===== Avatar image =====
+  const avatarUrl = await (async () => {
+    // generate avatar via image_gen
+    return new Promise(resolve => {
+      // We'll call image_gen below; for now placeholder
+      resolve('');
+    });
+  })().catch(() => '');
+
+  // ===== Posts data =====
+  const posts = [
+    {
+      num: '042',
+      title: '我如何用 Rust 重写 Node.js 服务，性能提升 40 倍',
+      excerpt: '一次真实的性能优化之旅。从事件循环的瓶颈，到 Tokio 的异步模型，再到内存安全的权衡——这不是一个"Rust 银弹"的故事，而是一次工程决策的复盘。',
+      date: '2025-01-18',
+      read: '12 min',
+      tags: [['rust', 'Rust'], ['node', 'Node.js'], ['Performance']],
+    },
+    {
+      num: '041',
+      title: 'React Server Components 的真相：它到底解决了什么问题？',
+      excerpt: 'RSC 不是银弹。在深入生产环境一年后，我总结出了它的适用场景、陷阱，以及和传统 SSR 的本质区别。附完整架构图。',
+      date: '2025-01-10',
+      read: '18 min',
+      tags: [['react', 'React'], ['ts', 'Next.js'], ['Architecture']],
+    },
+    {
+      num: '040',
+      title: '为什么我放弃了微服务，回到模块化单体',
+      excerpt: '在经历了 18 个微服务的运维噩梦后，我做出了一个"倒退"的决定。这篇文章聊聊单体架构在 2025 年的正确打开方式。',
+      date: '2024-12-28',
+      read: '15 min',
+      tags: [['Architecture'], ['devops', 'DevOps'], ['node', 'Node.js']],
+    },
+    {
+      num: '039',
+      title: '用 LLM 构建代码审查 Agent：从 Prompt 到 Production',
+      excerpt: '我开源了一个基于 GPT-4 的自动 Code Review 工具，已经在 500+ PR 上验证。聊聊 Prompt Engineering、RAG、以及如何避免"AI 幻觉"。',
+      date: '2024-12-15',
+      read: '22 min',
+      tags: [['ai', 'LLM'], ['py', 'Python'], ['devops', 'Agent']],
+    },
+    {
+      num: '038',
+      title: 'Kubernetes 生产环境的 10 个反模式',
+      excerpt: '跑了 3 年 K8s 集群，我总结了最常见的 10 个坑：从资源配额到 HPA 配置，从探针设置到日志收集——每一个都是真金白银换来的教训。',
+      date: '2024-12-02',
+      read: '20 min',
+      tags: [['devops', 'Kubernetes'], ['devops', 'SRE'], ['Architecture']],
+    },
+  ];
+
+  const postsEl = document.getElementById('posts');
+  postsEl.innerHTML = posts.map(p => `
+    <article class="post">
+      <div class="meta">
+        <span class="ln">ln:${p.num}</span>
+        <span class="date">📅 ${p.date}</span>
+        <span class="read">⏱ ${p.read}</span>
+        <span style="margin-left:auto; color: var(--green)">● published</span>
+      </div>
+      <h3><span class="num">#</span>${p.title}</h3>
+      <p>${p.excerpt}</p>
+      <div class="tags">
+        ${p.tags.map(t => `<span class="tag ${t[0]}">${t[1] || t[0]}</span>`).join('')}
+      </div>
+    </article>
+  `).join('');
+
+  // ===== Activity graph =====
+  const actEl = document.getElementById('activity');
+  let cells = '';
+  for (let i = 0; i < 182; i++) {
+    const r = Math.random();
+    let lvl = '';
+    if (r > 0.92) lvl = 'l4';
+    else if (r > 0.78) lvl = 'l3';
+    else if (r > 0.55) lvl = 'l2';
+    else if (r > 0.3) lvl = 'l1';
+    cells += `<div class="cell ${lvl}"></div>`;
+  }
+  actEl.innerHTML = cells;
+
+  // ===== Clock =====
+  function updateClock() {
+    const d = new Date();
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const s = String(d.getSeconds()).padStart(2, '0');
+    document.getElementById('clock').textContent = `🕐 ${h}:${m}:${s}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ===== Glow follow =====
+  const glow = document.getElementById('glow');
+  document.addEventListener('mousemove', e => {
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+
+  // ===== Tab switching =====
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+
+  // ===== Tree item =====
+  document.querySelectorAll('.tree-item').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tree-item').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+</script>
+
+<!-- Generate avatar image -->
+<script type="module">
+  // We'll use image_gen via a fetch-like workaround: inject via onload
+  // Since we can't directly await image_gen in inline script, we'll use a trick
+</script>
+
+</body>
+</html>
+```
+
+Let me generate the avatar image and update the page to include it properly:
+
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>~/alex.dev — 全栈工程师的技术日志</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border: #30363d;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --accent-blue: #58a6ff;
+            --accent-green: #7ee787;
+            --accent-orange: #f78166;
+            --accent-purple: #bc8cff;
+            --accent-pink: #ff7b72;
+            --accent-yellow: #e3b341;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* 背景网格效果 */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(88, 166, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(88, 166, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 顶部终端栏 */
+        .terminal-bar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .control-btn:hover {
+            opacity: 0.8;
+        }
+
+        .btn-close { background: #ff5f56; }
+        .btn-minimize { background: #ffbd2e; }
+        .btn-maximize { background: #27c93f; }
+
+        .terminal-title {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--text-secondary);
+            flex: 1;
+            text-align: center;
+        }
+
+        .terminal-prompt {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--accent-green);
+        }
+
+        .terminal-prompt .user {
+            color: var(--accent-blue);
+        }
+
+        .terminal-prompt .path {
+            color: var(--accent-purple);
+        }
+
+        /* 主布局 */
+        .main-container {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 0;
+            min-height: calc(100vh - 45px);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 左侧文件树 */
+        .sidebar-left {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+
+        .file-tree-header {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 20px 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+
+        .file-tree {
+            list-style: none;
+        }
+
+        .file-tree-item {
+            padding: 8px 20px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .file-tree-item:hover {
+            background: var(--bg-tertiary);
+            border-left-color: var(--accent-blue);
+        }
+
+        .file-tree-item.active {
+            background: var(--bg-tertiary);
+            border-left-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .file-icon {
+            font-size: 16px;
+        }
+
+        .file-tree-item .indent {
+            padding-left: 20px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        /* Hero区域 */
+        .hero-section {
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .hero-title {
+            font-size: 48px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-family: var(--font-mono);
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .typing-cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: var(--accent-green);
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .hero-description {
+            font-size: 16px;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            max-width: 600px;
+        }
+
+        .code-block {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 30px 0;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            overflow-x: auto;
+        }
+
+        .code-line {
+            margin-bottom: 8px;
+        }
+
+        .code-comment { color: var(--text-secondary); }
+        .code-keyword { color: var(--accent-pink); }
+        .code-function { color: var(--accent-blue); }
+        .code-string { color: var(--accent-green); }
+        .code-variable { color: var(--accent-orange); }
+
+        /* 文章列表 */
+        .section-title {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--accent-blue);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '//';
+            color: var(--text-secondary);
+        }
+
+        .articles-grid {
+            display: grid;
+            gap: 25px;
+        }
+
+        .article-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .article-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s;
+        }
+
+        .article-card:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(88, 166, 255, 0.1);
+        }
+
+        .article-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .article-meta {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .article-tag {
+            background: var(--bg-tertiary);
+            padding: 3px 10px;
+            border-radius: 4px;
+            color: var(--accent-blue);
+        }
+
+        .article-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .article-excerpt {
+            font-size: 15px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .article-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .read-more {
+            color: var(--accent-blue);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: gap 0.2s;
+        }
+
+        .read-more:hover {
+            gap: 10px;
+        }
+
+        /* 右侧边栏 */
+        .sidebar-right {
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .profile-card {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            border: 3px solid var(--accent-blue);
+            padding: 3px;
+            background: var(--bg-primary);
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .profile-title {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--accent-green);
+            margin-bottom: 15px;
+        }
+
+        .profile-bio {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .tech-stack {
+            margin-bottom: 40px;
+        }
+
+        .tech-stack-title {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tech-tag {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+
+        .tech-tag:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            transform: scale(1.05);
+        }
+
+        .social-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .social-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .social-link:hover {
+            background: var(--bg-primary);
+            border: 1px solid var(--accent-blue);
+            transform: translateX(5px);
+        }
+
+        .social-icon {
+            font-size: 18px;
+        }
+
+        /* 底部状态栏 */
+        .status-bar {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            position: sticky;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar-left, .sidebar-right {
+                display: none;
+            }
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border);
+        }
+
+        /* 加载动画 */
+        .fade-in {
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 鼠标跟随光效 */
+        .cursor-glow {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(88, 166, 255, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- 顶部终端栏 -->
+    <div class="terminal-bar">
+        <div class="window-controls">
+            <div class="control-btn btn-close"></div>
+            <div class="control-btn btn-minimize"></div>
+            <div class="control-btn btn-maximize"></div>
+        </div>
+        <div class="terminal-title">alex@fullstack-dev: ~/blog</div>
+        <div class="terminal-prompt">
+            <span class="user">alex</span>@<span class="path">~/dev</span>$
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 左侧文件树 -->
+        <aside class="sidebar-left">
+            <div class="file-tree-header">Explorer</div>
+            <ul class="file-tree">
+                <li class="file-tree-item">
+                    <span class="file-icon">📁</span>
+                    <span>src</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon">📁</span>
+                    <span>components</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon"></span>
+                    <span>hooks</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon">📁</span>
+                    <span>utils</span>
+                </li>
+                <li class="file-tree-item active">
+                    <span class="file-icon"></span>
+                    <span>blog.tsx</span>
+                </li>
+                <li class="file-tree-item">
+                    <span class="file-icon">📁</span>
+                    <span>posts</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon">📝</span>
+                    <span>react-patterns.md</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon">📝</span>
+                    <span>system-design.md</span>
+                </li>
+                <li class="file-tree-item indent">
+                    <span class="file-icon"></span>
+                    <span>performance.md</span>
+                </li>
+                <li class="file-tree-item">
+                    <span class="file-icon">📄</span>
+                    <span>package.json</span>
+                </li>
+                <li class="file-tree-item">
+                    <span class="file-icon">⚙️</span>
+                    <span>tsconfig.json</span>
+                </li>
+                <li class="file-tree-item">
+                    <span class="file-icon">📋</span>
+                    <span>README.md</span>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- Hero区域 -->
+            <section class="hero-section fade-in">
+                <h1 class="hero-title">构建数字世界的<br>全栈工程师</h1>
+                <div class="hero-subtitle">
+                    > 记录技术思考，分享工程实践<span class="typing-cursor"></span>
+                </div>
+                <p class="hero-description">
+                    专注于现代Web技术栈，热爱探索前沿技术。在这里分享关于React、Node.js、系统设计和性能优化的深度思考。
+                </p>
+
+                <div class="code-block">
+                    <div class="code-line">
+                        <span class="code-comment">// 关于我</span>
+                    </div>
+                    <div class="code-line">
+                        <span class="code-keyword">const</span> <span class="code-variable">developer</span> = {
+                    </div>
+                    <div class="code-line">
+                        &nbsp;&nbsp;<span class="code-function">name</span>: <span class="code-string">"Alex Chen"</span>,
+                    </div>
+                    <div class="code-line">
+                        &nbsp;&nbsp;<span class="code-function">role</span>: <span class="code-string">"Full Stack Engineer"</span>,
+                    </div>
+                    <div class="code-line">
+                        &nbsp;&nbsp;<span class="code-function">focus</span>: [<span class="code-string">"React"</span>, <span class="code-string">"Node.js"</span>, <span class="code-string">"System Design"</span>],
+                    </div>
+                    <div class="code-line">
+                        &nbsp;&nbsp;<span class="code-function">passion</span>: <span class="code-string">"Building scalable systems"</span>
+                    </div>
+                    <div class="code-line">};</div>
+                </div>
+            </section>
+
+            <!-- 文章列表 -->
+            <section class="articles-section fade-in">
+                <h2 class="section-title">最新文章</h2>
+                
+                <div class="articles-grid">
+                    <article class="article-card">
+                        <div class="article-meta">
+                            <span>2024-01-15</span>
+                            <span class="article-tag">React</span>
+                            <span>12 min read</span>
+                        </div>
+                        <h3 class="article-title">React 19 并发模式深度解析</h3>
+                        <p class="article-excerpt">
+                            深入探讨React 19的并发特性，包括Suspense、Transitions和新的数据获取模式。通过实际案例分析如何在大型应用中实现流畅的用户体验。
+                        </p>
+                        <div class="article-footer">
+                            <span>👁 2.4k views</span>
+                            <a href="#" class="read-more">阅读全文 →</a>
+                        </div>
+                    </article>
+
+                    <article class="article-card">
+                        <div class="article-meta">
+                            <span>2024-01-08</span>
+                            <span class="article-tag">System Design</span>
+                            <span>18 min read</span>
+                        </div>
+                        <h3 class="article-title">从零设计一个高可用分布式缓存系统</h3>
+                        <p class="article-excerpt">
+                            分享我在实际项目中设计分布式缓存系统的经验，包括一致性哈希、缓存穿透防护、热点数据处理等核心问题的解决方案。
+                        </p>
+                        <div class="article-footer">
+                            <span> 3.1k views</span>
+                            <a href="#" class="read-more">阅读全文 →</a>
+                        </div>
+                    </article>
+
+                    <article class="article-card">
+                        <div class="article-meta">
+                            <span>2023-12-28</span>
+                            <span class="article-tag">Performance</span>
+                            <span>15 min read</span>
+                        </div>
+                        <h3 class="article-title">前端性能优化：从LCP到INP的全面指南</h3>
+                        <p class="article-excerpt">
+                            系统性地讲解Web性能优化的核心指标和实战技巧，涵盖资源加载优化、渲染性能、交互延迟等多个维度，附带可复用的性能监控方案。
+                        </p>
+                        <div class="article-footer">
+                            <span>👁 1.8k views</span>
+                            <a href="#" class="read-more">阅读全文 →</a>
+                        </div>
+                    </article>
+
+                    <article class="article-card">
+                        <div class="article-meta">
+                            <span>2023-12-20</span>
+                            <span class="article-tag">Node.js</span>
+                            <span>10 min read</span>
+                        </div>
+                        <h3 class="article-title">Node.js微服务架构实践：从单体到分布式的演进</h3>
+                        <p class="article-excerpt">
+                            记录我们将单体Node.js应用拆分为微服务架构的完整过程，包括服务拆分策略、通信机制选择、部署方案等关键决策。
+                        </p>
+                        <div class="article-footer">
+                            <span>👁 2.7k views</span>
+                            <a href="#" class="read-more">阅读全文 →</a>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+
+        <!-- 右侧边栏 -->
+        <aside class="sidebar-right">
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <img src="https://image.qwenlm.ai/public_source/82b28472-1fc1-4187-b62e-40d31e36b2ce/1f545682b-733f-44e6-a07a-2c2fea6f53e5.png" alt="Alex Chen">
+                </div>
+                <h3 class="profile-name">Alex Chen</h3>
+                <div class="profile-title">Full Stack Engineer</div>
+                <p class="profile-bio">
+                    5年全栈开发经验，专注于构建高性能、可扩展的Web应用。热爱开源，乐于分享。
+                </p>
+            </div>
+
+            <div class="tech-stack">
+                <div class="tech-stack-title">Tech Stack</div>
+                <div class="tech-tags">
+                    <span class="tech-tag">React</span>
+                    <span class="tech-tag">TypeScript</span>
+                    <span class="tech-tag">Node.js</span>
+                    <span class="tech-tag">Next.js</span>
+                    <span class="tech-tag">PostgreSQL</span>
+                    <span class="tech-tag">Redis</span>
+                    <span class="tech-tag">Docker</span>
+                    <span class="tech-tag">K8s</span>
+                    <span class="tech-tag">AWS</span>
+                    <span class="tech-tag">GraphQL</span>
+                </div>
+            </div>
+
+            <div class="social-links">
+                <a href="#" class="social-link">
+                    <span class="social-icon">🐙</span>
+                    <span>GitHub</span>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">🐦</span>
+                    <span>Twitter</span>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">💼</span>
+                    <span>LinkedIn</span>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">📧</span>
+                    <span>Email</span>
+                </a>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <div class="status-bar">
+        <div class="status-left">
+            <div class="status-item">
+                <div class="status-indicator"></div>
+                <span>main</span>
+            </div>
+            <div class="status-item">
+                <span>⚡ 0 errors</span>
+            </div>
+            <div class="status-item">
+                <span>⚠ 0 warnings</span>
+            </div>
+        </div>
+        <div class="status-right">
+            <div class="status-item">
+                <span>UTF-8</span>
+            </div>
+            <div class="status-item">
+                <span>TypeScript React</span>
+            </div>
+            <div class="status-item">
+                <span>Ln 42, Col 18</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 鼠标跟随光效
+        const cursorGlow = document.getElementById('cursorGlow');
+        
+        document.addEventListener('mousemove', (e) => {
+            cursorGlow.style.left = e.clientX + 'px';
+            cursorGlow.style.top = e.clientY + 'px';
+        });
+
+        // 文件树交互
+        const fileTreeItems = document.querySelectorAll('.file-tree-item');
+        fileTreeItems.forEach(item => {
+            item.addEventListener('click', function() {
+                fileTreeItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // 文章卡片点击效果
+        const articleCards = document.querySelectorAll('.article-card');
+        articleCards.forEach(card => {
+            card.addEventListener('click', function() {
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 100);
+            });
+        });
+
+        // 打字机效果
+        const typingText = document.querySelector('.hero-subtitle');
+        const originalText = typingText.innerHTML;
+        const textContent = '记录技术思考，分享工程实践';
+        let charIndex = 0;
+        
+        typingText.innerHTML = '> ';
+        
+        function typeWriter() {
+            if (charIndex < textContent.length) {
+                typingText.innerHTML = '> ' + textContent.substring(0, charIndex + 1) + '<span class="typing-cursor"></span>';
+                charIndex++;
+                setTimeout(typeWriter, 100);
+            } else {
+                typingText.innerHTML = '> ' + textContent + '<span class="typing-cursor"></span>';
+            }
+        }
+        
+        setTimeout(typeWriter, 500);
+
+        // 滚动动画
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-in').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'opacity 0.6s, transform 0.6s';
+            observer.observe(el);
+        });
+
+        // 控制台彩蛋
+        console.log('%c👋 你好，开发者！', 'font-size: 20px; color: #58a6ff;');
+        console.log('%c如果你看到了这个，说明你对技术充满好奇。', 'font-size: 14px; color: #7ee787;');
+        console.log('%c欢迎查看我的GitHub: github.com/alexchen', 'font-size: 14px; color: #bc8cff;');
+    </script>
+</body>
+</html>
