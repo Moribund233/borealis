@@ -25,7 +25,14 @@ type AdminLoginResponse struct {
 type AdminProfileResponse struct {
 	AdminID  string `json:"admin_id"`
 	Username string `json:"username"`
+	Email    string `json:"email"`
 	Role     string `json:"role"`
+}
+
+// AdminUpdateProfileRequest 管理员更新个人信息请求参数。
+type AdminUpdateProfileRequest struct {
+	Username string `json:"username" binding:"required"`
+	Email    string `json:"email"`
 }
 
 // AdminChangePasswordRequest 管理员修改密码请求参数。

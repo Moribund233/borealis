@@ -187,8 +187,9 @@ func main() {
 		admin.Use(middleware.AuthRequired(jwtManager))
 		{
 			admin.POST("/logout", adminAuthHandler.Logout)
-			admin.GET("/profile", adminAuthHandler.Profile)
-			admin.PUT("/password", adminAuthHandler.ChangePassword)
+				admin.GET("/profile", adminAuthHandler.Profile)
+				admin.PUT("/profile", adminAuthHandler.UpdateProfile)
+				admin.PUT("/password", adminAuthHandler.ChangePassword)
 			admin.GET("/dashboard", adminDashboardHandler.GetDashboard)
 
 			admin.GET("/posts", adminPostHandler.List)

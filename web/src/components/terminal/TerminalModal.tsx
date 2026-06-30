@@ -215,8 +215,9 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
       setLoginResult({ token: res.access_token, expiresIn: res.expires_in });
       push(<span className={COLOR_CLASSES.green}>Authentication successful.</span>);
       setStep('confirm');
-    } catch {
-      push(<span className={COLOR_CLASSES.red}>Authentication failed: invalid username or password.</span>);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'unknown error';
+      push(<span className={COLOR_CLASSES.red}>Authentication failed: {msg}</span>);
       setTimeout(() => {
         push(<span className={COLOR_CLASSES.dim}>&nbsp;</span>);
         setStep('command');

@@ -85,7 +85,7 @@ func (h *AdminAuthHandler) Logout(c *gin.Context) {
 	response.OKWithMessage(c, "logout success", nil)
 }
 
-// Profile 返回当前登录管理员的基本信息。
+// Profile 返回当前登录管理员的完整信息。
 func (h *AdminAuthHandler) Profile(c *gin.Context) {
 	info, ok := middleware.GetAuthInfo(c)
 	if !ok {
@@ -93,11 +93,35 @@ func (h *AdminAuthHandler) Profile(c *gin.Context) {
 		return
 	}
 
-	response.OK(c, dto.AdminProfileResponse{
-		AdminID:  info.AdminID,
-		Username: info.Username,
-		Role:     info.Role,
-	})
+	profile, err := h.authService.GetProfile(info.AdminID)
+	if err != nil {
+		handleInternalError(c, err, "failed to get profile")
+		return
+	}
+
+	response.OK(c, profile)
+}
+
+// UpdateProfile 处理当前登录管理员修改个人信息（用户名、邮箱）。
+func (h *AdminAuthHandler) UpdateProfile(c *gin.Context) {
+	info, ok := middleware.GetAuthInfo(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req dto.AdminUpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		handleBadRequest(c, err)
+		return
+	}
+
+	if err := h.authService.UpdateProfile(info.AdminID, req.Username, req.Email); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+
+	response.OKWithMessage(c, "profile updated", nil)
 }
 
 // ChangePassword 处理当前登录管理员修改密码请求。

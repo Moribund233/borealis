@@ -2,15 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   FileText, Eye, MessageSquare, Zap,
   Pencil, Trash2, Save, Search, Clipboard, RefreshCw, AlertTriangle, Terminal,
-  Check, X, Circle, Dot,
+  Check, X, Dot,
 } from 'lucide-react';
 import { fetchDashboard } from '../../services/adminApi';
 import type { AdminDashboardResponse } from '../../services/adminApi';
-
-const fadeUp = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.4 } },
-};
 
 const STATUS_COLORS: Record<string, string> = {
   published: 'text-green border-green/20 bg-green/10',
@@ -253,7 +248,7 @@ export default function AdminDashboard() {
           </h1>
           <div className="text-xs text-text-dim mt-1">
             <span className="text-purple">status</span> = <span className="text-green">&quot;online&quot;</span>{' '}
-            <span className="text-cyan">//</span> 欢迎回来
+            {/* 欢迎回来 */}
           </div>
         </div>
       </div>

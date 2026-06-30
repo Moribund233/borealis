@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { FileText, Flame, Package, Rocket, Tag as TagIcon } from 'lucide-react';
+import { FileText, Flame, Package, Rocket, Tag as TagIcon, Coffee } from 'lucide-react';
 import { fetchPosts, fetchFeaturedPost } from '../services/api';
 import PostCard from '../components/ui/PostCard';
 import PostCardSkeleton from '../components/skeleton/PostCardSkeleton';
@@ -47,7 +47,7 @@ export default function Home() {
           <br />
           &nbsp;&nbsp;focus: [<span className="text-green">"distributed systems"</span>, <span className="text-green">"DX"</span>, <span className="text-green">"AI infra"</span>],
           <br />
-          &nbsp;&nbsp;coffee: <span className="text-cyan">Infinity</span>, <span className="text-text-dim italic">{'// ☕'}</span>
+          &nbsp;&nbsp;coffee: <span className="text-cyan">Infinity</span>, <span className="text-text-dim italic">{'// '}<Coffee className="w-3 h-3 inline" /></span>
           <br />
           {'};'}
           <span className="inline-block w-2.5 h-[18px] bg-cyan align-middle ml-0.5 animate-blink" />

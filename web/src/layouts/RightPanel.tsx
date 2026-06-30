@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { BookOpen, Code, Coffee, Headphones, MapPin, Terminal, X } from 'lucide-react';
+import { BookOpen, Code, Coffee, Headphones, MapPin, X } from 'lucide-react';
 import { SITE } from '../config/constants';
 
 interface RightPanelProps {
@@ -14,13 +14,13 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
 
   let content: React.ReactNode;
   if (path.startsWith('/article/')) {
-    content = <ArticlePanel />;
+    content = <ArticlePanel onOpenTerminal={onOpenTerminal} />;
   } else if (path === '/archive') {
-    content = <ArchivePanel />;
+    content = <ArchivePanel onOpenTerminal={onOpenTerminal} />;
   } else if (path === '/projects') {
-    content = <ProjectsPanel />;
+    content = <ProjectsPanel onOpenTerminal={onOpenTerminal} />;
   } else {
-    content = <HomePanel />;
+    content = <HomePanel onOpenTerminal={onOpenTerminal} />;
   }
 
   return (
@@ -36,7 +36,6 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
       {/* Right panel: hidden on tablet/mobile, visible from xl up. Overlay when toggled. */}
       <aside
         onDoubleClick={onOpenTerminal}
-        title="双击打开模拟终端"
         className={`
           bg-surface-2 border-l border-border shrink-0 w-[300px] select-none
           ${isOpen
@@ -60,14 +59,6 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
 
           {content}
 
-          {/* Terminal hint */}
-          <div
-            onClick={onOpenTerminal}
-            className="mt-auto pt-4 border-t border-border flex items-center justify-center gap-1.5 text-[10px] text-text-dim hover:text-cyan cursor-pointer transition-colors"
-          >
-            <Terminal className="w-3 h-3" />
-            <span>双击此区域打开终端</span>
-          </div>
         </div>
       </aside>
     </>
@@ -84,10 +75,13 @@ function PanelTitle({ children }: { children: string }) {
 }
 
 /* ── Home / Default Panel ── */
-function HomePanel() {
+function HomePanel({ onOpenTerminal }: { onOpenTerminal?: () => void }) {
   return (
     <div>
-      <div className="text-center pb-5 border-b border-border mb-5">
+      <div
+        onClick={onOpenTerminal}
+        className="text-center pb-5 border-b border-border mb-5 cursor-pointer"
+      >
         <div className="w-24 h-24 mx-auto mb-3 rounded-full bg-gradient-to-br from-cyan to-purple p-0.5 relative">
           <div className="w-full h-full rounded-full bg-surface" />
           <div className="absolute bottom-1 right-1 w-4 h-4 bg-green border-3 border-surface-2 rounded-full" />
@@ -189,7 +183,7 @@ function ActivityGraph() {
 }
 
 /* ── Article Panel ── */
-function ArticlePanel() {
+function ArticlePanel(_: { onOpenTerminal?: () => void }) {
   return (
     <div>
       <PanelSection title="On This Page">
@@ -255,7 +249,7 @@ function ArticlePanel() {
 }
 
 /* ── Archive Panel ── */
-function ArchivePanel() {
+function ArchivePanel(_: { onOpenTerminal?: () => void }) {
   return (
     <div>
       <PanelSection title="By Year">
@@ -355,7 +349,7 @@ function MonthlyHeatmap() {
 }
 
 /* ── Projects Panel ── */
-function ProjectsPanel() {
+function ProjectsPanel(_: { onOpenTerminal?: () => void }) {
   return (
     <div>
       <div className="text-center py-5 bg-surface-3 border border-border rounded-lg mb-5">

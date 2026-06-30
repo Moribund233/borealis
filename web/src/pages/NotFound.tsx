@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { TriangleAlert } from 'lucide-react';
 
 interface TerminalWindowProps {
   className?: string;
@@ -309,7 +310,7 @@ export default function NotFound() {
         >
           <pre className="text-text-dim whitespace-pre mb-4 select-none text-xs leading-tight">{ERROR_ASCII}</pre>
 
-          <div className="text-red text-base mb-2 font-bold glitch-text">⚠ SYSTEM CRASH — KERNEL PANIC</div>
+          <div className="text-red text-base mb-2 font-bold glitch-text"><TriangleAlert className="w-4 h-4 inline mr-1" /> SYSTEM CRASH — KERNEL PANIC</div>
           <div className="text-red mb-1">404: Resource not found.</div>
           <div className="text-yellow text-xs mb-3">The requested resource could not be located on this server.</div>
 

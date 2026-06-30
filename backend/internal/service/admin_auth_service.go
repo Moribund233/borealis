@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/molder/borealis/internal/dto"
 	"github.com/molder/borealis/internal/repository"
 	"github.com/molder/borealis/pkg/jwt"
 	"golang.org/x/crypto/bcrypt"
@@ -129,6 +130,42 @@ func (s *AdminAuthService) ChangePassword(adminID, oldPassword, newPassword stri
 	}
 
 	return s.adminRepo.UpdatePasswordHash(admin.ID, newHash)
+}
+
+// GetProfile 查询完整的管理员信息。
+func (s *AdminAuthService) GetProfile(adminID string) (*dto.AdminProfileResponse, error) {
+	admin, err := s.adminRepo.FindByID(adminID)
+	if err != nil {
+		return nil, errors.New("admin not found")
+	}
+	return &dto.AdminProfileResponse{
+		AdminID:  admin.ID,
+		Username: admin.Username,
+		Email:    admin.Email,
+		Role:     string(admin.Role),
+	}, nil
+}
+
+// UpdateProfile 更新管理员用户名和邮箱。
+func (s *AdminAuthService) UpdateProfile(adminID, username, email string) error {
+	admin, err := s.adminRepo.FindByID(adminID)
+	if err != nil {
+		return errors.New("admin not found")
+	}
+
+	if username != admin.Username {
+		exists, err := s.adminRepo.ExistsByUsername(username)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return errors.New("username already taken")
+		}
+	}
+
+	admin.Username = username
+	admin.Email = email
+	return s.adminRepo.Update(admin)
 }
 
 // HashPassword 使用 bcrypt 对明文密码进行哈希。
