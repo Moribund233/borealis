@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { FileText, Flame, Package, Rocket, Tag as TagIcon, Coffee } from 'lucide-react';
-import { fetchPosts, fetchFeaturedPost } from '../services/api';
+import { FileText, Flame, Package, Rocket, Tag as TagIcon } from 'lucide-react';
+import { fetchPosts, fetchFeaturedPost, fetchSite } from '../services/api';
 import PostCard from '../components/ui/PostCard';
 import PostCardSkeleton from '../components/skeleton/PostCardSkeleton';
 import Tag from '../components/ui/Tag';
@@ -16,20 +16,14 @@ const fadeUp = {
 };
 
 export default function Home() {
-  const { data: posts, isLoading } = useQuery({ queryKey: ['posts'], queryFn: fetchPosts });
+  const { data: postsPage } = useQuery({ queryKey: ['posts'], queryFn: () => fetchPosts(1, 10) });
   const { data: featured } = useQuery({ queryKey: ['featured'], queryFn: fetchFeaturedPost });
+  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
+
+  const posts = postsPage?.list;
 
   return (
     <motion.div variants={stagger} initial="initial" animate="animate">
-      {/* ASCII decoration */}
-      <pre className="absolute right-12 top-8 text-[10px] text-cyan/15 leading-tight pointer-events-none font-mono hidden md:block">
-{`    ╔═══════════════════════════╗
-    ║   > HELLO_WORLD.exe       ║
-    ║   > LOADING THOUGHTS...   ║
-    ║   > STATUS: CREATING      ║
-    ╚═══════════════════════════╝`}
-      </pre>
-
       {/* Breadcrumb */}
       <motion.div variants={fadeUp} className="text-xs text-text-dim mb-4 font-mono">
         ~/blog <span className="text-cyan">›</span> posts <span className="text-cyan">›</span> <span className="text-cyan">index</span>
@@ -38,16 +32,16 @@ export default function Home() {
       {/* Hero */}
       <motion.div variants={fadeUp} className="mb-10">
         <h1 className="font-mono text-[28px] sm:text-[32px] md:text-[42px] font-bold leading-tight mb-3 break-words bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent">
-          console.log("Hi, I'm Nexus.")
+          console.log("Hi, I'm {site?.author.name ?? 'Nexus'}.")
         </h1>
         <div className="text-xs sm:text-sm text-text-dim font-mono break-all sm:break-words">
           <span className="text-purple">const</span> me = {'{'}
           <br />
-          &nbsp;&nbsp;role: <span className="text-green">"Full-Stack Engineer"</span>,
+          &nbsp;&nbsp;role: <span className="text-green">&quot;{site?.author.role ?? 'Full-Stack Engineer'}&quot;</span>,
           <br />
-          &nbsp;&nbsp;focus: [<span className="text-green">"distributed systems"</span>, <span className="text-green">"DX"</span>, <span className="text-green">"AI infra"</span>],
+          &nbsp;&nbsp;focus: [<span className="text-green">&quot;distributed systems&quot;</span>, <span className="text-green">&quot;DX&quot;</span>, <span className="text-green">&quot;AI infra&quot;</span>],
           <br />
-          &nbsp;&nbsp;coffee: <span className="text-cyan">Infinity</span>, <span className="text-text-dim italic">{'// '}<Coffee className="w-3 h-3 inline" /></span>
+          &nbsp;&nbsp;coffee: <span className="text-cyan">Infinity</span>,
           <br />
           {'};'}
           <span className="inline-block w-2.5 h-[18px] bg-cyan align-middle ml-0.5 animate-blink" />
@@ -96,9 +90,9 @@ export default function Home() {
 
       {/* Post list */}
       <motion.div variants={fadeUp} className="flex flex-col gap-4">
-        {isLoading
+        {!posts
           ? Array.from({ length: 4 }).map((_, i) => <PostCardSkeleton key={i} />)
-          : (posts ?? []).map(post => (
+          : posts.map(post => (
               <motion.div key={post.id} variants={fadeUp}>
                 <PostCard post={post} />
               </motion.div>

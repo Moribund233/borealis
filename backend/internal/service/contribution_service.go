@@ -61,7 +61,17 @@ func (s *ContributionService) Get() (*dto.ContributionCalendar, error) {
 func (s *ContributionService) Refresh() (*dto.ContributionCalendar, error) {
 	cal, err := s.fetch()
 	if err != nil {
-		return nil, err
+		s.mu.RLock()
+		stale := s.cached
+		s.mu.RUnlock()
+		if stale != nil {
+			return stale, nil
+		}
+		return &dto.ContributionCalendar{
+			Total:         0,
+			Contributions: [][]dto.ContributionDay{},
+			UpdatedAt:     time.Now().UTC().Format("2006-01-02T15:04:05Z"),
+		}, nil
 	}
 
 	s.mu.Lock()

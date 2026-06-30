@@ -1,15 +1,5 @@
 import type { SysInfoItem } from '../components/terminal/ASCIIArtBlock';
 
-/**
- * 模拟终端配置
- * 注意：ADMIN_PASSWORD 仅为前端演示用途，不具备真正的安全校验能力。
- * 正式环境应通过后端接口完成管理员身份验证。
- */
-export const ADMIN_PASSWORD = 'admin123';
-
-/** 默认登录会话有效期（毫秒） */
-export const ADMIN_SESSION_TTL = 1000 * 60 * 30;
-
 /** Galaxy logo 资源路径（部署于 public/logo.svg） */
 export const LOGO_URL = '/logo.svg';
 

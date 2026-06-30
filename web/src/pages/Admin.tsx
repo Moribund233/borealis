@@ -44,7 +44,7 @@ export default function Admin() {
       <main className="p-6 max-w-6xl mx-auto">
         <motion.div variants={fadeUp} initial="initial" animate="animate">
           <h1 className="text-2xl font-bold font-mono mb-1">站长后台</h1>
-          <p className="text-sm text-text-dim mb-6">欢迎回来，Nexus。以下是目前可用的管理模块入口。</p>
+           <p className="text-sm text-text-dim mb-6">欢迎回来。以下是目前可用的管理模块入口。</p>
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

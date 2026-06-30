@@ -1,6 +1,20 @@
-import { Star } from 'lucide-react';
+import { Star, Zap, Wrench, Monitor, Settings, BarChart3, Package, Bot } from 'lucide-react';
 import type { Project } from '../../types';
 import Tag from './Tag';
+
+const ICON_MAP: Record<string, React.ReactNode> = {
+  Zap: <Zap className="w-5 h-5" />,
+  Wrench: <Wrench className="w-5 h-5" />,
+  Monitor: <Monitor className="w-5 h-5" />,
+  Settings: <Settings className="w-5 h-5" />,
+  BarChart3: <BarChart3 className="w-5 h-5" />,
+  Package: <Package className="w-5 h-5" />,
+  Bot: <Bot className="w-5 h-5" />,
+};
+
+function resolveIcon(icon: string): React.ReactNode {
+  return ICON_MAP[icon] ?? <Package className="w-5 h-5" />;
+}
 
 export default function ProjectCard({ project }: { project: Project }) {
   return (
@@ -11,7 +25,7 @@ export default function ProjectCard({ project }: { project: Project }) {
           className="w-10 h-10 rounded-lg flex items-center justify-center text-lg shrink-0"
           style={{ background: project.iconGradient }}
         >
-          {project.icon}
+          {resolveIcon(project.icon)}
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="text-lg font-semibold text-text font-sans break-words">{project.name}</h3>

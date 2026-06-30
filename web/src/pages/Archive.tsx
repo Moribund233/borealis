@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import type { ArchiveYear } from '../types';
-import { fetchArchive } from '../services/api';
+import { fetchArchive, fetchSite } from '../services/api';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
 
@@ -24,11 +24,14 @@ const DOT_CLASS: Record<string, string> = {
 
 export default function Archive() {
   const { data: archive, isLoading } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive }) as { data: ArchiveYear[] | undefined; isLoading: boolean };
+  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
 
   const toggleYear = (year: number) => {
     setCollapsed(prev => ({ ...prev, [year]: !prev[year] }));
   };
+
+  const totalPosts = archive?.reduce((sum, y) => sum + y.months.reduce((ms, m) => ms + m.entries.length, 0), 0) ?? site?.stats.posts ?? '...';
 
   return (
     <motion.div variants={{ animate: { transition: { staggerChildren: 0.08 } } }} initial="initial" animate="animate">
@@ -44,21 +47,7 @@ export default function Archive() {
         <h1 className="font-mono text-2xl sm:text-3xl md:text-[2.8rem] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent mb-1 break-words">
           Archive
         </h1>
-        <div className="text-sm text-text-dim mb-4">全部文章 · 共 42 篇 · 覆盖 6 个分类</div>
-        <div className="flex gap-6 flex-wrap">
-          {[
-            ['Total', '42'],
-            ['2025', '7'],
-            ['2024', '21'],
-            ['2023', '14'],
-            ['Categories', '6'],
-            ['Reads', '128k'],
-          ].map(([l, n]) => (
-            <span key={l} className="font-mono text-xs text-text-dim">
-              {l} <span className="text-text font-bold">{n}</span>
-            </span>
-          ))}
-        </div>
+        <div className="text-sm text-text-dim mb-4">全部文章 · 共 {totalPosts} 篇</div>
       </motion.div>
 
       {/* Archive years */}

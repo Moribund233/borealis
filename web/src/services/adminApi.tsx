@@ -520,6 +520,24 @@ export async function fetchCategories(): Promise<AdminCategory[]> {
   return apiGet<AdminCategory[]>('/categories');
 }
 
+// ===== Contribution Calendar =====
+
+export interface AdminContributionStatus {
+  username: string;
+  total: number;
+  cachedAt: string;
+  nextRefresh: string;
+  autoRefresh: boolean;
+}
+
+export async function fetchContributionStatus(): Promise<AdminContributionStatus> {
+  return apiGet<AdminContributionStatus>('/admin/contribution');
+}
+
+export async function refreshContributionCalendar(): Promise<void> {
+  await apiPost<null>('/admin/contribution/refresh');
+}
+
 // ===== Assets =====
 
 export interface AdminAssetItem {

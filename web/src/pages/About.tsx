@@ -1,6 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { BookOpen, Coffee, Headphones, MapPin } from 'lucide-react';
-import { SITE } from '../config/constants';
+import { fetchSite } from '../services/api';
 import Breadcrumb from '../components/ui/Breadcrumb';
 
 const fadeUp = {
@@ -20,23 +21,22 @@ const TIMELINE = [
   { year: '2017', desc: '写下第一行', highlight: 'Hello World', suffix: ' · 开始编程之旅' },
 ];
 
-const TECH = [
-  { name: 'TypeScript', pct: 95 },
-  { name: 'React / Next', pct: 92 },
-  { name: 'Node.js', pct: 90 },
-  { name: 'Go', pct: 85 },
-  { name: 'Rust', pct: 60 },
-  { name: 'K8s / Docker', pct: 80 },
-];
-
-const STATS = [
-  { n: '128', l: 'Posts' },
-  { n: '32', l: 'Projects' },
-  { n: '2.4k', l: 'Stars' },
-  { n: '8', l: 'Years Exp' },
-];
-
 export default function About() {
+  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
+  const author = site?.author;
+  const stats = site?.stats;
+
+  const STATS = [
+    { n: stats?.posts ?? '...', l: 'Posts' },
+    { n: stats?.projects ?? '...', l: 'Projects' },
+    { n: stats?.stars ?? '...', l: 'Stars' },
+    { n: '8', l: 'Years Exp' },
+  ];
+
+  const socialLinks = [
+    ...(site?.social ?? []),
+  ];
+
   return (
     <motion.div variants={stagger} initial="initial" animate="animate">
       <motion.div variants={fadeUp}>
@@ -61,16 +61,11 @@ export default function About() {
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
           <BlockTitle>Bio</BlockTitle>
           <div className="text-sm md:text-[15px] leading-relaxed text-text font-sans">
-            大家好，我是 <span className="text-cyan">Nexus Chen</span>，一名 <span className="text-purple">全栈工程师</span>，开源爱好者，也是这个博客的创建者。
+            大家好，我是 <span className="text-cyan">{author?.name ?? 'Nexus Chen'}</span>，一名 <span className="text-purple">{author?.role?.toLowerCase() ?? '全栈工程师'}</span>，开源爱好者，也是这个博客的创建者。
             <br /><br />
             从 <span className="text-green">2017</span> 年开始写第一行代码到现在，我一直在探索如何用技术创造有价值的东西。
-            我热衷于 <span className="text-cyan">Rust</span>、<span className="text-cyan">Go</span>、<span className="text-cyan">TypeScript</span> 和 <span className="text-cyan">分布式系统</span>——
-            也喜欢折腾前端、DevOps、以及一切让开发体验更好的工具。
             <br /><br />
-            工作之余，我在 GitHub 上维护着一些小众但实用的开源项目，
-            偶尔在技术社区写写文章，或者研究新的编程语言。
-            <br /><br />
-            <span className="text-text-dim text-sm">"Build things that matter. Write code that lasts."</span>
+            <span className="text-text-dim text-sm">{author?.bio ?? '"Build things that matter. Write code that lasts."'}</span>
           </div>
         </motion.div>
 
@@ -107,35 +102,31 @@ export default function About() {
         </motion.div>
 
         {/* Tech Stack */}
-        <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Tech Stack</BlockTitle>
-          <div className="flex flex-col gap-2.5">
-            {TECH.map(t => (
-              <div key={t.name} className="flex items-center gap-3">
-                <span className="w-[100px] shrink-0 text-xs text-text">{t.name}</span>
-                <div className="flex-1 h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan to-purple transition-all duration-1000"
-                    style={{ width: `${t.pct}%` }}
-                  />
+        {site?.techStack && site.techStack.length > 0 && (
+          <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
+            <BlockTitle>Tech Stack</BlockTitle>
+            <div className="flex flex-col gap-2.5">
+              {site.techStack.map(t => (
+                <div key={t.name} className="flex items-center gap-3">
+                  <span className="w-[100px] shrink-0 text-xs text-text">{t.name}</span>
+                  <div className="flex-1 h-1.5 bg-surface-3 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-cyan to-purple transition-all duration-1000"
+                      style={{ width: `${t.level}%` }}
+                    />
+                  </div>
+                  <span className="w-8 text-[11px] text-text-dim text-right font-mono">{t.level}</span>
                 </div>
-                <span className="w-8 text-[11px] text-text-dim text-right font-mono">{t.pct}</span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {/* Connect */}
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
           <BlockTitle>Connect</BlockTitle>
           <div className="flex gap-2.5 flex-wrap">
-            {[
-              { label: 'GitHub', url: 'https://github.com' },
-              { label: 'Twitter', url: 'https://twitter.com' },
-              { label: 'RSS', url: '/rss.xml' },
-              { label: 'Email', url: `mailto:${SITE.author.email}` },
-              { label: 'LinkedIn', url: 'https://linkedin.com' },
-            ].map(link => (
+            {socialLinks.map(link => (
               <a
                 key={link.label}
                 href={link.url}
@@ -150,16 +141,17 @@ export default function About() {
         </motion.div>
 
         {/* Currently */}
-        <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Currently</BlockTitle>
-          <div className="text-xs md:text-sm text-text-dim leading-relaxed font-sans space-y-1.5">
-            <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{SITE.author.reading}</span> —— 经典常读常新</div>
-            <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{SITE.author.listening}</span> —— 写代码必备</div>
-            <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{SITE.author.status}</span></div>
-            <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{SITE.author.location}</span></div>
-          </div>
-        </motion.div>
-
+        {author && (
+          <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
+            <BlockTitle>Currently</BlockTitle>
+            <div className="text-xs md:text-sm text-text-dim leading-relaxed font-sans space-y-1.5">
+              <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{author.reading}</span></div>
+              <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{author.listening}</span></div>
+              <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{author.status}</span></div>
+              <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{author.location}</span></div>
+            </div>
+          </motion.div>
+        )}
       </div>
     </motion.div>
   );

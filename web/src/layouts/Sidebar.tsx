@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronDown, Diamond, Search, X } from 'lucide-react';
-import { NAV } from '../config/navigation';
+import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
+import type { NavItem, Category, ArchiveYear } from '../types';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -10,7 +12,6 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <>
-      {/* Overlay backdrop on mobile */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-20"
@@ -18,7 +19,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         />
       )}
 
-      {/* Sidebar: hidden on mobile, visible from md up. Overlay when toggled. */}
       <aside
         className={`
           bg-surface-2 border-r border-border py-3 shrink-0
@@ -28,7 +28,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           }
         `}
       >
-        {/* Close button for overlay */}
         {isOpen && (
           <div className="flex justify-end px-4 pb-2">
             <button
@@ -46,17 +45,26 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
+  const { data: nav } = useQuery({ queryKey: ['navigation'], queryFn: fetchNavigation });
+  const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
+  const { data: archive } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive });
+
+  const archiveLinks = archive?.slice(0, 3).map((y: ArchiveYear) => ({
+    label: String(y.year),
+    count: y.months.reduce((s: number, m) => s + m.entries.length, 0),
+  })) ?? [];
+
   return (
     <>
       <SearchBar />
       <SectionTitle>Explorer</SectionTitle>
       <div className="pl-4">
-        {NAV.EXPLORER.map(item => (
+        {(nav?.explorer ?? []).map((item: NavItem) => (
           <TreeItem
             key={item.label}
-            icon={item.icon}
             label={item.label}
             path={item.path}
+            badge={item.badge}
             onNavigate={onNavigate}
           />
         ))}
@@ -64,20 +72,20 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
 
       <div className="mt-3">
         <SectionTitle>Categories</SectionTitle>
-        {NAV.CATEGORIES.map(cat => (
+        {(categories ?? []).map((cat: Category) => (
           <TreeItem
             key={cat.label}
             icon={<Diamond className="w-4 h-4" style={{ color: cat.color }} />}
             label={cat.label}
             badge={String(cat.count)}
-            isNew={'isNew' in cat && cat.isNew}
+            isNew={cat.isNew}
           />
         ))}
       </div>
 
       <div className="mt-3">
         <SectionTitle>Archive</SectionTitle>
-        {NAV.ARCHIVE_LINKS.map(item => (
+        {archiveLinks.map((item: { label: string; count: number }) => (
           <TreeItem
             key={item.label}
             icon={<Calendar className="w-4 h-4" />}
@@ -89,10 +97,9 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
 
       <div className="mt-3">
         <SectionTitle>Links</SectionTitle>
-        {NAV.LINKS.map(item => (
+        {(nav?.links ?? []).map((item: NavItem) => (
           <TreeItem
             key={item.label}
-            icon={item.icon}
             label={item.label}
             path={item.path}
             onNavigate={onNavigate}

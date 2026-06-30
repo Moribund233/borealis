@@ -4,8 +4,8 @@ import {
   Pencil, Trash2, Save, Search, Clipboard, RefreshCw, AlertTriangle, Terminal,
   Check, X, Dot,
 } from 'lucide-react';
-import { fetchDashboard } from '../../services/adminApi';
-import type { AdminDashboardResponse } from '../../services/adminApi';
+import { fetchDashboard, fetchContributionStatus, refreshContributionCalendar } from '../../services/adminApi';
+import type { AdminDashboardResponse, AdminContributionStatus } from '../../services/adminApi';
 
 const STATUS_COLORS: Record<string, string> = {
   published: 'text-green border-green/20 bg-green/10',
@@ -194,6 +194,86 @@ function RecentProjects({ projects }: { projects: AdminDashboardResponse['recent
   );
 }
 
+function ContributionPanel() {
+  const [status, setStatus] = useState<AdminContributionStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const load = () => {
+    setLoading(true);
+    fetchContributionStatus()
+      .then(setStatus)
+      .catch(e => setMsg(e.message))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setMsg('');
+    try {
+      await refreshContributionCalendar();
+      setMsg('刷新成功');
+      load();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : '刷新失败');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  return (
+    <div className="bg-surface-2 border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border text-[11px] text-text-dim uppercase tracking-wider">
+        <span><span className="text-purple tracking-normal">{'//'}</span> 贡献日历</span>
+        <div className="flex items-center gap-2">
+          {msg && <span className={`text-[10px] ${msg.includes('成功') ? 'text-green' : 'text-red'}`}>{msg}</span>}
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="flex items-center gap-1 px-2 py-1 rounded text-[10px] border border-border bg-surface-3 hover:border-cyan hover:text-cyan transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? '刷新中...' : '刷新'}
+          </button>
+        </div>
+      </div>
+      <div className="p-4 text-xs font-mono space-y-1.5">
+        {loading ? (
+          <div className="text-text-dim">加载中...</div>
+        ) : status ? (
+          <>
+            <div className="flex justify-between">
+              <span className="text-text-dim">用户名</span>
+              <span className="text-green">{status.username}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-dim">总贡献</span>
+              <span className="text-cyan font-bold">{status.total}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-dim">缓存时间</span>
+              <span className="text-text">{status.cachedAt || '-'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-dim">下次刷新</span>
+              <span className="text-text">{status.nextRefresh || '-'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-dim">自动刷新</span>
+              <span className={status.autoRefresh ? 'text-green' : 'text-text-dim'}>{status.autoRefresh ? '启用' : '禁用'}</span>
+            </div>
+          </>
+        ) : (
+          <div className="text-red">无法加载贡献日历状态</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SessionInfo() {
   return (
     <div className="text-[11px] text-text-dim border-t border-border pt-3 pb-1">
@@ -268,6 +348,10 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <RecentProjects projects={data.recent_projects} />
         <TerminalPanel />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5">
+        <ContributionPanel />
       </div>
 
       <SessionInfo />

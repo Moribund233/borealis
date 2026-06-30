@@ -1,12 +1,22 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { fetchProjects } from '../services/api';
+import { Zap, Wrench, Monitor, Settings, BarChart3, Package, Bot } from 'lucide-react';
+import { fetchProjects, fetchSite } from '../services/api';
 import ProjectCard from '../components/ui/ProjectCard';
 import ProjectCardSkeleton from '../components/skeleton/ProjectCardSkeleton';
 import Tag from '../components/ui/Tag';
-import { SITE } from '../config/constants';
 import Breadcrumb from '../components/ui/Breadcrumb';
+
+const ICON_MAP: Record<string, React.ReactNode> = {
+  Zap: <Zap className="w-6 h-6" />,
+  Wrench: <Wrench className="w-6 h-6" />,
+  Monitor: <Monitor className="w-6 h-6" />,
+  Settings: <Settings className="w-6 h-6" />,
+  BarChart3: <BarChart3 className="w-6 h-6" />,
+  Package: <Package className="w-6 h-6" />,
+  Bot: <Bot className="w-6 h-6" />,
+};
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -16,7 +26,8 @@ const fadeUp = {
 const FILTERS = ['All', 'Go', 'TypeScript', 'Rust', 'Python', 'DevOps'] as const;
 
 export default function Projects() {
-  const { data: projects, isLoading } = useQuery({ queryKey: ['projects'], queryFn: fetchProjects });
+  const { data: projects, isLoading } = useQuery({ queryKey: ['projects'], queryFn: () => fetchProjects() });
+  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [activeFilter, setActiveFilter] = useState('All');
 
   const filtered = projects?.filter(p => {
@@ -43,17 +54,17 @@ export default function Projects() {
               Projects
             </h1>
             <div className="text-sm text-text-dim mt-1">
-              开源项目与技术实践 — <span className="text-cyan">6</span> 个活跃项目 · <span className="text-cyan">2.4k</span> stars
+              开源项目与技术实践 — <span className="text-cyan">{projects?.length ?? 0}</span> 个活跃项目 · <span className="text-cyan">{site?.stats.stars ?? '...'}</span> stars
             </div>
           </div>
         </div>
 
         <div className="flex gap-6 flex-wrap mt-6">
           {[
-            ['Total', SITE.projectStats.total],
-            ['Stars', SITE.projectStats.stars],
-            ['Forks', SITE.projectStats.forks],
-            ['Contributors', SITE.projectStats.contributors],
+            ['Total', String(site?.projectStats.total ?? projects?.length ?? '...')],
+            ['Stars', site?.projectStats.stars ?? '...'],
+            ['Forks', site?.projectStats.forks ?? '...'],
+            ['Contributors', site?.projectStats.contributors ?? '...'],
           ].map(([l, n]) => (
             <div key={l} className="text-center p-3 bg-surface-2 border border-border rounded-lg min-w-[100px]">
               <div className="text-2xl font-bold text-cyan font-mono">{n}</div>
@@ -75,7 +86,7 @@ export default function Projects() {
               className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"
               style={{ background: featured.iconGradient }}
             >
-              {featured.icon}
+              {ICON_MAP[featured.icon] ?? <Package className="w-6 h-6" />}
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="font-sans text-xl font-bold text-text break-words">{featured.name}</h2>

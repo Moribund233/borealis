@@ -1,6 +1,14 @@
 import { useLocation } from 'react-router-dom';
-import { BookOpen, Code, Coffee, Headphones, MapPin, X } from 'lucide-react';
-import { SITE } from '../config/constants';
+import { useQuery } from '@tanstack/react-query';
+import { BookOpen, Code, Coffee, Globe, Headphones, Mail, MapPin, Rss, X } from 'lucide-react';
+import { fetchSite, fetchContribution, fetchArchive, fetchCategories, fetchTags } from '../services/api';
+import type { SiteInfo, ContributionCalendar } from '../types';
+
+const SOCIAL_ICONS: Record<string, typeof Globe> = {
+  github: Code,
+  rss: Rss,
+  mail: Mail,
+};
 
 interface RightPanelProps {
   isOpen: boolean;
@@ -11,21 +19,21 @@ interface RightPanelProps {
 export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPanelProps) {
   const location = useLocation();
   const path = location.pathname;
+  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
 
   let content: React.ReactNode;
   if (path.startsWith('/article/')) {
-    content = <ArticlePanel onOpenTerminal={onOpenTerminal} />;
+    content = <ArticlePanel site={site} />;
   } else if (path === '/archive') {
-    content = <ArchivePanel onOpenTerminal={onOpenTerminal} />;
+    content = <ArchivePanel site={site} />;
   } else if (path === '/projects') {
-    content = <ProjectsPanel onOpenTerminal={onOpenTerminal} />;
+    content = <ProjectsPanel site={site} />;
   } else {
-    content = <HomePanel onOpenTerminal={onOpenTerminal} />;
+    content = <HomePanel site={site} onOpenTerminal={onOpenTerminal} />;
   }
 
   return (
     <>
-      {/* Overlay backdrop on tablet/mobile */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-20"
@@ -33,7 +41,6 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
         />
       )}
 
-      {/* Right panel: hidden on tablet/mobile, visible from xl up. Overlay when toggled. */}
       <aside
         onDoubleClick={onOpenTerminal}
         className={`
@@ -45,7 +52,6 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
         `}
       >
         <div className="p-5 min-h-full flex flex-col">
-          {/* Close button for overlay */}
           {isOpen && (
             <div className="flex justify-end mb-3">
               <button
@@ -58,7 +64,6 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
           )}
 
           {content}
-
         </div>
       </aside>
     </>
@@ -74,8 +79,21 @@ function PanelTitle({ children }: { children: string }) {
   );
 }
 
+function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-5">
+      <PanelTitle>{title}</PanelTitle>
+      {children}
+    </div>
+  );
+}
+
 /* ── Home / Default Panel ── */
-function HomePanel({ onOpenTerminal }: { onOpenTerminal?: () => void }) {
+function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?: () => void }) {
+  const { data: contrib } = useQuery({ queryKey: ['contribution'], queryFn: fetchContribution });
+  const author = site?.author;
+  const stats = site?.stats;
+
   return (
     <div>
       <div
@@ -83,22 +101,28 @@ function HomePanel({ onOpenTerminal }: { onOpenTerminal?: () => void }) {
         className="text-center pb-5 border-b border-border mb-5 cursor-pointer"
       >
         <div className="w-24 h-24 mx-auto mb-3 rounded-full bg-gradient-to-br from-cyan to-purple p-0.5 relative">
-          <div className="w-full h-full rounded-full bg-surface" />
+          {author?.avatar ? (
+            <img src={author.avatar} alt="avatar" className="w-full h-full rounded-full object-cover" />
+          ) : (
+            <div className="w-full h-full rounded-full bg-surface flex items-center justify-center text-2xl font-bold text-text-dim">
+              {(author?.name ?? '?').charAt(0)}
+            </div>
+          )}
           <div className="absolute bottom-1 right-1 w-4 h-4 bg-green border-3 border-surface-2 rounded-full" />
         </div>
-        <div className="text-[16px] font-bold text-text font-sans">{SITE.author.name}</div>
-        <div className="text-xs text-cyan mt-0.5">{SITE.author.handle}</div>
+        <div className="text-[16px] font-bold text-text font-sans">{author?.name ?? '...'}</div>
+        <div className="text-xs text-cyan mt-0.5">{author?.handle ?? ''}</div>
         <div className="text-[11px] text-text-dim mt-2 leading-relaxed whitespace-pre-line break-words">
-          {SITE.author.bio}
+          {author?.bio ?? ''}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-5">
         {[
-          { n: SITE.stats.posts, l: 'Posts' },
-          { n: SITE.stats.reads, l: 'Reads' },
-          { n: SITE.stats.projects, l: 'Projects' },
-          { n: SITE.stats.stars, l: 'Stars' },
+          { n: stats?.posts ?? '...', l: 'Posts' },
+          { n: stats?.reads ?? '...', l: 'Reads' },
+          { n: stats?.projects ?? '...', l: 'Projects' },
+          { n: stats?.stars ?? '...', l: 'Stars' },
         ].map(s => (
           <div key={s.l} className="bg-surface-3 border border-border p-2.5 rounded text-center">
             <div className="text-xl font-bold text-cyan font-mono">{s.n}</div>
@@ -109,7 +133,7 @@ function HomePanel({ onOpenTerminal }: { onOpenTerminal?: () => void }) {
 
       <PanelSection title="Tech Stack">
         <div className="flex flex-col gap-2">
-          {SITE.techStack.map(t => (
+          {(site?.techStack ?? []).map(t => (
             <div key={t.name} className="flex items-center gap-2.5 text-xs">
               <span className="flex-1 text-text">{t.name}</span>
               <div className="flex-[2] h-1 bg-surface-3 rounded-full overflow-hidden">
@@ -125,55 +149,51 @@ function HomePanel({ onOpenTerminal }: { onOpenTerminal?: () => void }) {
       </PanelSection>
 
       <PanelSection title="Activity · 26 weeks">
-        <ActivityGraph />
+        <ActivityGraph contrib={contrib} />
       </PanelSection>
 
       <PanelSection title="Connect">
         <div className="flex gap-2 flex-wrap">
-          {SITE.social.map(s => (
-            <a
-              key={s.label}
-              href={s.url}
-              className="flex flex-1 min-w-[70px] items-center justify-center gap-1 py-2 bg-surface-3 border border-border rounded text-[11px] text-text-dim hover:text-cyan hover:border-cyan transition-all hover:-translate-y-0.5 no-underline"
-            >
-              {s.icon} {s.label}
-            </a>
-          ))}
+          {(site?.social ?? []).map(s => {
+            const Icon = SOCIAL_ICONS[s.label.toLowerCase()] ?? Globe;
+            return (
+              <a
+                key={s.label}
+                href={s.url}
+                className="flex flex-1 min-w-[70px] items-center justify-center gap-1 py-2 bg-surface-3 border border-border rounded text-[11px] text-text-dim hover:text-cyan hover:border-cyan transition-all hover:-translate-y-0.5 no-underline"
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {s.label}
+              </a>
+            );
+          })}
         </div>
       </PanelSection>
 
       <PanelSection title="Currently">
         <div className="text-xs text-text-dim leading-relaxed break-words">
-          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{SITE.author.reading}</span></div>
-          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{SITE.author.listening}</span></div>
-          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{SITE.author.status}</span></div>
-          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{SITE.author.location}</span></div>
+          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{author?.reading ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{author?.listening ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{author?.status ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{author?.location ?? ''}</span></div>
         </div>
       </PanelSection>
     </div>
   );
 }
 
-function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mb-5">
-      <PanelTitle>{title}</PanelTitle>
-      {children}
-    </div>
-  );
-}
-
-function ActivityGraph() {
-  const cells = Array.from({ length: 182 }, (_, i) => {
-    const r = Math.random();
-    let lvl = '';
-    if (r > 0.92) lvl = 'bg-cyan shadow-[0_0_4px_rgba(0,212,255,0.5)]';
-    else if (r > 0.78) lvl = 'bg-cyan/60';
-    else if (r > 0.55) lvl = 'bg-cyan/40';
-    else if (r > 0.3) lvl = 'bg-cyan/20';
-    else lvl = 'bg-surface-3';
-    return <div key={i} className={`aspect-square rounded-sm ${lvl}`} />;
-  });
+function ActivityGraph({ contrib }: { contrib?: ContributionCalendar }) {
+  const cells = contrib
+    ? contrib.contributions.flat().map((d, i) => {
+        const lvl = Number(d.intensity);
+        let cls = 'bg-surface-3';
+        if (lvl >= 4) cls = 'bg-cyan shadow-[0_0_4px_rgba(0,212,255,0.5)]';
+        else if (lvl >= 3) cls = 'bg-cyan/60';
+        else if (lvl >= 2) cls = 'bg-cyan/40';
+        else if (lvl >= 1) cls = 'bg-cyan/20';
+        return <div key={i} className={`aspect-square rounded-sm ${cls}`} title={`${d.date}: ${d.count}`} />;
+      })
+    : Array.from({ length: 182 }, (_, i) => <div key={i} className="aspect-square rounded-sm bg-surface-3" />);
 
   return (
     <div className="grid grid-cols-26 gap-0.5 mt-2 overflow-hidden">
@@ -183,45 +203,33 @@ function ActivityGraph() {
 }
 
 /* ── Article Panel ── */
-function ArticlePanel(_: { onOpenTerminal?: () => void }) {
+function ArticlePanel({ site }: { site?: SiteInfo }) {
+  const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: fetchTags });
+
   return (
     <div>
       <PanelSection title="On This Page">
-        <div className="text-xs text-text-dim">加载中...</div>
-      </PanelSection>
-
-      <PanelSection title="Article Info">
-        {[
-          ['Words', '3,847'],
-          ['Code Lines', '126'],
-          ['Status', 'Published'],
-          ['Series', '#7 of 12'],
-        ].map(([l, v]) => (
-          <div key={l} className="flex justify-between py-1.5 text-xs border-b border-border last:border-b-0">
-            <span className="text-text-dim">{l}</span>
-            <span className="text-cyan">{v}</span>
-          </div>
-        ))}
+        <div className="text-xs text-text-dim">滚动自动高亮</div>
       </PanelSection>
 
       <PanelSection title="Author">
         <div className="flex gap-3 items-center mb-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan to-purple flex items-center justify-center text-base text-surface shrink-0">
-            M
+            {site?.author?.name?.charAt(0) ?? 'M'}
           </div>
           <div>
-            <div className="text-[13px] text-text font-sans font-semibold">{SITE.author.name}</div>
-            <div className="text-[11px] text-text-dim">{SITE.author.handle}</div>
+            <div className="text-[13px] text-text font-sans font-semibold">{site?.author?.name}</div>
+            <div className="text-[11px] text-text-dim">{site?.author?.handle}</div>
           </div>
         </div>
         <div className="flex gap-1.5 flex-wrap">
-          {SITE.social.slice(0, 2).map(s => (
+          {(site?.social ?? []).slice(0, 2).map(s => (
             <a
               key={s.label}
               href={s.url}
               className="flex flex-1 min-w-[60px] items-center justify-center gap-1 py-1.5 bg-surface-3 border border-border rounded text-[10px] text-text-dim hover:text-cyan hover:border-cyan transition-all hover:-translate-y-0.5 no-underline"
             >
-              {s.icon} {s.label}
+              {s.label}
             </a>
           ))}
         </div>
@@ -229,8 +237,8 @@ function ArticlePanel(_: { onOpenTerminal?: () => void }) {
 
       <PanelSection title="Tags">
         <div className="flex gap-1.5 flex-wrap">
-          {['Go', 'Distributed', 'etcd', 'gRPC', 'Scheduler'].map(t => (
-            <span key={t} className="tag-devops">{t}</span>
+          {(tags ?? []).slice(0, 10).map(t => (
+            <span key={t.label} className={`tag-${t.className || 'default'}`}>{t.label}</span>
           ))}
         </div>
       </PanelSection>
@@ -249,44 +257,43 @@ function ArticlePanel(_: { onOpenTerminal?: () => void }) {
 }
 
 /* ── Archive Panel ── */
-function ArchivePanel(_: { onOpenTerminal?: () => void }) {
+function ArchivePanel({ site }: { site?: SiteInfo }) {
+  const { data: archive } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive });
+  const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
+  const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: fetchTags });
+
   return (
     <div>
       <PanelSection title="By Year">
         <div className="flex flex-col gap-1">
-          {[
-            ['2025', '7'],
-            ['2024', '21'],
-            ['2023', '14'],
-          ].map(([y, c]) => (
-            <div key={y} className="flex items-center justify-between py-1 px-2 rounded bg-surface-3 text-xs">
-              {y}
-              <span className="text-cyan font-mono text-[11px]">{c}</span>
-            </div>
-          ))}
+          {(archive ?? []).slice(0, 5).map(y => {
+            const count = y.months.reduce((s, m) => s + m.entries.length, 0);
+            return (
+              <div key={y.year} className="flex items-center justify-between py-1 px-2 rounded bg-surface-3 text-xs">
+                {y.year}
+                <span className="text-cyan font-mono text-[11px]">{count}</span>
+              </div>
+            );
+          })}
         </div>
       </PanelSection>
 
       <PanelSection title="Monthly Activity">
-        <MonthlyHeatmap />
+        <MonthlyHeatmap archive={archive} />
       </PanelSection>
 
       <PanelSection title="Categories">
         <div className="flex flex-col gap-1">
-          {[
-            ['Frontend', '100%', 'bg-cyan', '18'],
-            ['Backend', '77%', 'bg-purple', '14'],
-            ['System Design', '44%', 'bg-yellow', '8'],
-            ['DevOps', '33%', 'bg-orange', '6'],
-            ['AI/ML', '27%', 'bg-pink', '5'],
-            ['Career', '16%', 'bg-green', '3'],
-          ].map(([name, w, color, count]) => (
-            <div key={name} className="flex items-center gap-2">
-              <span className="text-xs text-text w-[90px] shrink-0">{name}</span>
+          {(categories ?? []).slice(0, 6).map(cat => (
+            <div key={cat.label} className="flex items-center gap-2">
+              <span className="text-xs text-text w-[90px] shrink-0">{cat.label}</span>
               <div className="flex-1 h-[6px] bg-surface-3 rounded-full overflow-hidden">
-                <div className={`h-full rounded-full ${color}`} style={{ width: w }} />
+                <div
+                  className={`h-full rounded-full transition-all duration-300`}
+                  style={{ width: `${Math.min(100, cat.count * 6)}%`, background: cat.color }}
+                />
               </div>
-              <span className="font-mono text-[11px] text-text-dim w-5 text-right">{count}</span>
+              <span className="font-mono text-[11px] text-text-dim w-5 text-right">{cat.count}</span>
             </div>
           ))}
         </div>
@@ -294,22 +301,12 @@ function ArchivePanel(_: { onOpenTerminal?: () => void }) {
 
       <PanelSection title="Popular Tags">
         <div className="flex flex-wrap gap-1">
-          {[
-            ['Go', 'xl'], ['React', 'xxl'], ['TypeScript', 'xl'],
-            ['Rust', 'lg'], ['Python', 'md'], ['Kubernetes', 'lg'],
-            ['Architecture', 'xxl'], ['LLM', 'xl'], ['Node.js', 'lg'],
-            ['DevOps', 'md'], ['System Design', 'lg'], ['Performance', 'sm'],
-          ].map(([t, size]) => (
+          {(tags ?? []).slice(0, 12).map(t => (
             <span
-              key={String(t)}
-              className={`px-1.5 py-0.5 rounded bg-surface-3 text-text-dim cursor-pointer hover:bg-cyan/10 hover:text-cyan transition-colors ${
-                size === 'xxl' ? 'text-base' :
-                size === 'xl' ? 'text-sm' :
-                size === 'lg' ? 'text-xs' :
-                size === 'md' ? 'text-[11px]' : 'text-[10px]'
-              }`}
+              key={t.label}
+              className="px-1.5 py-0.5 rounded bg-surface-3 text-text-dim cursor-pointer hover:bg-cyan/10 hover:text-cyan transition-colors text-xs"
             >
-              {String(t)}
+              {t.label}
             </span>
           ))}
         </div>
@@ -318,9 +315,17 @@ function ArchivePanel(_: { onOpenTerminal?: () => void }) {
   );
 }
 
-function MonthlyHeatmap() {
+function MonthlyHeatmap({ archive }: { archive?: { year: number; months: { month: string; entries: unknown[] }[] }[] }) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const levels = [2, 0, 1, 1, 1, 3, 3, 3, 3, 3, 4, 2];
+  const levels = archive
+    ? months.map((_, i) => {
+        const count = archive.reduce((sum, y) => {
+          const m = y.months.find(m => m.month.startsWith(months[i].slice(0, 3)));
+          return sum + (m ? m.entries.length : 0);
+        }, 0);
+        return Math.min(4, count);
+      })
+    : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
   return (
     <div>
@@ -335,7 +340,6 @@ function MonthlyHeatmap() {
               levels[i] === 3 ? 'bg-cyan/50' :
               'bg-cyan/75'
             }`}
-            title={`${m} — lv${levels[i]}`}
           />
         ))}
       </div>
@@ -349,23 +353,25 @@ function MonthlyHeatmap() {
 }
 
 /* ── Projects Panel ── */
-function ProjectsPanel(_: { onOpenTerminal?: () => void }) {
+function ProjectsPanel({ site }: { site?: SiteInfo }) {
+  const gh = site?.ghStats;
+
   return (
     <div>
       <div className="text-center py-5 bg-surface-3 border border-border rounded-lg mb-5">
         <Code className="w-10 h-10 mx-auto mb-2 text-text-dim" />
-        <div className="text-2xl font-bold text-text font-mono">2,845</div>
+        <div className="text-2xl font-bold text-text font-mono">{gh?.stars?.toLocaleString() ?? '...'}</div>
         <div className="text-[11px] text-text-dim mt-1">Total GitHub Stars</div>
       </div>
 
       <PanelSection title="GitHub Stats">
         {[
-          ['Repos', '24'],
-          ['Stars', '2,845'],
-          ['Forks', '340'],
-          ['Contributions (year)', '1,247'],
-          ['Open Issues', '12'],
-          ['Open PRs', '4'],
+          ['Repos', String(gh?.repos ?? '...')],
+          ['Stars', gh?.stars?.toLocaleString() ?? '...'],
+          ['Forks', String(gh?.forks ?? '...')],
+          ['Contributions (year)', String(gh?.contributions ?? '...')],
+          ['Open Issues', String(gh?.openIssues ?? '...')],
+          ['Open PRs', String(gh?.openPRs ?? '...')],
         ].map(([l, v]) => (
           <div key={l} className="flex justify-between py-2 text-xs border-b border-border last:border-b-0">
             <span className="text-text-dim">{l}</span>
@@ -376,7 +382,7 @@ function ProjectsPanel(_: { onOpenTerminal?: () => void }) {
 
       <PanelSection title="Languages">
         <div className="flex h-[6px] rounded-full overflow-hidden mb-3">
-          {SITE.languages.map(l => (
+          {(site?.languages ?? []).map(l => (
             <div
               key={l.name}
               className="transition-all duration-300"
@@ -385,7 +391,7 @@ function ProjectsPanel(_: { onOpenTerminal?: () => void }) {
           ))}
         </div>
         <div className="flex flex-col gap-1.5">
-          {SITE.languages.map(l => (
+          {(site?.languages ?? []).map(l => (
             <div key={l.name} className="flex items-center gap-2 text-xs">
               <span className="w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
               <span className="flex-1 text-text">{l.name}</span>
@@ -396,7 +402,7 @@ function ProjectsPanel(_: { onOpenTerminal?: () => void }) {
       </PanelSection>
 
       <PanelSection title="Top Repos">
-        {SITE.topRepos.map(r => (
+        {(site?.topRepos ?? []).map(r => (
           <div key={r.name} className="flex items-center gap-2 py-2 border-b border-border last:border-b-0 text-xs">
             <span className="flex-1 text-cyan cursor-pointer hover:underline">{r.name}</span>
             <span className="text-yellow">{r.stars}</span>

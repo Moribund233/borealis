@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SITE } from '../../config/constants';
+
+const bootLines = [
+  '[ OK ] Starting nexus.blog kernel...',
+  '[ OK ] Loading modules: react, node, go, rust',
+  '[ OK ] Mounting /dev/creativity',
+  '[ OK ] Initializing neural network...',
+  '[ OK ] Brewing coffee ☕☕☕',
+  '[ OK ] Welcome, developer.',
+];
 
 export default function BootScreen() {
   const [visible, setVisible] = useState(true);
@@ -9,8 +17,8 @@ export default function BootScreen() {
   useEffect(() => {
     let i = 0;
     const id = setInterval(() => {
-      if (i < SITE.bootLines.length) {
-        setText(prev => prev + SITE.bootLines[i] + '\n');
+      if (i < bootLines.length) {
+        setText(prev => prev + bootLines[i] + '\n');
         i++;
       } else {
         clearInterval(id);
