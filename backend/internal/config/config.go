@@ -31,6 +31,7 @@ type Config struct {
 	RateLimitRPS          int
 	RateLimitBurst        int
 	MaxBodySize           int64
+	GitHubUsername        string
 }
 
 // Load 从 .env 文件和环境变量中读取配置。
@@ -64,6 +65,7 @@ func Load(envPath string) (*Config, error) {
 		RateLimitRPS:          getEnvAsInt("RATE_LIMIT_RPS", 20),
 		RateLimitBurst:        getEnvAsInt("RATE_LIMIT_BURST", 50),
 		MaxBodySize:           getEnvAsInt64("MAX_BODY_SIZE", 10*1024*1024),
+		GitHubUsername:        getEnv("GITHUB_USERNAME", ""),
 	}
 
 	if cfg.JWTSecret == "change-me-in-production" {

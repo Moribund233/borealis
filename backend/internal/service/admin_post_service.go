@@ -139,6 +139,7 @@ func (s *AdminPostService) Create(req dto.CreatePostRequest) (*dto.AdminPostDeta
 		return nil, err
 	}
 	s.invalidatePublicCache()
+	_ = s.postRepo.SyncFTSIndex(post.ID)
 
 	return s.GetByID(post.ID)
 }
@@ -196,6 +197,7 @@ func (s *AdminPostService) Update(id string, req dto.UpdatePostRequest) (*dto.Ad
 		return nil, err
 	}
 	s.invalidatePublicCache()
+	_ = s.postRepo.SyncFTSIndex(post.ID)
 
 	return s.GetByID(post.ID)
 }
@@ -205,6 +207,7 @@ func (s *AdminPostService) Delete(id string) error {
 	err := s.postRepo.Delete(id)
 	if err == nil {
 		s.invalidatePublicCache()
+		_ = s.postRepo.DeleteFTSIndex(id)
 	}
 	return err
 }
@@ -214,6 +217,7 @@ func (s *AdminPostService) Publish(id string) error {
 	err := s.postRepo.UpdateStatus(id, model.PostStatusPublished)
 	if err == nil {
 		s.invalidatePublicCache()
+		_ = s.postRepo.SyncFTSIndex(id)
 	}
 	return err
 }

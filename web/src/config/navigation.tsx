@@ -2,6 +2,7 @@ import { FileText, Mail, Rss } from 'lucide-react';
 
 export const ROUTES = {
   HOME: '/',
+  ABOUT: '/about',
   ARTICLE: '/article/:slug',
   ARCHIVE: '/archive',
   PROJECTS: '/projects',
@@ -28,8 +29,8 @@ export const NAV = {
     { label: '2023', count: 14 },
   ],
   LINKS: [
-    { label: 'about.md', icon: <FileText className="w-4 h-4" /> },
-    { label: 'contact.sh', icon: <Mail className="w-4 h-4" /> },
-    { label: 'rss.xml', icon: <Rss className="w-4 h-4" /> },
+    { label: 'about.md', icon: <FileText className="w-4 h-4" />, path: ROUTES.ABOUT },
+    { label: 'contact.sh', icon: <Mail className="w-4 h-4" />, path: '#' },
+    { label: 'rss.xml', icon: <Rss className="w-4 h-4" />, path: '#' },
   ],
 } as const;

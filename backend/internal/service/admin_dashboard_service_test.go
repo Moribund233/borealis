@@ -13,11 +13,13 @@ func TestAdminDashboardService_GetDashboard(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)
 
+	commentRepo := repository.NewCommentRepository(db)
 	svc := NewAdminDashboardService(
 		repository.NewPostRepository(db),
 		repository.NewProjectRepository(db),
 		repository.NewTagRepository(db),
 		repository.NewCategoryRepository(db),
+		commentRepo,
 	)
 
 	dashboard, err := svc.GetDashboard()
@@ -49,11 +51,13 @@ func TestAdminDashboardService_GetDashboard_EmptyDB(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	// 不插入 seed 数据
 
+	commentRepo := repository.NewCommentRepository(db)
 	svc := NewAdminDashboardService(
 		repository.NewPostRepository(db),
 		repository.NewProjectRepository(db),
 		repository.NewTagRepository(db),
 		repository.NewCategoryRepository(db),
+		commentRepo,
 	)
 
 	dashboard, err := svc.GetDashboard()

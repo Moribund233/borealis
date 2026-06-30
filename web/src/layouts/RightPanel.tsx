@@ -1,13 +1,14 @@
 import { useLocation } from 'react-router-dom';
-import { BookOpen, Code, Coffee, Headphones, MapPin, X } from 'lucide-react';
+import { BookOpen, Code, Coffee, Headphones, MapPin, Terminal, X } from 'lucide-react';
 import { SITE } from '../config/constants';
 
 interface RightPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenTerminal: () => void;
 }
 
-export default function RightPanel({ isOpen, onClose }: RightPanelProps) {
+export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPanelProps) {
   const location = useLocation();
   const path = location.pathname;
 
@@ -34,26 +35,40 @@ export default function RightPanel({ isOpen, onClose }: RightPanelProps) {
 
       {/* Right panel: hidden on tablet/mobile, visible from xl up. Overlay when toggled. */}
       <aside
+        onDoubleClick={onOpenTerminal}
+        title="双击打开模拟终端"
         className={`
-          bg-surface-2 border-l border-border p-5 shrink-0 w-[300px]
+          bg-surface-2 border-l border-border shrink-0 w-[300px] select-none
           ${isOpen
             ? 'fixed right-0 top-9 bottom-7 z-30 overflow-y-auto'
             : 'hidden xl:block xl:overflow-y-auto'
           }
         `}
       >
-        {/* Close button for overlay */}
-        {isOpen && (
-          <div className="flex justify-end mb-3">
-            <button
-              onClick={onClose}
-              className="text-text-dim hover:text-cyan text-sm"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <div className="p-5 min-h-full flex flex-col">
+          {/* Close button for overlay */}
+          {isOpen && (
+            <div className="flex justify-end mb-3">
+              <button
+                onClick={onClose}
+                className="text-text-dim hover:text-cyan text-sm"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {content}
+
+          {/* Terminal hint */}
+          <div
+            onClick={onOpenTerminal}
+            className="mt-auto pt-4 border-t border-border flex items-center justify-center gap-1.5 text-[10px] text-text-dim hover:text-cyan cursor-pointer transition-colors"
+          >
+            <Terminal className="w-3 h-3" />
+            <span>双击此区域打开终端</span>
           </div>
-        )}
-        {content}
+        </div>
       </aside>
     </>
   );

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -95,6 +96,7 @@ func main() {
 	cfgRepo := repository.NewSiteConfigRepository(db)
 	adminRepo := repository.NewAdminRepository(db)
 	assetRepo := repository.NewAssetRepository(db)
+	commentRepo := repository.NewCommentRepository(db)
 
 	siteCache := service.NewSiteCache()
 	postService := service.NewPostService(postRepo, siteCache)
@@ -102,6 +104,9 @@ func main() {
 	siteService := service.NewSiteService(cfgRepo, tagRepo, categoryRepo, siteCache)
 	archiveService := service.NewArchiveService(postRepo, siteCache)
 	rssService := service.NewRSSService(cfg, postRepo, siteService)
+	contributionService := service.NewContributionService(cfg.GitHubUsername)
+	commentService := service.NewCommentService(commentRepo, postRepo)
+	searchService := service.NewSearchService(db, postRepo)
 
 	jwtManager := jwt.NewManager(
 		cfg.JWTSecret,
@@ -109,7 +114,7 @@ func main() {
 		time.Duration(cfg.JWTRefreshExpireHours)*time.Hour,
 	)
 	adminAuthService := service.NewAdminAuthService(adminRepo, jwtManager)
-	adminDashboardService := service.NewAdminDashboardService(postRepo, projectRepo, tagRepo, categoryRepo)
+	adminDashboardService := service.NewAdminDashboardService(postRepo, projectRepo, tagRepo, categoryRepo, commentRepo)
 	adminPostService := service.NewAdminPostService(postRepo, tagRepo, siteCache)
 	adminProjectService := service.NewAdminProjectService(projectRepo, tagRepo, siteCache)
 	adminTagService := service.NewAdminTagService(tagRepo, siteCache)
@@ -117,6 +122,11 @@ func main() {
 	adminSiteService := service.NewAdminSiteService(cfgRepo, siteCache)
 	adminNavService := service.NewAdminNavigationService(cfgRepo, siteCache)
 	adminSettingsService := service.NewAdminSettingsService(cfgRepo)
+	adminCommentService := service.NewAdminCommentService(commentRepo, postRepo)
+	adminBackupService := service.NewAdminBackupService(
+		db, filepath.Join(filepath.Dir(cfg.DBPath), "backups"), cfg.DBPath,
+		postRepo, projectRepo, tagRepo, commentRepo,
+	)
 
 	apiHandler := handler.NewAPIHandler(postService, projectService, siteService, archiveService, rssService)
 	adminAuthHandler := handler.NewAdminAuthHandler(adminAuthService)
@@ -129,6 +139,11 @@ func main() {
 	adminNavHandler := handler.NewAdminNavigationHandler(adminNavService)
 	adminSettingsHandler := handler.NewAdminSettingsHandler(adminSettingsService)
 	assetHandler := handler.NewAssetHandler(adminAssetService)
+	contributionHandler := handler.NewContributionHandler(contributionService)
+	commentHandler := handler.NewCommentHandler(commentService)
+	searchHandler := handler.NewSearchHandler(searchService)
+	adminCommentHandler := handler.NewAdminCommentHandler(adminCommentService)
+	adminBackupHandler := handler.NewAdminBackupHandler(adminBackupService)
 
 	// 公开路由
 	healthHandler := handler.NewHealthHandler(func() error {
@@ -149,11 +164,16 @@ func main() {
 		api.GET("/posts/:slug", apiHandler.GetPost)
 		api.GET("/posts/:slug/related", apiHandler.GetRelatedPosts)
 		api.GET("/posts/:slug/prev-next", apiHandler.GetPostPrevNext)
+		api.GET("/posts/:slug/comments", commentHandler.ListByPost)
 
 		api.GET("/projects", apiHandler.ListProjects)
 		api.GET("/projects/featured", apiHandler.GetFeaturedProject)
 
 		api.GET("/archive", apiHandler.GetArchive)
+		api.GET("/contribution", contributionHandler.GetCalendar)
+
+		api.POST("/comments", commentHandler.Create)
+		api.GET("/search", searchHandler.SearchPosts)
 
 		// 管理员认证路由（公开）
 		adminAuth := api.Group("/admin")
@@ -208,6 +228,19 @@ func main() {
 
 			admin.GET("/settings", adminSettingsHandler.GetSettings)
 			admin.PUT("/settings", adminSettingsHandler.UpdateSettings)
+
+			admin.POST("/contribution/refresh", contributionHandler.Refresh)
+			admin.GET("/contribution", contributionHandler.Status)
+
+			admin.GET("/comments", adminCommentHandler.List)
+			admin.POST("/comments/:id/approve", adminCommentHandler.Approve)
+			admin.DELETE("/comments/:id", adminCommentHandler.Delete)
+
+			admin.POST("/backup", adminBackupHandler.Create)
+			admin.GET("/backups", adminBackupHandler.List)
+			admin.GET("/backups/:fileName", adminBackupHandler.Download)
+			admin.DELETE("/backups/:fileName", adminBackupHandler.Delete)
+			admin.GET("/export", adminBackupHandler.ExportJSON)
 		}
 	}
 	r.GET("/rss.xml", apiHandler.GetRSS)

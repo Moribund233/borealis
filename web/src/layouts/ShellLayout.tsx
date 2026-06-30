@@ -8,16 +8,19 @@ import RightPanel from './RightPanel';
 import BootScreen from '../components/animation/BootScreen';
 import GlowEffect from '../components/animation/GlowEffect';
 import PageTransition from '../components/animation/PageTransition';
+import TerminalModal from '../components/terminal/TerminalModal';
 
 export default function ShellLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const location = useLocation();
 
   return (
     <>
       <BootScreen />
       <GlowEffect />
+      <TerminalModal isOpen={terminalOpen} onClose={() => setTerminalOpen(false)} />
 
       <div
         className="fixed inset-0 pointer-events-none z-0"
@@ -56,7 +59,11 @@ export default function ShellLayout() {
             </AnimatePresence>
           </main>
 
-          <RightPanel isOpen={panelOpen} onClose={() => setPanelOpen(false)} />
+          <RightPanel
+            isOpen={panelOpen}
+            onClose={() => setPanelOpen(false)}
+            onOpenTerminal={() => setTerminalOpen(true)}
+          />
         </div>
 
         <Statusbar />

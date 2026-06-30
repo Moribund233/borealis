@@ -18,6 +18,7 @@ type PostListItem struct {
 	Date      string `json:"date"`
 	ReadTime  string `json:"readTime"`
 	Published bool   `json:"published"`
+	Views     int64  `json:"views"`
 	Tags      []Tag  `json:"tags"`
 }
 
@@ -194,6 +195,29 @@ type ArchiveMonth struct {
 type ArchiveYear struct {
 	Year   int            `json:"year"`
 	Months []ArchiveMonth `json:"months"`
+}
+
+// ContributionDay 贡献日历中的单日数据。
+type ContributionDay struct {
+	Date      string `json:"date"`
+	Count     int    `json:"count"`
+	Intensity string `json:"intensity"`
+}
+
+// ContributionCalendar 贡献日历完整响应。
+type ContributionCalendar struct {
+	Total         int                 `json:"total"`
+	Contributions [][]ContributionDay `json:"contributions"`
+	UpdatedAt     string              `json:"updatedAt"`
+}
+
+// AdminContributionStatus 管理后台贡献缓存状态。
+type AdminContributionStatus struct {
+	Username    string `json:"username"`
+	Total       int    `json:"total"`
+	CachedAt    string `json:"cachedAt"`
+	NextRefresh string `json:"nextRefresh"`
+	AutoRefresh bool   `json:"autoRefresh"`
 }
 
 // PaginationQuery 通用分页查询参数。

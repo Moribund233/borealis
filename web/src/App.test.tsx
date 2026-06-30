@@ -1,9 +1,8 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('应用启动后显示主界面标题栏路径', async () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  const pathText = await screen.findByText(/cat \.\/posts\/index\.md/i, {}, { timeout: 3000 });
+  expect(pathText).toBeInTheDocument();
 });

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Calendar, ChevronDown, Diamond, Search, X } from 'lucide-react';
 import { NAV } from '../config/navigation';
 
@@ -38,20 +39,26 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             </button>
           </div>
         )}
-        <SidebarContent />
+        <SidebarContent onNavigate={onClose} />
       </aside>
     </>
   );
 }
 
-function SidebarContent() {
+function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <SearchBar />
       <SectionTitle>Explorer</SectionTitle>
       <div className="pl-4">
         {NAV.EXPLORER.map(item => (
-          <TreeItem key={item.label} icon={item.icon} label={item.label} />
+          <TreeItem
+            key={item.label}
+            icon={item.icon}
+            label={item.label}
+            path={item.path}
+            onNavigate={onNavigate}
+          />
         ))}
       </div>
 
@@ -71,14 +78,25 @@ function SidebarContent() {
       <div className="mt-3">
         <SectionTitle>Archive</SectionTitle>
         {NAV.ARCHIVE_LINKS.map(item => (
-          <TreeItem key={item.label} icon={<Calendar className="w-4 h-4" />} label={item.label} badge={String(item.count)} />
+          <TreeItem
+            key={item.label}
+            icon={<Calendar className="w-4 h-4" />}
+            label={item.label}
+            badge={String(item.count)}
+          />
         ))}
       </div>
 
       <div className="mt-3">
         <SectionTitle>Links</SectionTitle>
         {NAV.LINKS.map(item => (
-          <TreeItem key={item.label} icon={item.icon} label={item.label} />
+          <TreeItem
+            key={item.label}
+            icon={item.icon}
+            label={item.label}
+            path={item.path}
+            onNavigate={onNavigate}
+          />
         ))}
       </div>
     </>
@@ -112,11 +130,13 @@ interface TreeItemProps {
   label: string;
   badge?: string | null;
   isNew?: boolean;
+  path?: string;
+  onNavigate?: () => void;
 }
 
-function TreeItem({ icon, label, badge, isNew }: TreeItemProps) {
-  return (
-    <div className="flex items-center gap-2 px-4 py-1 pl-6 text-xs text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group">
+function TreeItem({ icon, label, badge, isNew, path, onNavigate }: TreeItemProps) {
+  const content = (
+    <>
       {typeof icon === 'string' ? <span className="text-sm">{icon}</span> : icon}
       <span className="flex-1">{label}</span>
       {badge && (
@@ -130,6 +150,27 @@ function TreeItem({ icon, label, badge, isNew }: TreeItemProps) {
           {badge}
         </span>
       )}
+    </>
+  );
+
+  const className =
+    'flex items-center gap-2 px-4 py-1 pl-6 text-xs text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group no-underline';
+
+  if (path && path !== '#') {
+    return (
+      <Link
+        to={path}
+        onClick={onNavigate}
+        className={className}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className={className}>
+      {content}
     </div>
   );
 }

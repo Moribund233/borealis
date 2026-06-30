@@ -15,6 +15,7 @@ type AdminDashboardService struct {
 	projectRepo  *repository.ProjectRepository
 	tagRepo      *repository.TagRepository
 	categoryRepo *repository.CategoryRepository
+	commentRepo  *repository.CommentRepository
 }
 
 // NewAdminDashboardService 创建 AdminDashboardService 实例。
@@ -23,12 +24,14 @@ func NewAdminDashboardService(
 	projectRepo *repository.ProjectRepository,
 	tagRepo *repository.TagRepository,
 	categoryRepo *repository.CategoryRepository,
+	commentRepo *repository.CommentRepository,
 ) *AdminDashboardService {
 	return &AdminDashboardService{
 		postRepo:     postRepo,
 		projectRepo:  projectRepo,
 		tagRepo:      tagRepo,
 		categoryRepo: categoryRepo,
+		commentRepo:  commentRepo,
 	}
 }
 
@@ -108,8 +111,13 @@ func (s *AdminDashboardService) GetDashboard() (*dto.AdminDashboardResponse, err
 	if err != nil {
 		return nil, fmt.Errorf("failed to count drafts without cover: %w", err)
 	}
+	pendingComments, err := s.commentRepo.CountPending()
+	if err != nil {
+		return nil, fmt.Errorf("failed to count pending comments: %w", err)
+	}
 	resp.Todo = dto.AdminDashboardTodo{
 		DraftsWithoutCover: draftsWithoutCover,
+		PendingComments:    pendingComments,
 	}
 
 	return resp, nil

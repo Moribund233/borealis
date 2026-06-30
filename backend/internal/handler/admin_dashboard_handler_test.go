@@ -35,7 +35,8 @@ func newAdminDashboardTestServer(t *testing.T) (*gin.Engine, *jwt.Manager) {
 
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	authService := service.NewAdminAuthService(adminRepo, jwtManager)
-	dashboardService := service.NewAdminDashboardService(postRepo, projectRepo, tagRepo, categoryRepo)
+	commentRepo := repository.NewCommentRepository(db)
+	dashboardService := service.NewAdminDashboardService(postRepo, projectRepo, tagRepo, categoryRepo, commentRepo)
 
 	authHandler := NewAdminAuthHandler(authService)
 	dashboardHandler := NewAdminDashboardHandler(dashboardService)

@@ -323,3 +323,45 @@ func (r *PostRepository) UpdateFeatured(id string, featured bool) error {
 func (r *PostRepository) UpdateTopped(id string, topped bool) error {
 	return r.db.Model(&model.Post{}).Where("id = ?", id).Update("topped", topped).Error
 }
+
+// IncrementViews 递增指定文章的阅读量。
+func (r *PostRepository) IncrementViews(id string) error {
+	return r.db.Model(&model.Post{}).Where("id = ?", id).
+		UpdateColumn("views", gorm.Expr("views + 1")).Error
+}
+
+// SyncFTSIndex 同步指定文章的 FTS 索引。
+func (r *PostRepository) SyncFTSIndex(id string) error {
+	post, err := r.FindByID(id)
+	if err != nil {
+		return err
+	}
+	return r.db.Exec(
+		`INSERT OR REPLACE INTO post_fts(post_id, title, excerpt, content) VALUES (?, ?, ?, ?)`,
+		post.ID, post.Title, post.Excerpt, post.Content,
+	).Error
+}
+
+// DeleteFTSIndex 删除指定文章的 FTS 索引条目。
+func (r *PostRepository) DeleteFTSIndex(id string) error {
+	return r.db.Exec(`DELETE FROM post_fts WHERE post_id = ?`, id).Error
+}
+
+// RebuildFTSIndex 重建所有已发布文章的 FTS 索引。
+func (r *PostRepository) RebuildFTSIndex() error {
+	return r.db.Exec(`DELETE FROM post_fts`).Error
+}
+
+// InitFTSIndex 初始化 FTS 索引，从 posts 表填充数据。
+func (r *PostRepository) InitFTSIndex() error {
+	var count int64
+	if err := r.db.Model(&model.Post{}).Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return nil
+	}
+	return r.db.Exec(
+		`INSERT OR IGNORE INTO post_fts(post_id, title, excerpt, content) SELECT id, title, excerpt, content FROM posts`,
+	).Error
+}

@@ -33,6 +33,7 @@ type AdminDashboardRecentProject struct {
 // AdminDashboardTodo 仪表盘待办提醒项。
 type AdminDashboardTodo struct {
 	DraftsWithoutCover int64 `json:"drafts_without_cover"`
+	PendingComments    int64 `json:"pending_comments"`
 }
 
 // AdminDashboardResponse 仪表盘完整响应。

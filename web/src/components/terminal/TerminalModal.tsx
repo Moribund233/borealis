@@ -1,0 +1,338 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import ASCIIArtBlock from './ASCIIArtBlock';
+import { LOGO_URL, SYS_INFO, TERMINAL_COMMANDS } from '../../config/terminal';
+import { apiPost, setToken } from '../../utils/apiClient';
+
+interface TerminalModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+type Step = 'boot' | 'command' | 'password' | 'confirm' | 'done';
+
+const COLOR_CLASSES = {
+  green: 'text-green',
+  red: 'text-red',
+  dim: 'text-[#5a6785]',
+  text: 'text-[#c8d3e8]',
+  cyan: 'text-cyan',
+  purple: 'text-purple',
+  yellow: 'text-yellow',
+} as const;
+
+export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
+  const navigate = useNavigate();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const [step, setStep] = useState<Step>('boot');
+  const [command, setCommand] = useState('');
+  const [password, setPassword] = useState('');
+  const [history, setHistory] = useState<React.ReactNode[]>([]);
+  const [bootReady, setBootReady] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [loginResult, setLoginResult] = useState<{ token: string; expiresIn: number } | null>(null);
+
+  const handleArtReady = useCallback(() => {
+    setBootReady(true);
+  }, []);
+
+  const scrollToBottom = useCallback(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, []);
+
+  const push = useCallback((node: React.ReactNode) => {
+    setHistory(prev => [...prev, node]);
+  }, []);
+
+  const pushLines = useCallback((nodes: React.ReactNode[]) => {
+    setHistory(prev => [...prev, ...nodes]);
+  }, []);
+
+  const clearHistory = useCallback(() => {
+    setHistory([]);
+  }, []);
+
+  const resetState = useCallback(() => {
+    setStep('boot');
+    setCommand('');
+    setPassword('');
+    setHistory([]);
+    setBootReady(false);
+    setProgress(0);
+    setLoginResult(null);
+  }, []);
+
+  const handleEnterAdmin = useCallback((jwtToken: string, expiresIn: number) => {
+    setToken(jwtToken, expiresIn);
+    onClose();
+    navigate(`/admin?token=${jwtToken}`);
+  }, [navigate, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      resetState();
+      return;
+    }
+    resetState();
+  }, [isOpen, resetState]);
+
+  useEffect(() => {
+    if (bootReady && step === 'boot') {
+      setStep('command');
+    }
+  }, [bootReady, step]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [history, step, progress, scrollToBottom]);
+
+  useEffect(() => {
+    if (step === 'command' || step === 'password' || step === 'confirm') {
+      const id = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(id);
+    }
+  }, [step, history]);
+
+  useEffect(() => {
+    if (step !== 'done') return;
+    setProgress(0);
+    const interval = setInterval(() => {
+      setProgress(p => {
+        if (p >= 100) {
+          clearInterval(interval);
+          return 100;
+        }
+        return p + 4;
+      });
+    }, 80);
+    return () => clearInterval(interval);
+  }, [step]);
+
+  useEffect(() => {
+    if (progress === 100 && loginResult) {
+      handleEnterAdmin(loginResult.token, loginResult.expiresIn);
+    }
+  }, [progress, loginResult, handleEnterAdmin]);
+
+  const printCommand = (cmd: string) => {
+    push(
+      <div className="flex">
+        <span className={`${COLOR_CLASSES.green} shrink-0`}>nexus@borealis:~$ </span>
+        <span className={`${COLOR_CLASSES.text} ml-1`}>{cmd}</span>
+      </div>
+    );
+  };
+
+  const printPasswordPrompt = (masked: string) => {
+    push(
+      <div className="flex">
+        <span className={`${COLOR_CLASSES.green} shrink-0`}>[sudo] password for nexus: </span>
+        <span className={`${COLOR_CLASSES.text} ml-1`}>{'•'.repeat(masked.length)}</span>
+      </div>
+    );
+  };
+
+  const printHelp = () => {
+    pushLines([
+      <div key="help-h" className={COLOR_CLASSES.cyan}>可用命令：</div>,
+      ...TERMINAL_COMMANDS.map((c, i) => (
+        <div key={`help-${i}`} className="flex gap-4">
+          <span className={`w-[140px] shrink-0 ${COLOR_CLASSES.yellow}`}>{c.name}</span>
+          <span className={COLOR_CLASSES.dim}>{c.desc}</span>
+        </div>
+      )),
+    ]);
+  };
+
+  const runCommand = (raw: string) => {
+    const cmd = raw.trim();
+    const lower = cmd.toLowerCase();
+
+    switch (lower) {
+      case '':
+        break;
+      case 'help':
+        printHelp();
+        break;
+      case 'clear':
+        clearHistory();
+        break;
+      case 'neofetch':
+        push(<ASCIIArtBlock key={`neofetch-${Date.now()}`} svgUrl={LOGO_URL} artWidth={28} info={SYS_INFO} />);
+        break;
+      case 'whoami':
+        push(<span className={COLOR_CLASSES.text}>nexus (guest)</span>);
+        break;
+      case 'date':
+        push(<span className={COLOR_CLASSES.text}>{new Date().toLocaleString('zh-CN')}</span>);
+        break;
+      case 'uptime':
+        push(<span className={COLOR_CLASSES.text}>42 days, 12 hours, 34 minutes</span>);
+        break;
+      case 'sudo auth admin':
+        setStep('password');
+        break;
+      case 'exit':
+      case 'quit':
+        onClose();
+        return;
+      default:
+        push(<span className={COLOR_CLASSES.red}>bash: {cmd}: command not found</span>);
+        push(<span className={COLOR_CLASSES.dim}>输入 help 查看可用命令</span>);
+    }
+  };
+
+  const handleCommandSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cmd = command;
+    printCommand(cmd);
+    setCommand('');
+    runCommand(cmd);
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pwd = password;
+    printPasswordPrompt(pwd);
+    setPassword('');
+
+    push(<span className={COLOR_CLASSES.dim}>验证中...</span>);
+
+    try {
+      const res = await apiPost<{
+        admin_id: string;
+        username: string;
+        role: string;
+        access_token: string;
+        refresh_token: string;
+        expires_in: number;
+      }>('/admin/login', { username: 'admin', password: pwd });
+
+      setLoginResult({ token: res.access_token, expiresIn: res.expires_in });
+      push(<span className={COLOR_CLASSES.green}>Authentication successful.</span>);
+      setStep('confirm');
+    } catch {
+      push(<span className={COLOR_CLASSES.red}>Authentication failed: invalid username or password.</span>);
+      setTimeout(() => {
+        push(<span className={COLOR_CLASSES.dim}>&nbsp;</span>);
+        setStep('command');
+      }, 1000);
+    }
+  };
+
+  const handleConfirmSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const answer = ((e.currentTarget as HTMLFormElement).elements.namedItem('confirm') as HTMLInputElement).value;
+    push(
+      <div className="flex">
+        <span className={`${COLOR_CLASSES.green} shrink-0`}>是否进入站长后台? (y/n): </span>
+        <span className={`${COLOR_CLASSES.text} ml-1`}>{answer}</span>
+      </div>
+    );
+
+    if (answer.toLowerCase() === 'y') {
+      push(<span className={COLOR_CLASSES.green}>验证成功! 正在进入站长后台...</span>);
+      setStep('done');
+    } else {
+      push(<span className={COLOR_CLASSES.dim}>已取消. 关闭终端.</span>);
+      setTimeout(onClose, 1000);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="w-[640px] max-w-[92vw] max-h-[84vh] bg-[#0c0e17] border border-[#1a2a1a] rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(0,255,65,0.04)] overflow-hidden flex flex-col">
+        {/* Titlebar */}
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-[#1a1c2a] border-b border-[#2a2a3a]">
+          <div className="flex gap-2 shrink-0">
+            <button
+              onClick={onClose}
+              className="w-3 h-3 rounded-full bg-[#ff5f56] hover:brightness-110"
+              aria-label="close"
+            />
+            <div className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
+            <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
+          </div>
+          <div className="flex-1 text-center text-xs font-mono text-[#8a8a9a]">
+            nexus@borealis: ~ — auth_admin.py
+          </div>
+        </div>
+
+        {/* Body */}
+        <div
+          ref={bodyRef}
+          className="flex-1 min-h-[300px] max-h-[60vh] overflow-y-auto p-5 font-mono text-sm leading-relaxed text-[#00ff41]"
+        >
+          <ASCIIArtBlock
+            svgUrl={LOGO_URL}
+            artWidth={28}
+            info={SYS_INFO}
+            onReady={handleArtReady}
+          />
+
+          {history.map((line, i) => (
+            <div key={`hist-${i}`} className="whitespace-pre-wrap break-all min-h-[1.7em]">
+              {line}
+            </div>
+          ))}
+
+          {step === 'command' && (
+            <form onSubmit={handleCommandSubmit} className="flex items-center min-h-[1.7em]">
+              <span className={`${COLOR_CLASSES.green} shrink-0`}>nexus@borealis:~$ </span>
+              <input
+                ref={inputRef}
+                type="text"
+                value={command}
+                onChange={e => setCommand(e.target.value)}
+                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                autoFocus
+              />
+            </form>
+          )}
+
+          {step === 'password' && (
+            <form onSubmit={handlePasswordSubmit} className="flex items-center min-h-[1.7em]">
+              <span className={`${COLOR_CLASSES.green} shrink-0`}>[sudo] password for nexus: </span>
+              <input
+                ref={inputRef}
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                autoFocus
+              />
+            </form>
+          )}
+
+          {step === 'confirm' && (
+            <form onSubmit={handleConfirmSubmit} className="flex items-center min-h-[1.7em]">
+              <span className={`${COLOR_CLASSES.green} shrink-0`}>是否进入站长后台? (y/n): </span>
+              <input
+                ref={inputRef}
+                name="confirm"
+                type="text"
+                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                autoFocus
+              />
+            </form>
+          )}
+
+          {step === 'done' && (
+            <div className="min-h-[1.7em] whitespace-pre text-green">
+              {`[${'#'.repeat(Math.round(progress / 5)).padEnd(20, '.')}] ${progress.toString().padStart(3, ' ')}%`}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -125,7 +125,45 @@ Token 通过 `POST /api/admin/login` 获取，返回字段包含：
 }
 ```
 
-### 1.2 导航数据
+### 1.2 贡献日历
+
+#### `GET /api/contribution`
+
+返回 GitHub 贡献日历数据。数据来源为 `gh-calendar.rschristian.dev`，每 6 小时自动刷新一次。
+
+**响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "total": 339,
+    "contributions": [
+      [
+        { "date": "2025-06-29", "count": 0, "intensity": "0" },
+        { "date": "2025-06-30", "count": 0, "intensity": "0" }
+      ]
+    ],
+    "updatedAt": "2026-06-30T10:00:00Z"
+  }
+}
+```
+
+**响应字段**：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| total | int | 最近一年总贡献次数 |
+| contributions | [][]object | 按周分组的贡献数据，每组合 7 天 |
+| contributions[][].date | string | 日期 `yyyy-MM-dd` |
+| contributions[][].count | int | 当日贡献次数 |
+| contributions[][].intensity | string | 贡献等级 `0`~`4` |
+| updatedAt | string | 数据缓存时间 (UTC ISO 8601) |
+
+---
+
+### 1.3 导航数据
 
 #### `GET /api/navigation`
 
@@ -900,6 +938,52 @@ Token 通过 `POST /api/admin/login` 获取，返回字段包含：
 
 ---
 
+### 6.10 贡献日历管理
+
+#### `GET /api/admin/contribution`
+
+返回贡献日历的缓存状态。
+
+**请求头**：`Authorization: Bearer <access_token>`
+
+**响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "username": "Moribund233",
+    "total": 339,
+    "cachedAt": "2026-06-30T10:00:00Z",
+    "nextRefresh": "2026-06-30 16:00:00",
+    "autoRefresh": true
+  }
+}
+```
+
+#### `POST /api/admin/contribution/refresh`
+
+手动触发贡献日历数据刷新。立即从 `gh-calendar.rschristian.dev` 拉取最新数据并更新缓存。
+
+**请求头**：`Authorization: Bearer <access_token>`
+
+**响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "total": 339,
+    "contributions": [...],
+    "updatedAt": "2026-06-30T10:05:00Z"
+  }
+}
+```
+
+---
+
 ## 七、通用说明
 
 ### 7.1 认证保护范围
@@ -922,6 +1006,8 @@ Token 通过 `POST /api/admin/login` 获取，返回字段包含：
 - `PUT /api/admin/navigation`
 - `GET /api/admin/settings`
 - `PUT /api/admin/settings`
+- `GET /api/admin/contribution`
+- `POST /api/admin/contribution/refresh`
 
 ### 7.2 待实现接口
 
@@ -933,4 +1019,4 @@ Token 通过 `POST /api/admin/login` 获取，返回字段包含：
 
 ---
 
-*文档版本：2026-06-30*
+*文档版本：2026-06-30 | 新增 §1.2 贡献日历公开 API、§6.10 贡献日历管理*

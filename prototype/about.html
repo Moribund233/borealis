@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/dev/blog — about.md</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-700-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0e1a;
+    --bg-2: #0f1424;
+    --bg-3: #151b2e;
+    --border: #1e2740;
+    --text: #c8d3e8;
+    --text-dim: #5a6785;
+    --cyan: #00d4ff;
+    --purple: #b967ff;
+    --green: #05ffa1;
+    --yellow: #ffcb6b;
+    --pink: #ff6b9d;
+    --orange: #ff9f43;
+    --red: #ff5370;
+    --terminal-bg: #0c0e17;
+    --terminal-text: #00ff41;
+    --terminal-dim: #005f20;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Inter', monospace;
+    font-size: 14px;
+    overflow: hidden;
+    height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(185, 103, 255, 0.08), transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(0, 212, 255, 0.08), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== BOOT SCREEN ===== */
+  #boot {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-family: 'JetBrains Mono', monospace;
+    transition: opacity 0.6s;
+  }
+  #boot.done { opacity: 0; pointer-events: none; }
+  #boot pre {
+    color: var(--green);
+    font-size: 11px;
+    line-height: 1.3;
+    text-shadow: 0 0 10px rgba(5, 255, 161, 0.5);
+    white-space: pre;
+  }
+  #boot .bar {
+    margin-top: 20px;
+    width: 300px;
+    height: 4px;
+    background: #111;
+    border: 1px solid #222;
+    overflow: hidden;
+  }
+  #boot .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    width: 0%;
+    animation: load 1.8s ease-out forwards;
+  }
+  @keyframes load { to { width: 100%; } }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: 36px 1fr 24px;
+    height: 100vh;
+  }
+
+  /* Title bar */
+  .titlebar {
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .titlebar .path {
+    color: var(--text);
+    flex: 1;
+    text-align: center;
+  }
+  .titlebar .path .u { color: var(--green); }
+  .titlebar .path .at { color: var(--text-dim); }
+  .titlebar .path .h { color: var(--purple); }
+  .titlebar .path .d { color: var(--cyan); }
+  .titlebar .meta { color: var(--text-dim); }
+
+  /* Main */
+  .main {
+    display: grid;
+    grid-template-columns: 240px 1fr 300px;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 0;
+  }
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+  .section-title {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 8px 16px 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title::before { content: '▾'; font-size: 8px; }
+  .tree-item {
+    padding: 4px 16px 4px 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+    transition: background 0.15s;
+    position: relative;
+  }
+  .tree-item:hover { background: rgba(0, 212, 255, 0.05); }
+  .tree-item.active {
+    background: rgba(0, 212, 255, 0.1);
+    color: var(--cyan);
+  }
+  .tree-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--cyan);
+  }
+  .tree-item .icon { font-size: 14px; }
+  .tree-item .badge {
+    margin-left: auto;
+    background: var(--bg-3);
+    color: var(--text-dim);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+  }
+  .tree-item .badge.new { background: rgba(5, 255, 161, 0.15); color: var(--green); }
+  .tree-sub { padding-left: 16px; }
+  .tree-sub .tree-item { font-size: 12px; color: var(--text-dim); }
+
+  /* Content */
+  .content {
+    overflow-y: auto;
+    padding: 32px 48px;
+    position: relative;
+  }
+  .content::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .breadcrumb {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .breadcrumb span { color: var(--cyan); }
+
+  /* About page hero */
+  .about-hero {
+    margin-bottom: 32px;
+  }
+  .about-hero h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 50%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .about-hero .sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* About sections */
+  .about-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .about-block {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+  .about-block .block-title {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .about-block .block-title::before { content: '//'; color: var(--purple); }
+
+  .bio-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+  .bio-text .hl { color: var(--cyan); }
+  .bio-text .hlg { color: var(--green); }
+  .bio-text .hlp { color: var(--purple); }
+
+  .about-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .about-stat {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    padding: 14px 10px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .about-stat .n {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono';
+  }
+  .about-stat .l {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .about-tech {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .about-tech-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .about-tech-item .name { width: 100px; font-size: 13px; color: var(--text); flex-shrink: 0; }
+  .about-tech-item .bar {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .about-tech-item .bar > div {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s;
+  }
+  .about-tech-item .pct {
+    width: 32px;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: right;
+    font-family: 'JetBrains Mono';
+  }
+
+  .about-social {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .about-social a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .about-social a:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+
+  .about-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .about-timeline-item {
+    display: flex;
+    gap: 16px;
+    position: relative;
+    padding-left: 20px;
+  }
+  .about-timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+  }
+  .about-timeline-item::after {
+    content: '';
+    position: absolute;
+    left: 3.5px;
+    top: 18px;
+    bottom: -16px;
+    width: 1px;
+    background: var(--border);
+  }
+  .about-timeline-item:last-child::after { display: none; }
+  .about-timeline-item .year {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--purple);
+    min-width: 70px;
+  }
+  .about-timeline-item .desc {
+    font-size: 13px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+  .about-timeline-item .desc .s { color: var(--text-dim); }
+
+  /* Right panel */
+  .panel {
+    background: var(--bg-2);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .panel::-webkit-scrollbar { width: 6px; }
+  .panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .avatar-card {
+    text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    padding: 3px;
+    position: relative;
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg);
+  }
+  .avatar-card .name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+  .avatar-card .handle {
+    font-size: 12px;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+  .avatar-card .bio {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .terminal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 12px;
+    padding: 6px 14px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .terminal-btn:hover {
+    background: var(--border);
+    border-color: var(--green);
+    box-shadow: 0 0 16px rgba(5, 255, 161, 0.12);
+  }
+  .terminal-btn:active { transform: scale(0.97); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .stat .n {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono';
+  }
+  .stat .l {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .panel-section { margin-bottom: 20px; }
+  .panel-title {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title::before { content: '//'; color: var(--purple); }
+
+  .stack-list { display: flex; flex-direction: column; gap: 8px; }
+  .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .stack-item .name { flex: 1; color: var(--text); }
+  .stack-item .bar {
+    flex: 2;
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stack-item .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 2px;
+    transition: width 1s;
+  }
+  .stack-item .pct {
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 30px;
+    text-align: right;
+  }
+
+  .social-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .social-btn {
+    flex: 1;
+    min-width: 70px;
+    padding: 8px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .social-btn:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+
+  /* Status bar */
+  .statusbar {
+    background: var(--bg-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    gap: 16px;
+  }
+  .statusbar .left, .statusbar .right { display: flex; gap: 16px; align-items: center; }
+  .statusbar .right { margin-left: auto; }
+  .statusbar .branch { color: var(--purple); }
+  .statusbar .sync { color: var(--green); }
+  .statusbar .err { color: var(--red); }
+  .statusbar .warn { color: var(--yellow); }
+  .statusbar .mode {
+    background: var(--cyan);
+    color: var(--bg);
+    padding: 0 8px;
+    margin: -4px 0;
+    height: calc(100% + 8px);
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+  }
+
+  /* Glow */
+  .glow {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.15), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+
+  /* ===== TERMINAL MODAL ===== */
+  .terminal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 9998;
+    align-items: center;
+    justify-content: center;
+  }
+  .terminal-overlay.active { display: flex; }
+
+  .terminal-window {
+    width: 600px;
+    max-width: 90vw;
+    max-height: 80vh;
+    background: var(--terminal-bg);
+    border: 1px solid #1a2a1a;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(0, 255, 65, 0.04);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .terminal-titlebar {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    background: #1a1c2a;
+    border-bottom: 1px solid #2a2a3a;
+    gap: 10px;
+  }
+  .terminal-dots { display: flex; gap: 8px; flex-shrink: 0; }
+  .terminal-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .terminal-dot.rd { background: #ff5f56; }
+  .terminal-dot.yl { background: #ffbd2e; }
+  .terminal-dot.gr { background: #27c93f; }
+
+  .terminal-title {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #8a8a9a;
+    flex: 1;
+    text-align: center;
+  }
+
+  .terminal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 280px;
+    max-height: 55vh;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--terminal-text);
+  }
+  .terminal-body::-webkit-scrollbar { width: 6px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: #1a3a1a; border-radius: 3px; }
+
+  .terminal-line { white-space: pre-wrap; word-break: break-all; min-height: 1.7em; }
+  .terminal-line.dim { color: var(--terminal-dim); }
+  .terminal-line.error { color: var(--red); }
+  .terminal-line.info { color: var(--cyan); }
+  .terminal-line.success { color: var(--green); }
+
+  .terminal-art-line {
+    line-height: 1.05;
+    white-space: pre;
+    margin: 0;
+    min-height: 0;
+    font-size: 13px;
+  }
+  .terminal-art-block {
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  }
+
+  .terminal-boot-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  .terminal-art-panel {
+    flex-shrink: 0;
+  }
+  .terminal-info-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 2px;
+  }
+  .terminal-info-row {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 12px;
+    line-height: 1.3;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .terminal-prompt {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-height: 1.7em;
+  }
+  .terminal-prompt .prompt-text { color: var(--green); flex-shrink: 0; }
+  .terminal-prompt .prompt-input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--terminal-text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    caret-color: var(--terminal-text);
+    flex: 1;
+    padding: 0;
+    margin: 0;
+  }
+  .terminal-prompt .prompt-input.password {
+    -webkit-text-security: disc;
+    text-security: disc;
+  }
+
+  .terminal-enter-btn {
+    display: none;
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .terminal-enter-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .about-block { animation: fadeUp 0.4s backwards; }
+  .about-block:nth-child(1) { animation-delay: 0.05s; }
+  .about-block:nth-child(2) { animation-delay: 0.1s; }
+  .about-block:nth-child(3) { animation-delay: 0.15s; }
+  .about-block:nth-child(4) { animation-delay: 0.2s; }
+  .about-block:nth-child(5) { animation-delay: 0.25s; }
+
+  /* Activity graph */
+  .activity {
+    display: grid;
+    grid-template-columns: repeat(26, 1fr);
+    gap: 2px;
+    margin-top: 8px;
+  }
+  .activity .cell {
+    aspect-ratio: 1;
+    background: var(--bg-3);
+    border-radius: 1px;
+  }
+  .activity .cell.l1 { background: rgba(0, 212, 255, 0.2); }
+  .activity .cell.l2 { background: rgba(0, 212, 255, 0.4); }
+  .activity .cell.l3 { background: rgba(0, 212, 255, 0.6); }
+  .activity .cell.l4 { background: var(--cyan); box-shadow: 0 0 4px rgba(0, 212, 255, 0.5); }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .main { grid-template-columns: 200px 1fr; }
+    .panel { display: none; }
+  }
+  @media (max-width: 720px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Boot screen -->
+<div id="boot">
+  <pre id="boot-text"></pre>
+  <div class="bar"><div></div></div>
+</div>
+
+<div class="glow" id="glow"></div>
+
+<div class="app">
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="dots">
+      <div class="dot r"></div>
+      <div class="dot y"></div>
+      <div class="dot g"></div>
+    </div>
+    <div class="path">
+      <span class="u">dev</span><span class="at">@</span><span class="h">nexus</span><span class="at">:</span><span class="d">~/blog</span><span class="at">$</span>
+      <span> cat ./about.md</span>
+    </div>
+    <div class="meta">v2.4.1 · utf-8</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="search-bar" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg-3);border:1px solid var(--border);border-radius:4px;margin:0 12px 12px;font-size:12px;color:var(--text-dim)">
+        <span>⌕</span>
+        <input type="text" placeholder="grep -r '...'" style="flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:inherit;font-size:12px" />
+        <kbd style="font-size:10px;padding:1px 5px;background:var(--bg);border:1px solid var(--border);border-radius:3px;color:var(--text-dim)">⌘K</kbd>
+      </div>
+
+      <div class="section-title">Explorer</div>
+      <div class="tree-item">
+        <span class="icon">📁</span><span>src/</span>
+      </div>
+      <div class="tree-sub">
+        <div class="tree-item">
+          <span class="icon">📄</span><span>posts/</span><span class="badge">42</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span><span>projects/</span><span class="badge">12</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span><span>snippets/</span><span class="badge new">NEW</span>
+        </div>
+        <div class="tree-item">
+          <span class="icon">📄</span><span>talks/</span>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:12px">Categories</div>
+      <div class="tree-item"><span class="icon" style="color:var(--cyan)">◆</span><span>Frontend</span><span class="badge">18</span></div>
+      <div class="tree-item"><span class="icon" style="color:var(--green)">◆</span><span>Backend</span><span class="badge">14</span></div>
+      <div class="tree-item"><span class="icon" style="color:var(--purple)">◆</span><span>DevOps</span><span class="badge">6</span></div>
+      <div class="tree-item"><span class="icon" style="color:var(--pink)">◆</span><span>AI / ML</span><span class="badge new">5</span></div>
+      <div class="tree-item"><span class="icon" style="color:var(--yellow)">◆</span><span>System Design</span><span class="badge">8</span></div>
+      <div class="tree-item"><span class="icon" style="color:var(--orange)">◆</span><span>Career</span><span class="badge">3</span></div>
+
+      <div class="section-title" style="margin-top:12px">Archive</div>
+      <div class="tree-item"><span class="icon">📅</span><span>2025</span><span class="badge">7</span></div>
+      <div class="tree-item"><span class="icon">📅</span><span>2024</span><span class="badge">21</span></div>
+      <div class="tree-item"><span class="icon">📅</span><span>2023</span><span class="badge">14</span></div>
+
+      <div class="section-title" style="margin-top:12px">Links</div>
+      <div class="tree-item active"><span class="icon">🔗</span><span>about.md</span></div>
+      <div class="tree-item"><span class="icon">📬</span><span>contact.sh</span></div>
+      <div class="tree-item"><span class="icon">📡</span><span>rss.xml</span></div>
+    </aside>
+
+    <!-- Content -->
+    <main class="content">
+      <div class="breadcrumb">
+        ~/blog <span>›</span> about <span>›</span> <span>index</span>
+      </div>
+
+      <div class="about-hero">
+        <h1>About Me</h1>
+        <div class="sub">cat ./about.md  // 关于我</div>
+      </div>
+
+      <div class="about-grid">
+        <!-- Bio -->
+        <div class="about-block">
+          <div class="block-title">Bio</div>
+          <div class="bio-text">
+            大家好，我是 <span class="hl">Nexus Chen</span>，一名 <span class="hlp">全栈工程师</span>，开源爱好者，也是这个博客的创建者。<br><br>
+            从 <span class="hlg">2017</span> 年开始写第一行代码到现在，我一直在探索如何用技术创造有价值的东西。<br>
+            我热衷于 <span class="hl">Rust</span>、<span class="hl">Go</span>、<span class="hl">TypeScript</span> 和 <span class="hl">分布式系统</span>——<br>
+            也喜欢折腾前端、DevOps、以及一切让开发体验更好的工具。<br><br>
+            工作之余，我在 GitHub 上维护着一些小众但实用的开源项目，<br>
+            偶尔在技术社区写写文章，或者研究新的编程语言。<br><br>
+            <span class="text-dim" style="color:var(--text-dim);font-size:13px">"Build things that matter. Write code that lasts."</span>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="about-block">
+          <div class="block-title">Statistics</div>
+          <div class="about-stats">
+            <div class="about-stat"><div class="n">128</div><div class="l">Posts</div></div>
+            <div class="about-stat"><div class="n">32</div><div class="l">Projects</div></div>
+            <div class="about-stat"><div class="n">2.4k</div><div class="l">Stars</div></div>
+            <div class="about-stat"><div class="n">8</div><div class="l">Years Exp</div></div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="about-block">
+          <div class="block-title">Timeline</div>
+          <div class="about-timeline">
+            <div class="about-timeline-item">
+              <div class="year">2025</div>
+              <div class="desc">独立开发 <span class="s">Borealis</span> 博客引擎 · 全栈重构</div>
+            </div>
+            <div class="about-timeline-item">
+              <div class="year">2024</div>
+              <div class="desc">开源贡献突破 <span class="s">500+ PR</span> · 开始学习 Rust</div>
+            </div>
+            <div class="about-timeline-item">
+              <div class="year">2022</div>
+              <div class="desc">成为 <span class="s">Senior Engineer</span> · 主导微服务架构迁移</div>
+            </div>
+            <div class="about-timeline-item">
+              <div class="year">2020</div>
+              <div class="desc">加入 <span class="s">Startup</span> · 从零搭建技术团队和基础设施</div>
+            </div>
+            <div class="about-timeline-item">
+              <div class="year">2017</div>
+              <div class="desc">写下第一行 <span class="s">Hello World</span> · 开始编程之旅</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tech Stack -->
+        <div class="about-block">
+          <div class="block-title">Tech Stack</div>
+          <div class="about-tech">
+            <div class="about-tech-item"><span class="name">TypeScript</span><div class="bar"><div style="width:95%;background:linear-gradient(90deg,var(--cyan),var(--purple))"></div></div><span class="pct">95</span></div>
+            <div class="about-tech-item"><span class="name">React / Next</span><div class="bar"><div style="width:92%;background:linear-gradient(90deg,var(--cyan),var(--purple))"></div></div><span class="pct">92</span></div>
+            <div class="about-tech-item"><span class="name">Node.js</span><div class="bar"><div style="width:90%;background:linear-gradient(90deg,var(--cyan),var(--purple))"></div></div><span class="pct">90</span></div>
+            <div class="about-tech-item"><span class="name">Go</span><div class="bar"><div style="width:85%;background:linear-gradient(90deg,var(--green),var(--cyan))"></div></div><span class="pct">85</span></div>
+            <div class="about-tech-item"><span class="name">Rust</span><div class="bar"><div style="width:60%;background:linear-gradient(90deg,var(--orange),var(--pink))"></div></div><span class="pct">60</span></div>
+            <div class="about-tech-item"><span class="name">K8s / Docker</span><div class="bar"><div style="width:80%;background:linear-gradient(90deg,var(--cyan),var(--green))"></div></div><span class="pct">80</span></div>
+          </div>
+        </div>
+
+        <!-- Social -->
+        <div class="about-block">
+          <div class="block-title">Connect</div>
+          <div class="about-social">
+            <a href="#">⌥ GitHub</a>
+            <a href="#">✦ Twitter</a>
+            <a href="#">◉ RSS</a>
+            <a href="#">✉ Email</a>
+            <a href="#">⊞ LinkedIn</a>
+          </div>
+        </div>
+
+        <!-- Currently -->
+        <div class="about-block">
+          <div class="block-title">Currently</div>
+          <div style="font-size:13px;color:var(--text-dim);line-height:1.8;font-family:'Inter',sans-serif">
+            <div>📖 在读：<span style="color:var(--yellow)">DDIA</span> —— 经典常读常新</div>
+            <div>🎧 在听：<span style="color:var(--green)">Lo-fi Beats</span> —— 写代码必备</div>
+            <div>☕ 状态：<span style="color:var(--cyan)">Shipping Borealis v1.0</span></div>
+            <div>📍 位置：<span style="color:var(--purple)">Remote · Beijing</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right panel -->
+    <aside class="panel">
+      <div class="avatar-card">
+        <div class="avatar">
+          <img id="avatar-img" alt="avatar" ondblclick="openTerminal()" style="cursor:pointer" title="双击打开站长终端" />
+        </div>
+        <div class="name">Nexus Chen</div>
+        <div class="handle">@nexus_dev</div>
+        <div class="bio">写代码 · 造轮子 · 偶尔写诗<br>8 年全栈 · 开源爱好者 · 远程工作者</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="n">42</div><div class="l">Posts</div></div>
+        <div class="stat"><div class="n">128k</div><div class="l">Reads</div></div>
+        <div class="stat"><div class="n">12</div><div class="l">Projects</div></div>
+        <div class="stat"><div class="n">2.4k</div><div class="l">Stars</div></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Tech Stack</div>
+        <div class="stack-list">
+          <div class="stack-item"><span class="name">TypeScript</span><div class="bar"><div style="width:95%"></div></div><span class="pct">95</span></div>
+          <div class="stack-item"><span class="name">React / Next</span><div class="bar"><div style="width:92%"></div></div><span class="pct">92</span></div>
+          <div class="stack-item"><span class="name">Node.js</span><div class="bar"><div style="width:90%"></div></div><span class="pct">90</span></div>
+          <div class="stack-item"><span class="name">Go</span><div class="bar"><div style="width:82%"></div></div><span class="pct">82</span></div>
+          <div class="stack-item"><span class="name">Python</span><div class="bar"><div style="width:78%"></div></div><span class="pct">78</span></div>
+          <div class="stack-item"><span class="name">Rust</span><div class="bar"><div style="width:55%"></div></div><span class="pct">55</span></div>
+          <div class="stack-item"><span class="name">K8s / Docker</span><div class="bar"><div style="width:80%"></div></div><span class="pct">80</span></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Activity · 26 weeks</div>
+        <div class="activity" id="activity"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Connect</div>
+        <div class="social-row">
+          <a class="social-btn" href="#">⌥ GitHub</a>
+          <a class="social-btn" href="#">✦ Twitter</a>
+          <a class="social-btn" href="#">◉ RSS</a>
+          <a class="social-btn" href="#">✉ Mail</a>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Currently</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.7">
+          <div>📖 在读：<span style="color:var(--yellow)">DDIA</span></div>
+          <div>🎧 在听：<span style="color:var(--green)">Lo-fi Beats</span></div>
+          <div>☕ 状态：<span style="color:var(--cyan)">Shipping v2.5</span></div>
+          <div>📍 位置：<span style="color:var(--purple)">Remote · Shanghai</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Status bar -->
+  <div class="statusbar">
+    <div class="left">
+      <span class="mode">NORMAL</span>
+      <span class="branch">⎇ main</span>
+      <span class="sync">✓ synced</span>
+      <span>⚡ 0 errors</span>
+      <span class="warn">⚠ 2 warnings</span>
+    </div>
+    <div class="right">
+      <span>UTF-8</span>
+      <span>LF</span>
+      <span>Markdown</span>
+      <span id="clock"></span>
+      <span>🔋 100%</span>
+    </div>
+  </div>
+</div>
+
+<!-- Terminal Modal -->
+<div class="terminal-overlay" id="terminalOverlay">
+  <div class="terminal-window">
+    <div class="terminal-titlebar">
+      <div class="terminal-dots">
+        <div class="terminal-dot rd" onclick="closeTerminal()"></div>
+        <div class="terminal-dot yl"></div>
+        <div class="terminal-dot gr"></div>
+      </div>
+      <div class="terminal-title">nexus@borealis: ~ — auth_admin.py</div>
+    </div>
+    <div class="terminal-body" id="terminalBody">
+      <div class="terminal-line dim">Initializing...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Boot sequence =====
+  const bootLines = [
+    '[ OK ] Starting nexus.blog kernel...',
+    '[ OK ] Loading modules: react, node, go, rust',
+    '[ OK ] Mounting /dev/creativity',
+    '[ OK ] Initializing neural network...',
+    '[ OK ] Brewing coffee ☕☕☕',
+    '[ OK ] Welcome, developer.',
+  ];
+  const bootEl = document.getElementById('boot-text');
+  let bi = 0;
+  const bootInterval = setInterval(() => {
+    if (bi >= bootLines.length) {
+      clearInterval(bootInterval);
+      setTimeout(() => document.getElementById('boot').classList.add('done'), 300);
+      setTimeout(() => document.getElementById('boot').remove(), 1000);
+      return;
+    }
+    bootEl.textContent += bootLines[bi] + '\n';
+    bi++;
+  }, 220);
+
+  // ===== Avatar =====
+  const avatarUrl = '';
+  document.getElementById('avatar-img').src = avatarUrl || 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
+    '<defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">' +
+    '<stop offset="0%" stop-color="#00d4ff"/><stop offset="100%" stop-color="#b967ff"/>' +
+    '</linearGradient></defs>' +
+    '<rect width="200" height="200" fill="#0a0e1a" rx="100"/>' +
+    '<circle cx="100" cy="100" r="97" fill="url(#g)"/>' +
+    '<text x="100" y="116" text-anchor="middle" fill="#fff" font-size="64" font-weight="700" font-family="sans-serif">NC</text>' +
+    '</svg>'
+  );
+
+  // ===== Activity =====
+  const actEl = document.getElementById('activity');
+  let cells = '';
+  for (let i = 0; i < 182; i++) {
+    const r = Math.random();
+    let lvl = '';
+    if (r > 0.92) lvl = 'l4';
+    else if (r > 0.78) lvl = 'l3';
+    else if (r > 0.55) lvl = 'l2';
+    else if (r > 0.3) lvl = 'l1';
+    cells += '<div class="cell ' + lvl + '"></div>';
+  }
+  actEl.innerHTML = cells;
+
+  // ===== Clock =====
+  function updateClock() {
+    const d = new Date();
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const s = String(d.getSeconds()).padStart(2, '0');
+    document.getElementById('clock').textContent = '🕐 ' + h + ':' + m + ':' + s;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ===== Glow =====
+  const glow = document.getElementById('glow');
+  document.addEventListener('mousemove', e => {
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+
+  // ===== Terminal — SVG→ASCII boot + auth =====
+  var body = document.getElementById('terminalBody');
+  var overlay = document.getElementById('terminalOverlay');
+  var ADMIN_PASSWORD = 'admin123';
+  var typeTimer = null;
+
+  // Color tag parser: <c>cyan</c> <g>green</g> <p>purple</p> <d>dim</d> <y>yellow</y> <r>red</r>
+  var colorMap = {
+    c: 'var(--cyan)', g: 'var(--green)', p: 'var(--purple)',
+    d: 'var(--terminal-dim)', y: 'var(--yellow)', r: 'var(--red)', w: 'var(--text)',
+  };
+
+  function parseLine(text) {
+    var parts = [], re = /<([a-z])>(.*?)<\/\1>/g, last = 0, match;
+    while ((match = re.exec(text)) !== null) {
+      if (match.index > last) parts.push({ text: text.slice(last, match.index), color: null });
+      parts.push({ text: match[2], color: colorMap[match[1]] || null });
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) parts.push({ text: text.slice(last), color: null });
+    return parts;
+  }
+
+  function typeRichLine(text, speed, callback) {
+    var div = document.createElement('div');
+    div.className = 'terminal-line';
+    body.appendChild(div);
+    var parts = parseLine(text), flat = [];
+    parts.forEach(function(p) {
+      for (var i = 0; i < p.text.length; i++) flat.push({ ch: p.text[i], color: p.color });
+    });
+    var idx = 0;
+    typeTimer = setInterval(function() {
+      if (idx >= flat.length) {
+        clearInterval(typeTimer); typeTimer = null;
+        if (callback) callback(); return;
+      }
+      var f = flat[idx];
+      var span = document.createElement('span');
+      if (f.color) span.style.color = f.color;
+      span.textContent = f.ch;
+      div.appendChild(span);
+      body.scrollTop = body.scrollHeight;
+      idx++;
+    }, speed || 12);
+  }
+
+  function addLine(text, className) {
+    var div = document.createElement('div');
+    div.className = 'terminal-line' + (className ? ' ' + className : '');
+    if (text) div.textContent = text;
+    body.appendChild(div);
+    return div;
+  }
+
+  function addPrompt(promptText, isPassword) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'terminal-prompt';
+    var prompt = document.createElement('span');
+    prompt.className = 'prompt-text';
+    prompt.textContent = promptText;
+    wrapper.appendChild(prompt);
+    var input = document.createElement('input');
+    input.className = 'prompt-input' + (isPassword ? ' password' : '');
+    input.type = isPassword ? 'password' : 'text';
+    input.autofocus = true;
+    wrapper.appendChild(input);
+    body.appendChild(wrapper);
+    body.scrollTop = body.scrollHeight;
+    setTimeout(function() { input.focus(); }, 50);
+    return new Promise(function(resolve) {
+      input.addEventListener('keydown', function handler(e) {
+        if (e.key === 'Enter') {
+          var val = input.value;
+          input.disabled = true; input.style.opacity = '0.6';
+          var displayText = document.createElement('span');
+          displayText.style.color = 'var(--terminal-text)';
+          displayText.textContent = isPassword ? '•'.repeat(val.length) : val;
+          wrapper.replaceChild(displayText, input);
+          resolve(val);
+        }
+        e.stopPropagation();
+      });
+    });
+  }
+
+  function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+  function closeTerminal() {
+    overlay.classList.remove('active');
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+  }
+
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeTerminal();
+  });
+
+  // ─── SVG→ASCII converter ───
+  // 按 alpha 密度映射：透明背景 → 空格，不透明路径 → 星形字符
+  // 螺旋星系用星形字符比实心块更有“星空”感：越密的地方用越大的星星
+  var CHAR_RAMP = '  .·⋆✧✦✶✹★';
+
+  // 静态页用 file:// 打开时，fetch('assets/logo.svg') 会被浏览器 CORS 拦截，
+  // 因此直接把 logo SVG 内联到 JS 里，不依赖外部文件请求。
+  var LOGO_SVG = `<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><style>.cls-1{fill:#1d1d1b;}</style></defs><title>galaxy</title><g id="galaxy"><path class="cls-1" d="M32.81,7.54a2.9,2.9,0,0,0-.5,3.92c1,1.75,4.79,1.54,4.58-1.5S34,6.4,32.81,7.54Zm2.93,2.33a1.36,1.36,0,0,1-2.51.82,1.59,1.59,0,0,1,.27-2.14C34.15,7.93,35.62,8.21,35.74,9.87ZM6.06,25.5c.21,0,1,.29,1.46-.08s.17-.37.25-1.54A26.49,26.49,0,0,1,9.6,17.25c1-2.12,4.92-6.79,10.38-9.33S31.9,5.29,37.81,6.75,49.9,13.37,53,18.41s.46,14.92-1.29,18.88S42,45.87,36,46.12a16.46,16.46,0,0,1-13.08-6c-2-2.71-3.83-9.46-1.33-14a9.94,9.94,0,0,1,8.63-5c1.75-.12,3.17,1.54,3.54,1.67a1.17,1.17,0,0,0,1.13-1.42c-.21-.92-3.62-3.58-10.71-.21S18,31.41,18.4,34.46s2.08,11.21,12.5,13.13a21.87,21.87,0,0,0,20-6.46c2.25-2.58,5.58-7,5.46-15.62S53.52,14.25,46.6,8.75s-18-5.87-24-3.79S9,12.33,7.19,17.33,5.85,25.5,6.06,25.5Zm2.88,8.62C8.52,32.33,7,31.51,5.6,32.21S4.4,34.54,5.27,36,9.35,35.91,8.94,34.12ZM6,35.15c-.45-.75-.57-1.58.17-1.94a1.2,1.2,0,0,1,1.7,1C8.09,35.11,6.45,35.9,6,35.15Zm30.85-3.9c.79-5.71-4.59-5.9-6.79-5.37-5.42,1.29-4.79,6.58-2.71,8.62S36.06,37,36.85,31.25Zm-6.29,2.54a3,3,0,0,1-2.42-2.71,3.08,3.08,0,0,1,2.25-3.67c.93-.37,3.38-.12,4.21,1s.38,3.29.38,3.29-.5-.87-.62-.87-.67.17-.62.33.63,1.37.54,1.58-.62.83-.75.67-1.08-2.79-1.33-2.83-.79,0-.75.21,1.42,2.87,1.21,3.08-.75.38-.87.08-1-2.67-1.12-2.71-.92.21-.83.5S30.73,33.75,30.56,33.79ZM36.4,50.16c-1.42.83-1.87,2.5-1.12,4.54s5.17,2.42,5.79-.75A3.36,3.36,0,0,0,36.4,50.16ZM40,53.63c-.4,2-3.23,1.79-3.71.48s-.19-2.38.72-2.91A2.16,2.16,0,0,1,40,53.63ZM24.56,35.5c-1.46.71-1.21,2.33-.33,3.79s4.08-.08,3.67-1.87S26,34.8,24.56,35.5Zm.4,2.95c-.45-.75-.57-1.58.17-1.94a1.2,1.2,0,0,1,1.7,1C27,38.4,25.41,39.19,25,38.44Zm24.6-18c0-1.87-2-3.15-3.17-2.29a2.24,2.24,0,0,0-.54,3.25C46.73,22.62,49.6,22.33,49.56,20.46Zm-2.63-1.36c.57-.43,1.56.21,1.58,1.14s-1.41,1.08-1.85.48A1.12,1.12,0,0,1,46.94,19.09ZM15.32,28.31a1.7,1.7,0,0,0-.41,2.47c.67.92,2.85.7,2.82-.73S16.19,27.66,15.32,28.31Zm1.61,1.58c0,.71-1.07.82-1.41.36A.85.85,0,0,1,15.73,29C16.17,28.69,16.91,29.18,16.93,29.89ZM56.4,37.54c-1.25.54-1.54,2.54-.92,3.88s3.92,1,4-1.46S57.52,37.05,56.4,37.54Zm-.1,3.14a1.66,1.66,0,0,1,.51-2.14c.62-.27,1.7,0,1.68,1.33S56.64,41.41,56.3,40.68Zm2-30.35c-.21-3-2.9-3.55-4.08-2.42a2.9,2.9,0,0,0-.5,3.92C54.69,13.58,58.48,13.37,58.27,10.33Zm-3.39-1.4c.65-.62,2.12-.34,2.23,1.32a1.36,1.36,0,0,1-2.51.82A1.59,1.59,0,0,1,54.88,8.93ZM9.35,50.46C7.94,51.29,7.48,53,8.23,55s5.17,2.42,5.79-.75A3.36,3.36,0,0,0,9.35,50.46Zm3.58,3.47c-.4,2-3.23,1.79-3.71.48S9,52,9.94,51.49A2.15,2.15,0,0,1,12.93,53.92Zm43.26-6.64c-.37,0-.67.71-1,1.21s-3.75,5.42-7.62,7.58-11,2.88-17.79,1.17-13.37-9.54-16-17.42S14.44,27.08,16.1,24s5.58-7.21,10.13-7.62S38,15.62,41.31,20.62A12.94,12.94,0,0,1,42,34.79c-2.37,4.54-8.51,3.76-8.75,4s-.21,1.67.25,1.79a16,16,0,0,0,7.21-1.71c2.58-1.5,5.75-5.42,4.63-13.54s-8-10.87-14.25-11-12.42,1.58-16.62,8.25A20.62,20.62,0,0,0,11.9,40.25c1.46,5.25,5.21,13.54,13.33,17.63s17,2,22.71,0,9.71-9.46,9.67-9.71A2.4,2.4,0,0,0,56.19,47.29Z"/></g></svg>`;
+
+  function svgTextToASCII(svgText, artWidth, callback) {
+    var blob = new Blob([svgText], { type: 'image/svg+xml' });
+    var objUrl = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function() {
+      URL.revokeObjectURL(objUrl);
+      var canvas = document.createElement('canvas');
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      // 2x 超采样，让边缘更平滑
+      var scale = 2;
+      var sx = Math.max(1, Math.floor(img.width * scale));
+      var sy = Math.max(1, Math.floor(img.height * scale));
+      canvas.width = sx;
+      canvas.height = sy;
+
+      // 在透明背景上绘制 SVG，才能用 alpha 通道区分前景（路径）和背景
+      ctx.clearRect(0, 0, sx, sy);
+      ctx.drawImage(img, 0, 0, sx, sy);
+
+      // 0.58 让字符宽高比接近 1:1，渲染区域更接近正方形
+      var artHeight = Math.max(1, Math.round(artWidth * (sy / sx) * 0.58));
+      var blockW = Math.max(1, Math.floor(sx / artWidth));
+      var blockH = Math.max(1, Math.floor(sy / artHeight));
+
+      var lines = [];
+      for (var row = 0; row < artHeight; row++) {
+        var lineChars = [];
+        for (var col = 0; col < artWidth; col++) {
+          var x = col * blockW;
+          var y = row * blockH;
+          var w = Math.min(blockW, sx - x);
+          var h = Math.min(blockH, sy - y);
+
+          if (w <= 0 || h <= 0) {
+            lineChars.push({ ch: ' ', color: 'rgb(12,14,23)' });
+            continue;
+          }
+
+          var data = ctx.getImageData(x, y, w, h).data;
+          var alphaSum = 0, count = 0;
+
+          for (var i = 0; i < data.length; i += 4) {
+            alphaSum += data[i + 3] / 255;
+            count++;
+          }
+
+          var avgAlpha = count ? alphaSum / count : 0;
+          var idx = Math.floor(avgAlpha * (CHAR_RAMP.length - 1));
+          idx = Math.max(0, Math.min(CHAR_RAMP.length - 1, idx));
+          var ch = CHAR_RAMP[idx];
+
+          // 颜色：按 alpha 密度从暗 cyan 渐变到亮白，保证在深色终端上可见
+          var density = avgAlpha;
+          var r = Math.round(0 + density * 220);
+          var g = Math.round(180 + density * 75);
+          var b = Math.round(220 + density * 35);
+          var color = 'rgb(' + r + ',' + g + ',' + b + ')';
+          lineChars.push({ ch: ch, color: color });
+        }
+        lines.push(lineChars);
+      }
+      callback(null, lines);
+    };
+    img.onerror = function() { callback('img load failed'); };
+    img.src = objUrl;
+  }
+
+  // ─── Boot sequence: render SVG art + sysinfo ───
+  var ART_WIDTH = 28;
+
+  var sysInfo = [
+    { label: 'OS',        value: 'Borealis Blog Engine 2.4.1' },
+    { label: 'Kernel',    value: 'Gin 1.10 \u00b7 GORM \u00b7 SQLite' },
+    { label: 'Uptime',    value: '42 days 12:34:56' },
+    { label: 'Posts',     value: '128 published \u00b7 32 drafts' },
+    { label: 'Projects',  value: '12 active \u00b7 20 archived' },
+    { label: 'Stars',     value: '2,400 \u2726 across all repos' },
+    { label: 'Memory',    value: '42% used \u2014 256 MiB / 512 MiB' },
+    { label: 'Status',    value: '🟢 Online · Serving since 2024' },
+    { label: 'Location',  value: 'Beijing, China \u00b7 UTC+8' },
+  ];
+
+  function buildCombinedLines(artLines) {
+    var combined = [];
+    var maxRows = Math.max(artLines.length, sysInfo.length);
+    for (var i = 0; i < maxRows; i++) {
+      var art = i < artLines.length ? artLines[i] : [];
+      while (art.length < ART_WIDTH) {
+        art.push({ ch: ' ', color: 'rgb(12,14,23)' });
+      }
+      var info = [];
+      if (i < sysInfo.length) {
+        var s = sysInfo[i];
+        info = parseLine('<g>' + s.label + '</g><d>' + s.value + '</d>');
+      }
+      combined.push({ art: art, info: info });
+    }
+    return combined;
+  }
+
+  // 一次性渲染整个 art + info 块，带动画淡入，不逐行打印
+  // 左侧字符图与右侧系统信息分成两个独立 panel，避免字符宽度影响文字对齐
+  function renderCombinedBlock(combined) {
+    body.innerHTML = '';
+    var layout = document.createElement('div');
+    layout.className = 'terminal-boot-layout';
+
+    var artPanel = document.createElement('div');
+    artPanel.className = 'terminal-art-panel terminal-art-block';
+
+    var infoPanel = document.createElement('div');
+    infoPanel.className = 'terminal-info-panel';
+
+    combined.forEach(function(row) {
+      // 左侧：ASCII 艺术行
+      var artDiv = document.createElement('div');
+      artDiv.className = 'terminal-line terminal-art-line';
+      row.art.forEach(function(c) {
+        var span = document.createElement('span');
+        span.textContent = c.ch;
+        span.style.color = c.color;
+        artDiv.appendChild(span);
+      });
+      artPanel.appendChild(artDiv);
+
+      // 右侧：系统信息行（label/value 两列对齐）
+      var infoDiv = document.createElement('div');
+      infoDiv.className = 'terminal-info-row';
+      row.info.forEach(function(p) {
+        var span = document.createElement('span');
+        span.textContent = p.text;
+        if (p.color) span.style.color = p.color;
+        infoDiv.appendChild(span);
+      });
+      infoPanel.appendChild(infoDiv);
+    });
+
+    layout.appendChild(artPanel);
+    layout.appendChild(infoPanel);
+    body.appendChild(layout);
+
+    requestAnimationFrame(function() {
+      artPanel.style.opacity = '1';
+    });
+
+    setTimeout(function() {
+      addLine('');
+      showAuthPrompt();
+    }, 500);
+  }
+
+  function openTerminal() {
+    overlay.classList.add('active');
+    body.innerHTML = '<div class="terminal-line dim">Loading...</div>';
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+
+    svgTextToASCII(LOGO_SVG, ART_WIDTH, function(err, artLines) {
+      if (err || !artLines || artLines.length === 0) {
+        body.innerHTML = '';
+        // 用项目名 "BOREALIS" 的块状字符做 fallback，不再用容易像 BOR 的线条画
+        var fallback = [
+          '██████╗  ██████╗ ██████╗ ███████╗ █████╗ ██╗     ███████╗',
+          '██╔══██╗██╔═══██╗██╔══██╗██╔════╝██╔══██╗██║     ██╔════╝',
+          '██████╔╝██║   ██║██████╔╝█████╗  ███████║██║     ███████╗',
+          '██╔══██╗██║   ██║██╔══██╗██╔══╝  ██╔══██║██║     ╚════██║',
+          '██████╔╝╚██████╔╝██║  ██║███████╗██║  ██║███████╗███████║',
+          '╚═════╝  ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝',
+        ];
+        var fallbackRows = fallback.map(function(line) {
+          return line.split('').map(function(ch) {
+            return { ch: ch, color: 'var(--cyan)' };
+          });
+        });
+        renderCombinedBlock(buildCombinedLines(fallbackRows));
+      } else {
+        renderCombinedBlock(buildCombinedLines(artLines));
+      }
+    });
+  }
+
+  // ─── Auth flow (unchanged) ───
+  async function showAuthPrompt() {
+    var input = await addPrompt('nexus@borealis:~$ ', false);
+
+    if (input === 'sudo auth admin') {
+      addLine('');
+      var pwd = await addPrompt('[sudo] password for nexus: ', true);
+      if (pwd === ADMIN_PASSWORD) {
+        typeRichLine('<g>Authentication successful.</g>', 25, async function() {
+          addLine('');
+          await sleep(300);
+          var answer = await addPrompt('是否进入站长后台? (y/n): ', false);
+          if (answer.toLowerCase() === 'y') {
+            typeRichLine('<g>验证成功! 正在进入站长后台...</g>', 30, function() {
+              addLine('');
+              var btn = document.createElement('button');
+              btn.className = 'terminal-enter-btn';
+              btn.textContent = '\u2192 进入站长后台';
+              btn.style.display = 'block';
+              btn.onclick = function() { closeTerminal(); alert('站长后台页面建设中...'); };
+              body.appendChild(btn);
+              btn.scrollIntoView({ behavior: 'smooth' });
+            });
+          } else {
+            typeRichLine('<d>已取消. 关闭终端.</d>', 25, function() {
+              setTimeout(closeTerminal, 1000);
+            });
+          }
+        });
+      } else {
+        typeRichLine('<r>Authentication failed: invalid password.</r>', 15, function() {
+          setTimeout(function() { addLine(''); showAuthPrompt(); }, 1000);
+        });
+      }
+    } else if (input === 'exit' || input === 'quit') {
+      closeTerminal();
+    } else {
+      typeRichLine('<r>bash: ' + input + ': command not found</r>', 12, function() {
+        setTimeout(function() { addLine(''); showAuthPrompt(); }, 300);
+      });
+    }
+  }
+
+  // ===== Tree item active =====
+  document.querySelectorAll('.tree-item').forEach(function(t) {
+    t.addEventListener('click', function() {
+      document.querySelectorAll('.tree-item').forEach(function(x) { x.classList.remove('active'); });
+      t.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>

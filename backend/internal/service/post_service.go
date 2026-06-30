@@ -61,7 +61,7 @@ func (s *PostService) ListPosts(tag, sort string, page, pageSize int) (*dto.Post
 	return result, nil
 }
 
-// GetPost 返回文章详情。
+// GetPost 返回文章详情，并递增阅读量。
 func (s *PostService) GetPost(slug string) (*dto.PostDetail, error) {
 	post, err := s.postRepo.FindBySlug(slug)
 	if err != nil {
@@ -70,6 +70,7 @@ func (s *PostService) GetPost(slug string) (*dto.PostDetail, error) {
 		}
 		return nil, err
 	}
+	_ = s.postRepo.IncrementViews(post.ID)
 	return &dto.PostDetail{
 		PostListItem: toPostListItem(post),
 		Content:      post.Content,
@@ -154,6 +155,7 @@ func toPostListItem(post *model.Post) dto.PostListItem {
 		Date:      dto.FormatDate(post.Date),
 		ReadTime:  post.ReadTime,
 		Published: post.Status == model.PostStatusPublished,
+		Views:     post.Views,
 		Tags:      toTagDTOs(post.Tags),
 	}
 }
