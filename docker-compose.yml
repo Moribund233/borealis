@@ -7,7 +7,7 @@ services:
     ports:
       - "3992:8080"
     env_file:
-      - ./backend/.env.docker
+      - ./backend/.env
     volumes:
       - borealis_data:/app/data
       - borealis_uploads:/app/data/uploads:rw
