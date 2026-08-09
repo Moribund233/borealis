@@ -4,20 +4,56 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: borealis
-    ports:
-      - "3992:8080"
+    expose:
+      - "8080"
     env_file:
       - ./backend/.env
     volumes:
       - borealis_data:/app/data
       - borealis_uploads:/app/data/uploads:rw
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
       interval: 30s
       timeout: 3s
       retries: 3
       start_period: 5s
+    networks:
+      - borealis_net
+
+  openresty:
+    image: openresty/openresty:alpine
+    container_name: borealis-openresty
+    ports:
+      - "8527:80"
+    volumes:
+      - ./openresty/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ./web/build:/usr/share/nginx/html:ro
+    depends_on:
+      borealis:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 32M
+    networks:
+      - borealis_net
+
+networks:
+  borealis_net:
 
 volumes:
   borealis_data:
