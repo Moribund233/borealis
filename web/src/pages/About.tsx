@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { BookOpen, Coffee, Headphones, MapPin } from 'lucide-react';
 import { fetchSite } from '../services/api';
 import Breadcrumb from '../components/ui/Breadcrumb';
+import { useI18n } from '../i18n/LocaleProvider';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -22,6 +23,7 @@ const TIMELINE = [
 ];
 
 export default function About() {
+  const { t, locale } = useI18n();
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const author = site?.author;
   const stats = site?.stats;
@@ -52,18 +54,28 @@ export default function About() {
           About Me
         </h1>
         <div className="text-sm text-text-dim font-mono">
-          cat ./about.md // 关于我
+          cat ./about.md // {locale === 'zh' ? '关于我' : 'About me'}
         </div>
       </motion.div>
 
       <div className="flex flex-col gap-7">
         {/* Bio */}
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Bio</BlockTitle>
+          <BlockTitle>{t('label.bioBlock')}</BlockTitle>
           <div className="text-sm md:text-[15px] leading-relaxed text-text font-sans">
-            大家好，我是 <span className="text-cyan">{author?.name ?? 'Nexus Chen'}</span>，一名 <span className="text-purple">{author?.role?.toLowerCase() ?? '全栈工程师'}</span>，开源爱好者，也是这个博客的创建者。
-            <br /><br />
-            从 <span className="text-green">2017</span> 年开始写第一行代码到现在，我一直在探索如何用技术创造有价值的东西。
+            {locale === 'zh' ? (
+              <>
+                大家好，我是 <span className="text-cyan">{author?.name ?? 'Nexus Chen'}</span>，一名 <span className="text-purple">{author?.role?.toLowerCase() ?? '全栈工程师'}</span>，开源爱好者，也是这个博客的创建者。
+                <br /><br />
+                从 <span className="text-green">2017</span> 年开始写第一行代码到现在，我一直在探索如何用技术创造有价值的东西。
+              </>
+            ) : (
+              <>
+                Hi, I'm <span className="text-cyan">{author?.name ?? 'Nexus Chen'}</span>, a <span className="text-purple">{author?.role?.toLowerCase() ?? 'full-stack engineer'}</span>, open-source enthusiast and creator of this blog.
+                <br /><br />
+                Since writing my first line of code in <span className="text-green">2017</span>, I have been exploring how to build meaningful things with technology.
+              </>
+            )}
             <br /><br />
             <span className="text-text-dim text-sm">{author?.bio ?? '"Build things that matter. Write code that lasts."'}</span>
           </div>
@@ -71,7 +83,7 @@ export default function About() {
 
         {/* Stats */}
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Statistics</BlockTitle>
+          <BlockTitle>{t('label.statistics')}</BlockTitle>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {STATS.map(s => (
               <div key={s.l} className="bg-surface-3 border border-border rounded p-3.5 text-center">
@@ -84,7 +96,7 @@ export default function About() {
 
         {/* Timeline */}
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Timeline</BlockTitle>
+          <BlockTitle>{t('label.timeline')}</BlockTitle>
           <div className="flex flex-col gap-4">
             {TIMELINE.map((item, idx) => (
               <div key={item.year} className="flex gap-4 relative pl-5">
@@ -104,7 +116,7 @@ export default function About() {
         {/* Tech Stack */}
         {site?.techStack && site.techStack.length > 0 && (
           <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-            <BlockTitle>Tech Stack</BlockTitle>
+            <BlockTitle>{t('label.techStack')}</BlockTitle>
             <div className="flex flex-col gap-2.5">
               {site.techStack.map(t => (
                 <div key={t.name} className="flex items-center gap-3">
@@ -124,7 +136,7 @@ export default function About() {
 
         {/* Connect */}
         <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-          <BlockTitle>Connect</BlockTitle>
+          <BlockTitle>{t('label.connect')}</BlockTitle>
           <div className="flex gap-2.5 flex-wrap">
             {socialLinks.map(link => (
               <a
@@ -143,12 +155,12 @@ export default function About() {
         {/* Currently */}
         {author && (
           <motion.div variants={fadeUp} className="bg-surface-2 border border-border rounded-lg p-5 md:p-6">
-            <BlockTitle>Currently</BlockTitle>
+            <BlockTitle>{t('label.currently')}</BlockTitle>
             <div className="text-xs md:text-sm text-text-dim leading-relaxed font-sans space-y-1.5">
-              <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{author.reading}</span></div>
-              <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{author.listening}</span></div>
-              <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{author.status}</span></div>
-              <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{author.location}</span></div>
+              <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> {t('about.reading')}<span className="text-yellow">{author.reading}</span></div>
+              <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> {t('about.listening')}<span className="text-green">{author.listening}</span></div>
+              <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> {t('about.status')}<span className="text-cyan">{author.status}</span></div>
+              <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {t('about.location')}<span className="text-purple">{author.location}</span></div>
             </div>
           </motion.div>
         )}

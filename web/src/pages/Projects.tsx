@@ -7,6 +7,7 @@ import ProjectCard from '../components/ui/ProjectCard';
 import ProjectCardSkeleton from '../components/skeleton/ProjectCardSkeleton';
 import Tag from '../components/ui/Tag';
 import Breadcrumb from '../components/ui/Breadcrumb';
+import { useI18n } from '../i18n/LocaleProvider';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   Zap: <Zap className="w-6 h-6" />,
@@ -26,16 +27,18 @@ const fadeUp = {
 const FILTERS = ['All', 'Go', 'TypeScript', 'Rust', 'Python', 'DevOps'] as const;
 
 export default function Projects() {
+  const { t } = useI18n();
   const { data: projects, isLoading } = useQuery({ queryKey: ['projects'], queryFn: () => fetchProjects() });
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [activeFilter, setActiveFilter] = useState('All');
 
-  const filtered = projects?.filter(p => {
+  const list = projects?.list ?? [];
+  const filtered = list.filter(p => {
     if (activeFilter === 'All') return true;
     return p.tags.some(t => t.label.toLowerCase().includes(activeFilter.toLowerCase()));
   });
 
-  const featured = projects?.find(p => p.featured);
+  const featured = list.find(p => p.featured);
 
   return (
     <motion.div variants={{ animate: { transition: { staggerChildren: 0.08 } } }} initial="initial" animate="animate">
@@ -54,14 +57,14 @@ export default function Projects() {
               Projects
             </h1>
             <div className="text-sm text-text-dim mt-1">
-              开源项目与技术实践 — <span className="text-cyan">{projects?.length ?? 0}</span> 个活跃项目 · <span className="text-cyan">{site?.stats.stars ?? '...'}</span> stars
+              {t('projects.subtitle', { count: list.length, stars: site?.stats.stars ?? '...' })}
             </div>
           </div>
         </div>
 
         <div className="flex gap-6 flex-wrap mt-6">
           {[
-            ['Total', String(site?.projectStats.total ?? projects?.length ?? '...')],
+            ['Total', String(site?.projectStats.total ?? list.length)],
             ['Stars', site?.projectStats.stars ?? '...'],
             ['Forks', site?.projectStats.forks ?? '...'],
             ['Contributors', site?.projectStats.contributors ?? '...'],
@@ -80,7 +83,7 @@ export default function Projects() {
           variants={fadeUp}
           className="bg-gradient-to-br from-purple/8 to-cyan/8 border border-purple/20 rounded-lg p-7 mb-8 relative overflow-hidden"
         >
-          <span className="absolute top-2.5 right-4 text-[9px] text-purple tracking-wider font-bold">FEATURED</span>
+          <span className="absolute top-2.5 right-4 text-[9px] text-purple tracking-wider font-bold">{t('label.featured')}</span>
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"

@@ -7,8 +7,11 @@ import {
   fetchAdminNavigation, updateAdminNavigation,
 } from '../../services/adminApi';
 import type { AdminNavigation, AdminNavItem } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
+import type { MessageKey } from '../../i18n/locales';
 
 export default function NavEditor() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
@@ -17,7 +20,7 @@ export default function NavEditor() {
   const [nav, setNav] = useState<AdminNavigation | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string }>({});
   const [msgOk, setMsgOk] = useState(false);
 
   useEffect(() => {
@@ -47,13 +50,13 @@ export default function NavEditor() {
   const handleSave = async () => {
     if (!nav) return;
     setSaving(true);
-    setMsg('');
+    setMsg({});
     try {
       await updateAdminNavigation(nav);
-      setMsg('Navigation saved');
+      setMsg({ key: 'navEditor.saved' });
       setMsgOk(true);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg({ raw: err instanceof Error ? err.message : t('navEditor.saveFailed') });
       setMsgOk(false);
     } finally {
       setSaving(false);
@@ -61,15 +64,15 @@ export default function NavEditor() {
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
   if (!nav) {
-    return <div className="text-center py-12 text-text-dim text-sm">Failed to load navigation.</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('navEditor.loadFailed')}</div>;
   }
 
-  const sections: { key: keyof AdminNavigation; label: string }[] = [
-    { key: 'explorer', label: 'Explorer' },
-    { key: 'links', label: 'Quick Links' },
+  const sections: { key: keyof AdminNavigation; labelKey: MessageKey }[] = [
+    { key: 'explorer', labelKey: 'navEditor.explorer' },
+    { key: 'links', labelKey: 'navEditor.links' },
   ];
 
   return (
@@ -93,10 +96,10 @@ export default function NavEditor() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {msg && (
+          {(msg.key || msg.raw) && (
             <span className={`flex items-center gap-1 text-xs ${msgOk ? 'text-green' : 'text-red'}`}>
               {msgOk ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-              {msg}
+              {msg.key ? t(msg.key) : msg.raw}
             </span>
           )}
           <button
@@ -104,34 +107,34 @@ export default function NavEditor() {
             disabled={saving}
             className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
           >
-            <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save'}
+            <Save className="w-3 h-3" /> {saving ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>
 
-      {sections.map(({ key, label }) => (
+      {sections.map(({ key, labelKey }) => (
         <div key={key} className="bg-surface-2 border border-border rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-text">
-              {label} <span className="text-text-dim text-[11px] font-normal">({nav[key].length} items)</span>
+              {t(labelKey)} <span className="text-text-dim text-[11px] font-normal">({nav[key].length} {t('navEditor.items')})</span>
             </h2>
             <button onClick={() => addItem(key)} className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 font-mono cursor-pointer">
-              <Plus className="w-3 h-3" /> Add
+              <Plus className="w-3 h-3" /> {t('common.add')}
             </button>
           </div>
           <div className="space-y-2">
             {nav[key].length === 0 && (
-              <div className="text-center py-6 text-text-dim text-xs">No items yet. Click "Add" to create one.</div>
+              <div className="text-center py-6 text-text-dim text-xs">{t('navEditor.empty')}</div>
             )}
             {nav[key].map((item, idx) => (
               <div key={idx} className="flex items-center gap-2 p-2 bg-surface-3 rounded border border-border">
                 <GripVertical className="w-3 h-3 text-text-dim cursor-grab" />
                 <input className="flex-1 bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
-                  placeholder="Label" value={item.label} onChange={e => updateItem(key, idx, 'label', e.target.value)} />
+                  placeholder={t('navEditor.label')} value={item.label} onChange={e => updateItem(key, idx, 'label', e.target.value)} />
                 <input className="flex-[2] bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
                   placeholder="/path" value={item.path} onChange={e => updateItem(key, idx, 'path', e.target.value)} />
                 <input className="w-20 bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text-dim font-mono outline-none focus:border-cyan"
-                  placeholder="Badge" value={item.badge || ''} onChange={e => updateItem(key, idx, 'badge', e.target.value)} />
+                  placeholder={t('navEditor.badge')} value={item.badge || ''} onChange={e => updateItem(key, idx, 'badge', e.target.value)} />
                 <button onClick={() => removeItem(key, idx)} className="text-text-dim hover:text-red p-1 cursor-pointer">
                   <Trash2 className="w-3 h-3" />
                 </button>

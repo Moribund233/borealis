@@ -7,8 +7,10 @@ import {
   fetchAdminTags, createAdminTag, updateAdminTag, deleteAdminTag,
 } from '../../services/adminApi';
 import type { AdminTagItem, AdminTagPagination } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function TagList() {
+  const { t } = useI18n();
   const [data, setData] = useState<AdminTagPagination | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -121,19 +123,19 @@ export default function TagList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">Label</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">Class</th>
-                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">Actions</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.label')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.class')}</th>
+                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">Loading...</td></tr>
+                <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
-                <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">No tags found.</td></tr>
+                <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">{t('empty.tags')}</td></tr>
               ) : (
                 data?.list.map(tag => (
-                  <tr key={tag.id} className="border-b border-border/50 hover:bg-[rgba(0,212,255,0.03)] transition-colors">
+                  <tr key={tag.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
                     <td className="px-3.5 py-3 align-middle">
                       {editing === tag.id ? (
                         <div className="flex items-center gap-2">

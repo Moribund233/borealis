@@ -9,8 +9,10 @@ import {
   fetchAdminTags, fetchCategories,
 } from '../../services/adminApi';
 import type { AdminTagItem, AdminCategory } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function PostEditor() {
+  const { t } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -71,7 +73,7 @@ export default function PostEditor() {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      setMsg('Title is required');
+      setMsg(t('editor.titleRequired'));
       setMsgOk(false);
       return;
     }
@@ -85,15 +87,15 @@ export default function PostEditor() {
       };
       if (isEdit) {
         await updateAdminPost(id!, body);
-        setMsg('Post updated');
+        setMsg(t('editor.postUpdated'));
       } else {
         const created = await createAdminPost(body);
-        setMsg('Post created');
+        setMsg(t('editor.postCreated'));
         navigate(`/admin/posts/edit/${created.id}?token=${token}`, { replace: true });
       }
       setMsgOk(true);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
       setMsgOk(false);
     } finally {
       setSaving(false);
@@ -101,7 +103,7 @@ export default function PostEditor() {
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
   return (
@@ -144,7 +146,7 @@ export default function PostEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Title *</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.title')} *</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2.5 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={title}
@@ -154,7 +156,7 @@ export default function PostEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Slug</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.slug')}</label>
               <input
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
                 value={slug}
@@ -163,7 +165,7 @@ export default function PostEditor() {
               />
             </div>
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Num</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.num')}</label>
               <input
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
                 value={num}
@@ -173,7 +175,7 @@ export default function PostEditor() {
             </div>
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Excerpt</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.excerpt')}</label>
             <textarea
               rows={3}
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors resize-none"
@@ -183,7 +185,7 @@ export default function PostEditor() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Content (Markdown)</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.content')}</label>
             <div className="border border-border rounded overflow-hidden">
               <MDEditor
                 value={content}
@@ -205,9 +207,9 @@ export default function PostEditor() {
               value={status}
               onChange={e => setStatus(e.target.value)}
             >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="scheduled">Scheduled</option>
+              <option value="draft">{t('option.draft')}</option>
+              <option value="published">{t('option.published')}</option>
+              <option value="scheduled">{t('option.scheduled')}</option>
             </select>
             <div className="mt-3 space-y-2">
               <label className="flex items-center gap-2 cursor-pointer text-xs text-text-dim">
@@ -222,10 +224,10 @@ export default function PostEditor() {
           </div>
 
           <div className="bg-surface-2 border border-border rounded-lg p-4">
-            <h3 className="text-xs font-bold text-text mb-3">Meta</h3>
+            <h3 className="text-xs font-bold text-text mb-3">{t('label.meta')}</h3>
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Date</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.date')}</label>
                 <input
                   type="date"
                   className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
@@ -234,7 +236,7 @@ export default function PostEditor() {
                 />
               </div>
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Read Time</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.readTime')}</label>
                 <input
                   className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
                   value={readTime}
@@ -243,13 +245,13 @@ export default function PostEditor() {
                 />
               </div>
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Category</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.category')}</label>
                 <select
                   className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
                   value={categoryId}
                   onChange={e => setCategoryId(e.target.value)}
                 >
-                  <option value="">None</option>
+                  <option value="">{t('label.none')}</option>
                   {categories.map(c => (
                     <option key={c.id} value={c.id}>{c.label}</option>
                   ))}

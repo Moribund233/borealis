@@ -1,11 +1,30 @@
+import type { operations } from '../types/api.generated';
 import type {
   PostPagination, Post, PostNavigation,
-  Project, ArchiveYear, SiteInfo,
+  ProjectPagination, Project, ArchiveYear, SiteInfo,
   Navigation, Category, ContributionCalendar,
-  CommentListResult, CommentItem,
+  CommentListResult, CommentItem, SiteStats, Tag,
 } from '../types';
 
 const BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:3992/api';
+
+/**
+ * 后端返回的资源 URL 是根相对路径（/uploads/...），在同源部署时可直接用；
+ * 但 API 单独部署（本地开发 localhost:8080 / 网关不同源）时会指向前端站点导致 404。
+ * 这里把根相对路径指回 API 所在 origin。
+ */
+export function resolveAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('//')) return url;
+  if (url.startsWith('/')) {
+    try { return new URL(url, new URL(BASE_URL).origin).href; } catch { /* BASE_URL 异常时原样返回 */ }
+  }
+  return url;
+}
+
+type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
+type ProjectQuery = NonNullable<operations['listProjects']['parameters']['query']>;
+type CreateCommentBody = NonNullable<NonNullable<operations['createComment']['requestBody']>['content']['application/json']>;
 
 async function publicGet<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -31,8 +50,9 @@ async function publicPost<T>(path: string, payload?: unknown): Promise<T> {
 
 // ===== Posts =====
 
-export async function fetchPosts(page = 1, size = 10): Promise<PostPagination> {
-  return publicGet<PostPagination>(`/posts?page=${page}&size=${size}`);
+export async function fetchPosts(page: PostQuery['page'] = 1, size: PostQuery['size'] = 10): Promise<PostPagination> {
+  const qs = new URLSearchParams({ page: String(page), size: String(size) });
+  return publicGet<PostPagination>(`/posts?${qs}`);
 }
 
 export async function fetchPost(slug: string): Promise<Post | null> {
@@ -65,9 +85,9 @@ export async function fetchPostComments(slug: string): Promise<CommentListResult
 
 // ===== Projects =====
 
-export async function fetchProjects(language?: string): Promise<Project[]> {
-  const qs = language ? `?language=${language}` : '';
-  return publicGet<Project[]>(`/projects${qs}`);
+export async function fetchProjects(language?: ProjectQuery['language']): Promise<ProjectPagination> {
+  const qs = language ? `?language=${encodeURIComponent(language)}` : '';
+  return publicGet<ProjectPagination>(`/projects${qs}`);
 }
 
 export async function fetchFeaturedProject(): Promise<Project | null> {
@@ -87,23 +107,41 @@ export async function fetchArchive(): Promise<ArchiveYear[]> {
 // ===== Site =====
 
 export async function fetchSite(): Promise<SiteInfo> {
-  return publicGet<SiteInfo>('/site');
+  const site = await publicGet<SiteInfo>('/site');
+  if (site.author?.avatar) {
+    return { ...site, author: { ...site.author, avatar: resolveAssetUrl(site.author.avatar) } };
+  }
+  return site;
 }
 
 export async function fetchNavigation(): Promise<Navigation> {
   return publicGet<Navigation>('/navigation');
 }
 
-export async function fetchStats(): Promise<{ posts: string; reads: string; projects: string; stars: string }> {
-  return publicGet('/stats');
+export async function fetchStats(): Promise<SiteStats> {
+  return publicGet<SiteStats>('/stats');
 }
 
-export async function fetchTags(): Promise<{ label: string; className: string }[]> {
-  return publicGet('/tags');
+export async function fetchTags(): Promise<Tag[]> {
+  return publicGet<Tag[]>('/tags');
 }
 
 export async function fetchCategories(): Promise<Category[]> {
   return publicGet<Category[]>('/categories');
+}
+
+// ===== Wallpapers =====
+
+type WallpaperDTO = NonNullable<
+  NonNullable<operations['listWallpapers']['responses']['200']['content']['application/json']['data']>
+>[number];
+
+// 契约字段为可选，实际返回恒有值，这里收紧成必填以匹配本地偏好结构。
+export type Wallpaper = { [K in keyof WallpaperDTO]-?: NonNullable<WallpaperDTO[K]> };
+
+export async function fetchWallpapers(): Promise<Wallpaper[]> {
+  const items = await publicGet<Wallpaper[]>('/wallpapers');
+  return items.map(wp => ({ ...wp, url: resolveAssetUrl(wp.url) }));
 }
 
 // ===== Contribution =====
@@ -115,5 +153,6 @@ export async function fetchContribution(): Promise<ContributionCalendar> {
 // ===== Comments =====
 
 export async function createComment(postId: string, author: string, content: string, email?: string): Promise<CommentItem> {
-  return publicPost<CommentItem>('/comments', { postId, author, content, email });
+  const payload: CreateCommentBody = { postId, author, content, email };
+  return publicPost<CommentItem>('/comments', payload);
 }

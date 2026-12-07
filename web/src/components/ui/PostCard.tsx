@@ -2,8 +2,10 @@ import { useNavigate } from 'react-router-dom';
 import { Calendar, CheckCircle2, Clock } from 'lucide-react';
 import type { Post } from '../../types';
 import Tag from './Tag';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function PostCard({ post }: { post: Post }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   return (
@@ -16,7 +18,7 @@ export default function PostCard({ post }: { post: Post }) {
         <span className="text-purple">ln:{post.num}</span>
         <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {post.date}</span>
         <span className="text-yellow flex items-center gap-1"><Clock className="w-3 h-3" /> {post.readTime}</span>
-        <span className="ml-auto text-green shrink-0 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> published</span>
+        <span className="ml-auto text-green shrink-0 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('label.published')}</span>
       </div>
       <h3 className="text-lg font-semibold text-text mb-2 font-sans break-words">
         <span className="text-text-dim font-normal font-mono text-sm mr-2">#</span>

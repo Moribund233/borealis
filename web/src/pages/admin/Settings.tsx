@@ -6,6 +6,8 @@ import {
   fetchSystemSettings, updateSystemSettings,
 } from '../../services/adminApi';
 import type { AdminSystemSettings } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
+import type { MessageKey } from '../../i18n/locales';
 
 const DEFAULTS: AdminSystemSettings = {
   seo: { title: '', description: '', keywords: '' },
@@ -15,10 +17,11 @@ const DEFAULTS: AdminSystemSettings = {
 };
 
 export default function Settings() {
+  const { t } = useI18n();
   const [settings, setSettings] = useState<AdminSystemSettings>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string }>({});
   const [ok, setOk] = useState(false);
 
   useEffect(() => {
@@ -30,13 +33,13 @@ export default function Settings() {
 
   const handleSave = async () => {
     setSaving(true);
-    setMsg('');
+    setMsg({});
     try {
       await updateSystemSettings(settings);
-      setMsg('Settings saved');
+      setMsg({ key: 'settings.saved' });
       setOk(true);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg({ raw: err instanceof Error ? err.message : t('settings.saveFailed') });
       setOk(false);
     } finally {
       setSaving(false);
@@ -44,7 +47,7 @@ export default function Settings() {
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
   return (
@@ -65,11 +68,11 @@ export default function Settings() {
       {/* SEO */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-cyan" /> SEO
+          <Globe className="w-4 h-4 text-cyan" /> {t('settings.seo')}
         </h2>
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Site Title</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('settings.siteTitle')}</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={settings.seo.title}
@@ -77,7 +80,7 @@ export default function Settings() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Description</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('settings.description')}</label>
             <textarea
               rows={2}
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors resize-none"
@@ -86,7 +89,7 @@ export default function Settings() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Keywords</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('settings.keywords')}</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={settings.seo.keywords}
@@ -99,14 +102,14 @@ export default function Settings() {
       {/* Toggles */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
-          <ToggleLeft className="w-4 h-4 text-purple" /> Features
+          <ToggleLeft className="w-4 h-4 text-purple" /> {t('settings.features')}
         </h2>
         <div className="space-y-3">
           {([
-            { key: 'rss' as const, label: 'RSS Feed' },
-            { key: 'comments' as const, label: 'Comments' },
-            { key: 'backup' as const, label: 'Auto Backup' },
-          ]).map(({ key, label }) => (
+            { key: 'rss' as const, labelKey: 'settings.rss' as MessageKey },
+            { key: 'comments' as const, labelKey: 'settings.comments' as MessageKey },
+            { key: 'backup' as const, labelKey: 'settings.backup' as MessageKey },
+          ]).map(({ key, labelKey }) => (
             <label key={key} className="flex items-center gap-3 cursor-pointer group">
               <div
                 onClick={() => setSettings(s => ({ ...s, [key]: !s[key] }))}
@@ -120,7 +123,7 @@ export default function Settings() {
                   }`}
                 />
               </div>
-              <span className="text-sm text-text group-hover:text-text-bright transition-colors">{label}</span>
+              <span className="text-sm text-text group-hover:text-text-bright transition-colors">{t(labelKey)}</span>
             </label>
           ))}
         </div>
@@ -133,12 +136,12 @@ export default function Settings() {
           disabled={saving}
           className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
         >
-          <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save'}
+          <Save className="w-3 h-3" /> {saving ? t('common.saving') : t('common.save')}
         </button>
-        {msg && (
+        {(msg.key || msg.raw) && (
           <span className={`flex items-center gap-1 text-xs ${ok ? 'text-green' : 'text-red'}`}>
             {ok ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-            {msg}
+            {msg.key ? t(msg.key) : msg.raw}
           </span>
         )}
       </div>

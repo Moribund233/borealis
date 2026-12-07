@@ -7,8 +7,10 @@ import {
   fetchAdminSiteConfig, updateAdminSiteConfig,
 } from '../../services/adminApi';
 import type { AdminSiteConfig } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function SiteConfig() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
@@ -65,10 +67,10 @@ export default function SiteConfig() {
     setMsg('');
     try {
       await updateAdminSiteConfig(config);
-      setMsg('Site config saved');
+      setMsg(t('editor.siteSaved'));
       setMsgOk(true);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
       setMsgOk(false);
     } finally {
       setSaving(false);
@@ -76,10 +78,10 @@ export default function SiteConfig() {
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
   if (!config) {
-    return <div className="text-center py-12 text-text-dim text-sm">Failed to load site config.</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('admin.loadFailed.site')}</div>;
   }
 
   return (
@@ -122,20 +124,20 @@ export default function SiteConfig() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Basic Info */}
         <div className="bg-surface-2 border border-border rounded-lg p-5">
-          <h2 className="text-sm font-bold text-text mb-4">Site Info</h2>
+          <h2 className="text-sm font-bold text-text mb-4">{t('label.siteInfo')}</h2>
           <div className="space-y-3">
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Title</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.title')}</label>
               <input className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
                 value={config.title} onChange={e => update('title', e.target.value)} />
             </div>
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Description</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.description')}</label>
               <textarea rows={2} className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan resize-none"
                 value={config.description} onChange={e => update('description', e.target.value)} />
             </div>
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Version</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.version')}</label>
               <input className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
                 value={config.version} onChange={e => update('version', e.target.value)} />
             </div>
@@ -144,7 +146,7 @@ export default function SiteConfig() {
 
         {/* Path */}
         <div className="bg-surface-2 border border-border rounded-lg p-5">
-          <h2 className="text-sm font-bold text-text mb-4">Path</h2>
+          <h2 className="text-sm font-bold text-text mb-4">{t('label.path')}</h2>
           <div className="space-y-3">
             {(['user', 'host', 'dir'] as const).map(f => (
               <div key={f}>
@@ -161,7 +163,7 @@ export default function SiteConfig() {
 
         {/* Author */}
         <div className="bg-surface-2 border border-border rounded-lg p-5">
-          <h2 className="text-sm font-bold text-text mb-4">Author</h2>
+          <h2 className="text-sm font-bold text-text mb-4">{t('label.author')}</h2>
           <div className="space-y-3">
             {(['name', 'handle', 'role', 'location', 'email', 'reading', 'listening', 'status', 'avatar'] as const).map(f => (
               <div key={f}>
@@ -171,7 +173,7 @@ export default function SiteConfig() {
               </div>
             ))}
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Bio</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.bio')}</label>
               <textarea rows={3} className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan resize-none"
                 value={config.author.bio} onChange={e => updateAuthor('bio', e.target.value)} />
             </div>
@@ -181,7 +183,7 @@ export default function SiteConfig() {
         {/* Social Links */}
         <div className="bg-surface-2 border border-border rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-text">Social Links</h2>
+            <h2 className="text-sm font-bold text-text">{t('label.socialLinks')}</h2>
             <button onClick={addSocial} className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 font-mono cursor-pointer">
               <Plus className="w-3 h-3" /> Add
             </button>
@@ -190,7 +192,7 @@ export default function SiteConfig() {
             {config.social.map((s, i) => (
               <div key={i} className="flex gap-2 items-center">
                 <input className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
-                  placeholder="Label" value={s.label} onChange={e => updateSocial(i, 'label', e.target.value)} />
+                  placeholder={t('label.label')} value={s.label} onChange={e => updateSocial(i, 'label', e.target.value)} />
                 <input className="flex-[2] bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
                   placeholder="https://..." value={s.url} onChange={e => updateSocial(i, 'url', e.target.value)} />
                 <button onClick={() => removeSocial(i)} className="text-text-dim hover:text-red p-1 cursor-pointer">

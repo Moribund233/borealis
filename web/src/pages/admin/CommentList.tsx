@@ -7,8 +7,10 @@ import {
   fetchAdminComments, approveAdminComment, deleteAdminComment,
 } from '../../services/adminApi';
 import type { AdminCommentPagination } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function CommentList() {
+  const { t } = useI18n();
   const [data, setData] = useState<AdminCommentPagination | null>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -57,22 +59,22 @@ export default function CommentList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">Author</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">Content</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-40">Post</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">Status</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">Date</th>
-                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">Actions</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.author')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.content').replace(' (Markdown)','')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-40">{t('nav.articles')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.status')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.date')}</th>
+                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">Loading...</td></tr>
+                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">No comments found.</td></tr>
+                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('empty.comments')}</td></tr>
               ) : (
                 data?.list.map(comment => (
-                  <tr key={comment.id} className="border-b border-border/50 hover:bg-[rgba(0,212,255,0.03)] transition-colors">
+                  <tr key={comment.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
                     <td className="px-3.5 py-3 align-middle">
                       <div className="text-sm text-text">{comment.author_name}</div>
                       <div className="text-[11px] text-text-dim">{comment.author_email}</div>

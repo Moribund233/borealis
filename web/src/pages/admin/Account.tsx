@@ -6,8 +6,10 @@ import {
   fetchAdminProfile, updateAdminProfile, changeAdminPassword,
 } from '../../services/adminApi';
 import type { AdminProfile } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function Account() {
+  const { t } = useI18n();
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState('');
@@ -34,10 +36,10 @@ export default function Account() {
     setProfileOk(false);
     try {
       await updateAdminProfile(username, email);
-      setProfileMsg('Profile updated');
+      setProfileMsg(t('account.profileUpdated'));
       setProfileOk(true);
     } catch (err) {
-      setProfileMsg(err instanceof Error ? err.message : 'Update failed');
+      setProfileMsg(err instanceof Error ? err.message : t('account.updateFailed'));
     }
   };
 
@@ -46,17 +48,17 @@ export default function Account() {
     setPwdOk(false);
     try {
       await changeAdminPassword(oldPassword, newPassword);
-      setPwdMsg('Password changed');
+      setPwdMsg(t('account.passwordChanged'));
       setPwdOk(true);
       setOldPassword('');
       setNewPassword('');
     } catch (err) {
-      setPwdMsg(err instanceof Error ? err.message : 'Change failed');
+      setPwdMsg(err instanceof Error ? err.message : t('account.changeFailed'));
     }
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
   return (
@@ -79,7 +81,7 @@ export default function Account() {
         </h2>
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Username</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.username')}</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={username}
@@ -87,7 +89,7 @@ export default function Account() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Email</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.email')}</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={email}
@@ -118,7 +120,7 @@ export default function Account() {
         </h2>
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Current Password</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.currentPassword')}</label>
             <input
               type="password"
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
@@ -127,7 +129,7 @@ export default function Account() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">New Password</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.newPassword')}</label>
             <input
               type="password"
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"

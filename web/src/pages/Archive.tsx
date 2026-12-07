@@ -6,6 +6,7 @@ import type { ArchiveYear } from '../types';
 import { fetchArchive, fetchSite } from '../services/api';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
+import { useI18n } from '../i18n/LocaleProvider';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -23,6 +24,7 @@ const DOT_CLASS: Record<string, string> = {
 };
 
 export default function Archive() {
+  const { t } = useI18n();
   const { data: archive, isLoading } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive }) as { data: ArchiveYear[] | undefined; isLoading: boolean };
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
@@ -47,7 +49,7 @@ export default function Archive() {
         <h1 className="font-mono text-2xl sm:text-3xl md:text-[2.8rem] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent mb-1 break-words">
           Archive
         </h1>
-        <div className="text-sm text-text-dim mb-4">全部文章 · 共 {totalPosts} 篇</div>
+        <div className="text-sm text-text-dim mb-4">{t('archive.allPosts', { count: totalPosts })}</div>
       </motion.div>
 
       {/* Archive years */}
@@ -69,7 +71,7 @@ export default function Archive() {
                   }`}
                 />
                 <span className="font-mono text-2xl font-bold text-text">{year.year}</span>
-                <span className="text-xs text-text-dim">— {year.months.reduce((sum, m) => sum + m.entries.length, 0)} posts</span>
+                <span className="text-xs text-text-dim">— {year.months.reduce((sum, m) => sum + m.entries.length, 0)} {t('label.postsCount')}</span>
               </div>
 
               {!collapsed[year.year] && (

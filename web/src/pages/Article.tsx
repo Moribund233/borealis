@@ -8,6 +8,7 @@ import { fetchPost, fetchRelatedPosts, fetchPrevNext, fetchPostComments, fetchSi
 import ArticleSkeleton from '../components/skeleton/ArticleSkeleton';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
+import { useI18n } from '../i18n/LocaleProvider';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -86,6 +87,7 @@ const MD_COMPONENTS = {
 };
 
 export default function Article() {
+  const { t } = useI18n();
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { data: post, isLoading } = useQuery({
@@ -127,7 +129,7 @@ export default function Article() {
     return (
       <div className="text-center py-20 text-text-dim">
         <div className="text-4xl mb-4">404</div>
-        <div>Article not found</div>
+        <div>{t('label.articleNotFound')}</div>
       </div>
     );
   }
@@ -151,7 +153,7 @@ export default function Article() {
             <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {post.date}</span>
             <span className="text-yellow flex items-center gap-1"><Clock className="w-3 h-3" /> {post.readTime}</span>
             <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {post.views}</span>
-            <span className="text-green flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> published</span>
+            <span className="text-green flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('label.published')}</span>
           </div>
           <h1 className="font-sans text-xl sm:text-2xl md:text-4xl font-bold leading-tight mb-4 bg-gradient-to-r from-cyan to-purple bg-clip-text text-transparent break-words">
             {post.title}
@@ -180,7 +182,7 @@ export default function Article() {
             onClick={() => navigate(`/article/${nav.prev!.slug}`)}
             className="text-left p-4 bg-surface-2 border border-border rounded-lg hover:border-cyan/30 hover:bg-surface-3 transition-all w-full cursor-pointer"
           >
-            <div className="text-[10px] text-text-dim uppercase tracking-wider">← 上一篇</div>
+            <div className="text-[10px] text-text-dim uppercase tracking-wider">{t('article.prev')}</div>
             <div className="text-sm text-cyan mt-1 font-sans break-words">{nav.prev.title}</div>
           </button>
         ) : <div />}
@@ -189,7 +191,7 @@ export default function Article() {
             onClick={() => navigate(`/article/${nav.next!.slug}`)}
             className="text-right p-4 bg-surface-2 border border-border rounded-lg hover:border-cyan/30 hover:bg-surface-3 transition-all w-full cursor-pointer"
           >
-            <div className="text-[10px] text-text-dim uppercase tracking-wider">下一篇 →</div>
+            <div className="text-[10px] text-text-dim uppercase tracking-wider">{t('article.next')}</div>
             <div className="text-sm text-cyan mt-1 font-sans break-words">{nav.next.title}</div>
           </button>
         ) : <div />}
@@ -252,7 +254,7 @@ export default function Article() {
           </div>
         ) : (
           <div className="bg-surface-2 border border-dashed border-border rounded-lg p-8 text-center text-text-dim text-[13px] leading-relaxed">
-            暂无评论
+            {t('article.noComments')}
           </div>
         )}
       </motion.div>

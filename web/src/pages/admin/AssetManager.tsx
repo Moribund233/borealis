@@ -6,6 +6,7 @@ import {
   fetchAdminAssets, uploadAdminAssets, deleteAdminAsset,
 } from '../../services/adminApi';
 import type { AdminAssetPagination } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 const MIME_ICON: Record<string, React.ReactNode> = {
   'image': <ImageIcon className="w-8 h-8 text-cyan" />,
@@ -28,6 +29,7 @@ function mimeCategory(mime: string): string {
 }
 
 export default function AssetManager() {
+  const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<AdminAssetPagination | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,7 @@ export default function AssetManager() {
       await uploadAdminAssets(Array.from(files));
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      alert(err instanceof Error ? err.message : t('asset.uploadFailed'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -82,7 +84,7 @@ export default function AssetManager() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {uploading && <span className="text-xs text-cyan">Uploading...</span>}
+          {uploading && <span className="text-xs text-cyan">{t('asset.uploading')}</span>}
           <input
             ref={fileRef}
             type="file"
@@ -102,9 +104,9 @@ export default function AssetManager() {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {loading ? (
-          <div className="col-span-full text-center py-12 text-text-dim text-sm">Loading...</div>
+          <div className="col-span-full text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>
         ) : data?.list.length === 0 ? (
-          <div className="col-span-full text-center py-12 text-text-dim text-sm">No assets found.</div>
+          <div className="col-span-full text-center py-12 text-text-dim text-sm">{t('empty.assets')}</div>
         ) : (
           data?.list.map(asset => {
             const cat = mimeCategory(asset.mime_type);
@@ -119,7 +121,7 @@ export default function AssetManager() {
                   )}
                   <button
                     onClick={() => handleDelete(asset.id)}
-                    className="absolute top-1.5 right-1.5 p-1 rounded bg-black/50 text-white/80 hover:text-red opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                    className="absolute top-1.5 right-1.5 p-1 rounded bg-black/50 text-text-bright/80 hover:text-red opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -133,7 +135,7 @@ export default function AssetManager() {
                     <button
                       onClick={() => navigator.clipboard.writeText(asset.url)}
                       className="text-cyan hover:text-cyan/80 transition-colors cursor-pointer"
-                      title="Copy URL"
+                      title={t('label.copyUrl')}
                     >
                       copy
                     </button>
@@ -156,13 +158,13 @@ export default function AssetManager() {
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page <= 1}
               className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all"
-            >Prev</button>
+            >{t('action.prev')}</button>
             <span className="px-2 py-1 text-text-dim">{page}/{totalPages}</span>
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
               className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all"
-            >Next</button>
+            >{t('action.next')}</button>
           </div>
         </div>
       )}

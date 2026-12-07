@@ -8,8 +8,10 @@ import {
   fetchAdminTags, fetchCategories,
 } from '../../services/adminApi';
 import type { AdminTagItem, AdminCategory, AdminProjectLink } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function ProjectEditor() {
+  const { t } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -75,7 +77,7 @@ export default function ProjectEditor() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      setMsg('Name is required');
+      setMsg(t('editor.nameRequired'));
       setMsgOk(false);
       return;
     }
@@ -89,15 +91,15 @@ export default function ProjectEditor() {
       };
       if (isEdit) {
         await updateAdminProject(id!, body);
-        setMsg('Project updated');
+        setMsg(t('editor.projectUpdated'));
       } else {
         const created = await createAdminProject(body);
-        setMsg('Project created');
+        setMsg(t('editor.projectCreated'));
         navigate(`/admin/projects/edit/${created.id}?token=${token}`, { replace: true });
       }
       setMsgOk(true);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
       setMsgOk(false);
     } finally {
       setSaving(false);
@@ -105,7 +107,7 @@ export default function ProjectEditor() {
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-text-dim text-sm">Loading...</div>;
+    return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
   return (
@@ -148,7 +150,7 @@ export default function ProjectEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Name *</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.name')} *</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2.5 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
               value={name}
@@ -158,7 +160,7 @@ export default function ProjectEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Slug</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.slug')}</label>
               <input
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
                 value={slug}
@@ -167,7 +169,7 @@ export default function ProjectEditor() {
               />
             </div>
             <div>
-              <label className="text-[11px] text-text-dim block mb-1">Stars</label>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.stars')}</label>
               <input
                 type="number"
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
@@ -177,7 +179,7 @@ export default function ProjectEditor() {
             </div>
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Description</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.description')}</label>
             <textarea
               rows={4}
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors resize-none"
@@ -187,13 +189,13 @@ export default function ProjectEditor() {
             />
           </div>
           <div>
-            <label className="text-[11px] text-text-dim block mb-1">Links</label>
+            <label className="text-[11px] text-text-dim block mb-1">{t('label.links')}</label>
             <div className="space-y-2">
               {links.map((link, i) => (
                 <div key={i} className="flex gap-2 items-center">
                   <input
                     className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
-                    placeholder="Label"
+                    placeholder={t('label.label')}
                     value={link.label}
                     onChange={e => updateLink(i, 'label', e.target.value)}
                   />
@@ -217,11 +219,11 @@ export default function ProjectEditor() {
 
         <div className="space-y-4">
           <div className="bg-surface-2 border border-border rounded-lg p-4">
-            <h3 className="text-xs font-bold text-text mb-3">Meta</h3>
+            <h3 className="text-xs font-bold text-text mb-3">{t('label.meta')}</h3>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] text-text-dim block mb-1">Language</label>
+                  <label className="text-[11px] text-text-dim block mb-1">{t('label.language')}</label>
                   <input
                     className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
                     value={language}
@@ -230,7 +232,7 @@ export default function ProjectEditor() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-text-dim block mb-1">Color</label>
+                  <label className="text-[11px] text-text-dim block mb-1">{t('label.color')}</label>
                   <input
                     className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
                     value={langColor}
@@ -240,7 +242,7 @@ export default function ProjectEditor() {
                 </div>
               </div>
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Icon</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.icon')}</label>
                 <input
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
                   value={icon}
@@ -249,7 +251,7 @@ export default function ProjectEditor() {
                 />
               </div>
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Icon Gradient</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.iconGradient')}</label>
                 <input
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
                   value={iconGradient}
@@ -258,13 +260,13 @@ export default function ProjectEditor() {
                 />
               </div>
               <div>
-                <label className="text-[11px] text-text-dim block mb-1">Category</label>
+                <label className="text-[11px] text-text-dim block mb-1">{t('label.category')}</label>
                 <select
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
                   value={categoryId}
                   onChange={e => setCategoryId(e.target.value)}
                 >
-                  <option value="">None</option>
+                  <option value="">{t('label.none')}</option>
                   {categories.map(c => (
                     <option key={c.id} value={c.id}>{c.label}</option>
                   ))}

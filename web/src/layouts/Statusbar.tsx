@@ -1,19 +1,25 @@
 import { useState, useEffect } from 'react';
 import { AlertTriangle, BatteryFull, Check, Clock as ClockIcon, GitBranch, Zap } from 'lucide-react';
+import AppearanceToggle from '../appearance/AppearanceToggle';
+import LocaleToggle from '../i18n/LocaleToggle';
+import { useI18n } from '../i18n/LocaleProvider';
 
 export default function Statusbar() {
+  const { t } = useI18n();
   return (
     <div className="flex items-center justify-between px-3 h-7 bg-surface-2 border-t border-border text-[11px] text-text-dim shrink-0 overflow-hidden">
       <div className="flex items-center gap-4 flex-1 min-w-0 overflow-hidden">
-        <span className="bg-cyan text-surface px-2 h-full flex items-center font-bold leading-none shrink-0">NORMAL</span>
+        <span className="bg-cyan text-surface px-2 h-full flex items-center font-bold leading-none shrink-0">{t('statusbar.normal')}</span>
         <div className="flex items-center gap-4 truncate">
           <span className="text-purple truncate flex items-center gap-1"><GitBranch className="w-3 h-3" /> main</span>
-          <span className="text-green truncate flex items-center gap-1"><Check className="w-3 h-3" /> synced</span>
-          <span className="truncate flex items-center gap-1"><Zap className="w-3 h-3" /> 0 errors</span>
-          <span className="text-yellow truncate flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> 2 warnings</span>
+          <span className="text-green truncate flex items-center gap-1"><Check className="w-3 h-3" /> {t('statusbar.synced')}</span>
+          <span className="truncate flex items-center gap-1"><Zap className="w-3 h-3" /> {t('statusbar.errors', { count: 0 })}</span>
+          <span className="text-yellow truncate flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> {t('statusbar.warnings', { count: 2 })}</span>
         </div>
       </div>
       <div className="hidden sm:flex items-center gap-4 shrink-0">
+        <LocaleToggle />
+        <AppearanceToggle />
         <span>UTF-8</span>
         <span>LF</span>
         <span>Markdown</span>

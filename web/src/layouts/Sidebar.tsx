@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronDown, Diamond, Search, X } from 'lucide-react';
 import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
 import type { NavItem, Category, ArchiveYear } from '../types';
+import { useI18n, useNavLabel } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/locales';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -10,6 +12,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const { t } = useI18n();
   return (
     <>
       {isOpen && (
@@ -33,6 +36,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             <button
               onClick={onClose}
               className="text-text-dim hover:text-cyan text-sm"
+              title={t('common.close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -57,21 +61,15 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <SearchBar />
-      <SectionTitle>Explorer</SectionTitle>
+      <SectionTitle i18nKey="nav.explorer" />
       <div className="pl-4">
         {(nav?.explorer ?? []).map((item: NavItem) => (
-          <TreeItem
-            key={item.label}
-            label={item.label}
-            path={item.path}
-            badge={item.badge}
-            onNavigate={onNavigate}
-          />
+          <NavTreeItem key={item.path || item.label} item={item} onNavigate={onNavigate} />
         ))}
       </div>
 
       <div className="mt-3">
-        <SectionTitle>Categories</SectionTitle>
+        <SectionTitle i18nKey="nav.categories" />
         {(categories ?? []).map((cat: Category) => (
           <TreeItem
             key={cat.label}
@@ -84,7 +82,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
       </div>
 
       <div className="mt-3">
-        <SectionTitle>Archive</SectionTitle>
+        <SectionTitle i18nKey="nav.archiveSection" />
         {archiveLinks.map((item: { label: string; count: number }) => (
           <TreeItem
             key={item.label}
@@ -96,14 +94,9 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
       </div>
 
       <div className="mt-3">
-        <SectionTitle>Links</SectionTitle>
+        <SectionTitle i18nKey="nav.links" />
         {(nav?.links ?? []).map((item: NavItem) => (
-          <TreeItem
-            key={item.label}
-            label={item.label}
-            path={item.path}
-            onNavigate={onNavigate}
-          />
+          <NavTreeItem key={item.path || item.label} item={item} onNavigate={onNavigate} />
         ))}
       </div>
     </>
@@ -123,12 +116,25 @@ function SearchBar() {
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
+function SectionTitle({ i18nKey }: { i18nKey: MessageKey }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-1.5 px-4 py-1.5 text-[10px] text-text-dim uppercase tracking-wider">
       <ChevronDown className="w-3 h-3" />
-      {children}
+      {t(i18nKey)}
     </div>
+  );
+}
+
+function NavTreeItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const label = useNavLabel(item.label, item.path);
+  return (
+    <TreeItem
+      label={label}
+      path={item.path}
+      badge={item.badge}
+      onNavigate={onNavigate}
+    />
   );
 }
 

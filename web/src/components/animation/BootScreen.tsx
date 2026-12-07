@@ -33,7 +33,7 @@ export default function BootScreen() {
     <AnimatePresence>
       {visible && (
         <motion.div
-          className="fixed inset-0 z-[9999] bg-black flex items-center justify-center flex-col"
+          className="fixed inset-0 z-[9999] bg-surface flex items-center justify-center flex-col"
           exit={{ opacity: 0 }}
           transition={{ duration: 0.6 }}
         >
@@ -43,7 +43,10 @@ export default function BootScreen() {
           >
             {text}
           </pre>
-          <div className="mt-5 w-[300px] h-1 bg-[#111] border border-[#222] overflow-hidden rounded">
+          <div
+            className="mt-5 w-[300px] h-1 border border-border overflow-hidden rounded"
+            style={{ backgroundColor: 'var(--boot-bar)' }}
+          >
             <motion.div
               className="h-full bg-gradient-to-r from-cyan to-purple rounded"
               initial={{ width: '0%' }}

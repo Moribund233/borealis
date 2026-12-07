@@ -6,6 +6,11 @@ import {
   LogOut, Circle, GitBranch, Zap, TriangleAlert, Key, Timer,
 } from 'lucide-react';
 import { ADMIN_SIDEBAR } from '../services/adminApi';
+import AppearanceLayer from '../appearance/AppearanceLayer';
+import AppearanceToggle from '../appearance/AppearanceToggle';
+import LocaleToggle from '../i18n/LocaleToggle';
+import { useI18n } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/locales';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   LayoutDashboard: <LayoutDashboard className="w-[15px] h-[15px]" />,
@@ -21,12 +26,13 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   RefreshCw: <RefreshCw className="w-[15px] h-[15px]" />,
 };
 
-const NAV_GROUPS = [
-  { title: 'Dashboard', items: ADMIN_SIDEBAR.DASHBOARD },
-  { title: 'System', items: ADMIN_SIDEBAR.SYSTEM },
+const NAV_GROUPS: { titleKey: MessageKey; items: typeof ADMIN_SIDEBAR.DASHBOARD }[] = [
+  { titleKey: 'admin.group.dashboard', items: ADMIN_SIDEBAR.DASHBOARD },
+  { titleKey: 'admin.group.system', items: ADMIN_SIDEBAR.SYSTEM },
 ];
 
 function Sidebar({ currentPath, token, isOpen, onClose }: { currentPath: string; token: string; isOpen: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(`${path}${token ? `?token=${token}` : ''}`);
 
@@ -60,10 +66,10 @@ function Sidebar({ currentPath, token, isOpen, onClose }: { currentPath: string;
             </div>
           )}
           {NAV_GROUPS.map(group => (
-            <div key={group.title}>
+            <div key={group.titleKey}>
               <div className="flex items-center gap-1.5 px-4 py-2.5 text-[10px] text-text-dim uppercase tracking-wider">
                 <span className="text-purple">{'//'}</span>
-                {group.title}
+                {t(group.titleKey)}
               </div>
               {group.items.map(item => {
                 const isActive = currentPath === `/admin/${item.key}` || (item.key === 'dashboard' && currentPath === '/admin');
@@ -73,12 +79,12 @@ function Sidebar({ currentPath, token, isOpen, onClose }: { currentPath: string;
                     onClick={() => handleNav(`/admin/${item.key === 'dashboard' ? '' : item.key}`)}
                     className={[
                       'flex items-center gap-2.5 px-5 py-1.5 text-sm cursor-pointer transition-all duration-150',
-                      'border-l-2 hover:bg-[rgba(0,212,255,0.04)] hover:text-cyan',
-                      isActive ? 'border-l-cyan bg-[rgba(0,212,255,0.08)] text-cyan' : 'border-l-transparent text-text',
+                      'border-l-2 hover:bg-cyan/[0.04] hover:text-cyan',
+                      isActive ? 'border-l-cyan bg-cyan/[0.08] text-cyan' : 'border-l-transparent text-text',
                     ].join(' ')}
                   >
                     <span className="w-4 flex items-center justify-center shrink-0">{ICON_MAP[item.icon]}</span>
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey as MessageKey)}</span>
                   </div>
                 );
               })}
@@ -93,10 +99,10 @@ function Sidebar({ currentPath, token, isOpen, onClose }: { currentPath: string;
               sessionStorage.removeItem('borealis_admin_token_at');
               navigate('/');
             }}
-            className="flex items-center gap-2.5 px-5 py-1.5 text-sm cursor-pointer text-red hover:bg-[rgba(255,83,112,0.06)] border-l-2 border-l-transparent transition-all mt-1"
+            className="flex items-center gap-2.5 px-5 py-1.5 text-sm cursor-pointer text-red hover:bg-red/[0.06] border-l-2 border-l-transparent transition-all mt-1"
           >
             <LogOut className="w-[15px] h-[15px]" />
-            <span>退出</span>
+            <span>{t('admin.logout')}</span>
           </div>
         </div>
       </aside>
@@ -105,23 +111,24 @@ function Sidebar({ currentPath, token, isOpen, onClose }: { currentPath: string;
 }
 
 function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick: () => void }) {
-  const labels: Record<string, string> = {
-    dashboard: '概览',
-    posts: '文章管理',
-    projects: '项目管理',
-    tags: '标签管理',
-    comments: '评论管理',
-    account: '账号管理',
-    settings: '站点设置',
-    assets: '资源管理',
-    site: '作者资料',
-    nav: '导航管理',
-    backups: '备份管理',
+  const { t } = useI18n();
+  const labels: Record<string, MessageKey> = {
+    dashboard: 'admin.section.dashboard',
+    posts: 'admin.section.posts',
+    projects: 'admin.section.projects',
+    tags: 'admin.section.tags',
+    comments: 'admin.section.comments',
+    account: 'admin.section.account',
+    settings: 'admin.section.settings',
+    assets: 'admin.section.assets',
+    site: 'admin.section.site',
+    nav: 'admin.section.nav',
+    backups: 'admin.section.backups',
   };
-  const label = labels[section] || '站点管理';
+  const label = t(labels[section] || 'admin.section.default');
   return (
     <div className="flex items-center gap-3 px-3 py-0 text-xs text-text-dim border-b border-border bg-surface-2">
-      <button onClick={onMenuClick} className="md:hidden text-text-dim hover:text-cyan px-0.5" title="Toggle sidebar">
+      <button onClick={onMenuClick} className="md:hidden text-text-dim hover:text-cyan px-0.5" title={t('action.toggleSidebar')}>
         <Menu className="w-4 h-4" />
       </button>
       <div className="flex gap-1.5 max-sm:hidden">
@@ -140,7 +147,7 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
       </div>
       <div className="flex items-center gap-2 max-sm:hidden">
         <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_6px_#05ffa1] animate-pulse" />
-        <span className="text-green">online</span>
+        <span className="text-green">{t('admin.statusbar.online')}</span>
         <span className="text-text-dim">v2.4.1</span>
       </div>
     </div>
@@ -148,6 +155,7 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
 }
 
 function AdminStatusbar() {
+  const { t } = useI18n();
   const [time, setTime] = useState('');
 
   useEffect(() => {
@@ -167,7 +175,7 @@ function AdminStatusbar() {
   return (
     <div className="flex items-center px-3 py-0 text-[11px] text-text-dim border-t border-border bg-surface-2 gap-4">
       <span className="bg-cyan text-surface px-2.5 py-0.5 h-full flex items-center font-bold text-[10px] tracking-wider -my-0.5 shrink-0">
-        ADMIN
+        {t('admin.statusbar.admin')}
       </span>
       <span className="text-green max-sm:hidden"><GitBranch className="w-3 h-3 inline" /> main</span>
       <span className="max-sm:hidden"><Circle className="w-2 h-2 inline text-green fill-green" /> 2 req/s</span>
@@ -175,6 +183,8 @@ function AdminStatusbar() {
       <span className="text-red max-sm:hidden"><TriangleAlert className="w-3 h-3 inline" /> 2 alerts</span>
       <div className="ml-auto flex gap-4 items-center">
         <span className="text-yellow max-sm:hidden"><Key className="w-3 h-3 inline" /> admin_4a3f2b</span>
+        <LocaleToggle />
+        <AppearanceToggle />
         <span><Timer className="w-3 h-3 inline" /> {time}</span>
       </div>
     </div>
@@ -192,32 +202,7 @@ export default function AdminLayout() {
 
   return (
     <div className="h-screen w-full overflow-hidden bg-surface text-text font-mono grid grid-rows-[36px_1fr_28px]">
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(0,212,255,0.02) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,212,255,0.02) 1px, transparent 1px)
-          `,
-          backgroundSize: '40px 40px',
-        }}
-      />
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background: `
-            radial-gradient(ellipse at 20% 0%, rgba(185,103,255,0.06), transparent 50%),
-            radial-gradient(ellipse at 80% 100%, rgba(0,212,255,0.06), transparent 50%)
-          `,
-        }}
-      />
-      <div
-        className="fixed inset-0 pointer-events-none z-[1] opacity-[0.03]"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,65,0.08) 2px, rgba(0,255,65,0.08) 4px)',
-        }}
-      />
+      <AppearanceLayer />
 
       <div className="relative z-10">
         <AdminTitlebar section={section} onMenuClick={() => setSidebarOpen(true)} />

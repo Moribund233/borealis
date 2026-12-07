@@ -10,6 +10,7 @@ import {
   pinAdminPost, unpinAdminPost,
 } from '../../services/adminApi';
 import type { AdminPostListItem, AdminPostPagination } from '../../services/adminApi';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   published:  { label: 'published', cls: 'text-green border-green/20 bg-green/10' },
@@ -18,6 +19,7 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
 };
 
 export default function PostList() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
@@ -116,10 +118,10 @@ export default function PostList() {
             value={status}
             onChange={e => { setStatus(e.target.value); setPage(1); }}
           >
-            <option value="">all status</option>
-            <option value="published">published</option>
-            <option value="draft">draft</option>
-            <option value="scheduled">scheduled</option>
+            <option value="">{t('label.allStatus')}</option>
+            <option value="published">{t('option.published')}</option>
+            <option value="draft">{t('option.draft')}</option>
+            <option value="scheduled">{t('option.scheduled')}</option>
           </select>
         </div>
 
@@ -137,23 +139,23 @@ export default function PostList() {
             <thead>
               <tr className="bg-surface-3 border-b border-border">
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-8" />
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">Title</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">Status</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-20">Views</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">Date</th>
-                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">Actions</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.title')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.status')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-20">{t('label.views')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.date')}</th>
+                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">Loading...</td></tr>
+                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">No posts found.</td></tr>
+                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('empty.posts')}</td></tr>
               ) : (
                 data?.list.map(post => {
                   const sc = STATUS_CFG[post.status] || STATUS_CFG.draft;
                   return (
-                    <tr key={post.id} className="border-b border-border/50 hover:bg-[rgba(0,212,255,0.03)] transition-colors">
+                    <tr key={post.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
                       <td className="px-3.5 py-3 align-middle">
                         <div className="flex gap-0.5">
                           {post.featured && <Star className="w-3 h-3 text-yellow fill-yellow" />}
@@ -205,8 +207,8 @@ export default function PostList() {
                           <button
                             onClick={() => navTo(`edit/${post.id}`)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"
-                            title="Edit"
-                          >edit</button>
+                            title={t('action.edit')}
+                          >{t('action.edit')}</button>
                           <button
                             onClick={() => togglePublish(post)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"

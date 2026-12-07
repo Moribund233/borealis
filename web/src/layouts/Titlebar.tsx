@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Menu, MoreVertical } from 'lucide-react';
 import { fetchSite } from '../services/api';
+import { useI18n } from '../i18n/LocaleProvider';
 
 interface TitlebarProps {
   onMenuClick: () => void;
@@ -8,6 +9,7 @@ interface TitlebarProps {
 }
 
 export default function Titlebar({ onMenuClick, onPanelClick }: TitlebarProps) {
+  const { t } = useI18n();
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
 
   return (
@@ -21,7 +23,7 @@ export default function Titlebar({ onMenuClick, onPanelClick }: TitlebarProps) {
       <button
         onClick={onMenuClick}
         className="md:hidden text-text-dim hover:text-cyan px-1"
-        title="Toggle sidebar"
+        title={t('action.toggleSidebar')}
       >
         <Menu className="w-4 h-4" />
       </button>
@@ -39,7 +41,7 @@ export default function Titlebar({ onMenuClick, onPanelClick }: TitlebarProps) {
       <button
         onClick={onPanelClick}
         className="xl:hidden text-text-dim hover:text-cyan px-1"
-        title="Toggle panel"
+        title={t('action.togglePanel')}
       >
         <MoreVertical className="w-4 h-4" />
       </button>

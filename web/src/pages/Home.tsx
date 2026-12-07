@@ -58,7 +58,7 @@ export default function Home() {
         ].map(tab => (
           <button
             key={tab.key}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap border-b-2 border-transparent transition-all hover:text-text hover:bg-white/5 ${
+            className={`flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap border-b-2 border-transparent transition-all hover:text-text hover:bg-text/[0.05] ${
               tab.key === 'latest' ? 'text-cyan border-cyan bg-cyan/5' : 'text-text-dim'
             }`}
           >

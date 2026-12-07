@@ -1,4 +1,5 @@
 import type { SysInfoItem } from '../components/terminal/ASCIIArtBlock';
+import type { MessageKey } from '../i18n/locales';
 
 /** Galaxy logo 资源路径（部署于 public/logo.svg） */
 export const LOGO_URL = '/logo.svg';
@@ -15,13 +16,13 @@ export const SYS_INFO: SysInfoItem[] = [
   { label: 'Location', value: 'Beijing, China · UTC+8' },
 ];
 
-export const TERMINAL_COMMANDS = [
-  { name: 'help', desc: '显示可用命令' },
-  { name: 'neofetch', desc: '重新渲染系统信息与 ASCII 艺术' },
-  { name: 'whoami', desc: '显示当前用户' },
-  { name: 'date', desc: '显示当前时间' },
-  { name: 'uptime', desc: '显示运行时长' },
-  { name: 'clear', desc: '清空终端' },
-  { name: 'sudo auth admin', desc: '进入管理员认证流程' },
-  { name: 'exit / quit', desc: '关闭终端' },
-] as const;
+export const TERMINAL_COMMANDS: { name: string; descKey: MessageKey }[] = [
+  { name: 'help', descKey: 'terminal.cmd.help' },
+  { name: 'neofetch', descKey: 'terminal.cmd.neofetch' },
+  { name: 'whoami', descKey: 'terminal.cmd.whoami' },
+  { name: 'date', descKey: 'terminal.cmd.date' },
+  { name: 'uptime', descKey: 'terminal.cmd.uptime' },
+  { name: 'clear', descKey: 'terminal.cmd.clear' },
+  { name: 'sudo auth admin', descKey: 'terminal.cmd.auth' },
+  { name: 'exit / quit', descKey: 'terminal.cmd.exit' },
+];

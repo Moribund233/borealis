@@ -21,7 +21,7 @@ export default function GlowEffect() {
     <motion.div
       className="fixed w-[400px] h-[400px] rounded-full pointer-events-none z-0"
       style={{
-        background: 'radial-gradient(circle, rgba(0,212,255,0.15), transparent 70%)',
+        background: 'radial-gradient(circle, var(--cursor-glow), transparent 70%)',
         x: springX,
         y: springY,
         translateX: '-50%',

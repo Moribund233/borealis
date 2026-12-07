@@ -6,6 +6,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a0e1a" />
     <meta name="description" content="~/dev/blog — Full-Stack Engineer" />
+    <script>
+      // 首屏前同步应用外观偏好，避免刷新时闪白/闪黑（FOUC）。
+      (function () {
+        try {
+          var loc = localStorage.getItem('borealis.locale');
+          document.documentElement.lang = loc === 'en' ? 'en' : 'zh-CN';
+        } catch (e) { /* 保持默认 lang */ }
+        try {
+          var raw = localStorage.getItem('borealis.appearance');
+          var mode = raw ? (JSON.parse(raw).themeMode || 'dark') : 'dark';
+          var dark = mode === 'dark' ||
+            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = dark ? '#0a0e1a' : '#f7f9fc';
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>~/dev/blog — Full-Stack Engineer</title>

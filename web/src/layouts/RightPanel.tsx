@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Code, Coffee, Globe, Headphones, Mail, MapPin, Rss, X } from 'lucide-react';
 import { fetchSite, fetchContribution, fetchArchive, fetchCategories, fetchTags } from '../services/api';
 import type { SiteInfo, ContributionCalendar } from '../types';
+import { useI18n } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/locales';
 
 const SOCIAL_ICONS: Record<string, typeof Globe> = {
   github: Code,
@@ -79,10 +81,11 @@ function PanelTitle({ children }: { children: string }) {
   );
 }
 
-function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
+function PanelSection({ title, children }: { title: MessageKey; children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="mb-5">
-      <PanelTitle>{title}</PanelTitle>
+      <PanelTitle>{t(title)}</PanelTitle>
       {children}
     </div>
   );
@@ -90,6 +93,7 @@ function PanelSection({ title, children }: { title: string; children: React.Reac
 
 /* ── Home / Default Panel ── */
 function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?: () => void }) {
+  const { t } = useI18n();
   const { data: contrib } = useQuery({ queryKey: ['contribution'], queryFn: fetchContribution });
   const author = site?.author;
   const stats = site?.stats;
@@ -131,7 +135,7 @@ function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?:
         ))}
       </div>
 
-      <PanelSection title="Tech Stack">
+      <PanelSection title="panel.techStack">
         <div className="flex flex-col gap-2">
           {(site?.techStack ?? []).map(t => (
             <div key={t.name} className="flex items-center gap-2.5 text-xs">
@@ -148,11 +152,11 @@ function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?:
         </div>
       </PanelSection>
 
-      <PanelSection title="Activity · 26 weeks">
+      <PanelSection title="panel.activity">
         <ActivityGraph contrib={contrib} />
       </PanelSection>
 
-      <PanelSection title="Connect">
+      <PanelSection title="panel.connect">
         <div className="flex gap-2 flex-wrap">
           {(site?.social ?? []).map(s => {
             const Icon = SOCIAL_ICONS[s.label.toLowerCase()] ?? Globe;
@@ -170,12 +174,12 @@ function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?:
         </div>
       </PanelSection>
 
-      <PanelSection title="Currently">
+      <PanelSection title="label.currently">
         <div className="text-xs text-text-dim leading-relaxed break-words">
-          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> 在读：<span className="text-yellow">{author?.reading ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> 在听：<span className="text-green">{author?.listening ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> 状态：<span className="text-cyan">{author?.status ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> 位置：<span className="text-purple">{author?.location ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> {t('rightPanel.reading')}<span className="text-yellow">{author?.reading ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> {t('rightPanel.listening')}<span className="text-green">{author?.listening ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> {t('rightPanel.status')}<span className="text-cyan">{author?.status ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {t('rightPanel.location')}<span className="text-purple">{author?.location ?? ''}</span></div>
         </div>
       </PanelSection>
     </div>
@@ -187,7 +191,7 @@ function ActivityGraph({ contrib }: { contrib?: ContributionCalendar }) {
     ? contrib.contributions.flat().map((d, i) => {
         const lvl = Number(d.intensity);
         let cls = 'bg-surface-3';
-        if (lvl >= 4) cls = 'bg-cyan shadow-[0_0_4px_rgba(0,212,255,0.5)]';
+        if (lvl >= 4) cls = 'bg-cyan shadow-[0_0_4px_rgb(var(--cyan)/0.5)]';
         else if (lvl >= 3) cls = 'bg-cyan/60';
         else if (lvl >= 2) cls = 'bg-cyan/40';
         else if (lvl >= 1) cls = 'bg-cyan/20';
@@ -204,15 +208,16 @@ function ActivityGraph({ contrib }: { contrib?: ContributionCalendar }) {
 
 /* ── Article Panel ── */
 function ArticlePanel({ site }: { site?: SiteInfo }) {
+  const { t } = useI18n();
   const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: fetchTags });
 
   return (
     <div>
-      <PanelSection title="On This Page">
-        <div className="text-xs text-text-dim">滚动自动高亮</div>
+      <PanelSection title="panel.onThisPage">
+        <div className="text-xs text-text-dim">{t('rightPanel.scrollHighlight')}</div>
       </PanelSection>
 
-      <PanelSection title="Author">
+      <PanelSection title="panel.author">
         <div className="flex gap-3 items-center mb-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan to-purple flex items-center justify-center text-base text-surface shrink-0">
             {site?.author?.name?.charAt(0) ?? 'M'}
@@ -235,7 +240,7 @@ function ArticlePanel({ site }: { site?: SiteInfo }) {
         </div>
       </PanelSection>
 
-      <PanelSection title="Tags">
+      <PanelSection title="panel.tags">
         <div className="flex gap-1.5 flex-wrap">
           {(tags ?? []).slice(0, 10).map(t => (
             <span key={t.label} className={`tag-${t.className || 'default'}`}>{t.label}</span>
@@ -243,7 +248,7 @@ function ArticlePanel({ site }: { site?: SiteInfo }) {
         </div>
       </PanelSection>
 
-      <PanelSection title="Reading Progress">
+      <PanelSection title="panel.readingProgress">
         <div className="h-1 bg-surface-3 rounded-full overflow-hidden">
           <div
             id="progress-bar"
@@ -264,7 +269,7 @@ function ArchivePanel({ site }: { site?: SiteInfo }) {
 
   return (
     <div>
-      <PanelSection title="By Year">
+      <PanelSection title="panel.byYear">
         <div className="flex flex-col gap-1">
           {(archive ?? []).slice(0, 5).map(y => {
             const count = y.months.reduce((s, m) => s + m.entries.length, 0);
@@ -278,11 +283,11 @@ function ArchivePanel({ site }: { site?: SiteInfo }) {
         </div>
       </PanelSection>
 
-      <PanelSection title="Monthly Activity">
+      <PanelSection title="panel.monthlyActivity">
         <MonthlyHeatmap archive={archive} />
       </PanelSection>
 
-      <PanelSection title="Categories">
+      <PanelSection title="nav.categories">
         <div className="flex flex-col gap-1">
           {(categories ?? []).slice(0, 6).map(cat => (
             <div key={cat.label} className="flex items-center gap-2">
@@ -299,7 +304,7 @@ function ArchivePanel({ site }: { site?: SiteInfo }) {
         </div>
       </PanelSection>
 
-      <PanelSection title="Popular Tags">
+      <PanelSection title="panel.popularTags">
         <div className="flex flex-wrap gap-1">
           {(tags ?? []).slice(0, 12).map(t => (
             <span
@@ -354,6 +359,7 @@ function MonthlyHeatmap({ archive }: { archive?: { year: number; months: { month
 
 /* ── Projects Panel ── */
 function ProjectsPanel({ site }: { site?: SiteInfo }) {
+  const { t } = useI18n();
   const gh = site?.ghStats;
 
   return (
@@ -361,10 +367,10 @@ function ProjectsPanel({ site }: { site?: SiteInfo }) {
       <div className="text-center py-5 bg-surface-3 border border-border rounded-lg mb-5">
         <Code className="w-10 h-10 mx-auto mb-2 text-text-dim" />
         <div className="text-2xl font-bold text-text font-mono">{gh?.stars?.toLocaleString() ?? '...'}</div>
-        <div className="text-[11px] text-text-dim mt-1">Total GitHub Stars</div>
+        <div className="text-[11px] text-text-dim mt-1">{t('label.totalStars')}</div>
       </div>
 
-      <PanelSection title="GitHub Stats">
+      <PanelSection title="panel.githubStats">
         {[
           ['Repos', String(gh?.repos ?? '...')],
           ['Stars', gh?.stars?.toLocaleString() ?? '...'],
@@ -380,7 +386,7 @@ function ProjectsPanel({ site }: { site?: SiteInfo }) {
         ))}
       </PanelSection>
 
-      <PanelSection title="Languages">
+      <PanelSection title="panel.languages">
         <div className="flex h-[6px] rounded-full overflow-hidden mb-3">
           {(site?.languages ?? []).map(l => (
             <div
@@ -401,7 +407,7 @@ function ProjectsPanel({ site }: { site?: SiteInfo }) {
         </div>
       </PanelSection>
 
-      <PanelSection title="Top Repos">
+      <PanelSection title="panel.topRepos">
         {(site?.topRepos ?? []).map(r => (
           <div key={r.name} className="flex items-center gap-2 py-2 border-b border-border last:border-b-0 text-xs">
             <span className="flex-1 text-cyan cursor-pointer hover:underline">{r.name}</span>

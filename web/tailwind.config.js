@@ -1,26 +1,31 @@
 /** @type {import('tailwindcss').Config} */
+// 颜色统一走 CSS 变量（RGB 通道），由 <html> 的 dark class 切换 light/dark 两套。
+// 保留 /10 /30 等透明度修饰符：rgb(var(--x) / <alpha-value>)。
+const channel = (name) => `rgb(var(${name}) / <alpha-value>)`;
+
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
       colors: {
         surface: {
-          DEFAULT: '#0a0e1a',
-          2: '#0f1424',
-          3: '#151b2e',
+          DEFAULT: channel('--surface'),
+          2: channel('--surface-2'),
+          3: channel('--surface-3'),
         },
-        border: '#1e2740',
+        border: channel('--border'),
         text: {
-          DEFAULT: '#c8d3e8',
-          dim: '#5a6785',
+          DEFAULT: channel('--text'),
+          dim: channel('--text-dim'),
+          bright: channel('--text-bright'),
         },
-        cyan: '#00d4ff',
-        purple: '#b967ff',
-        green: '#05ffa1',
-        yellow: '#ffcb6b',
-        pink: '#ff6b9d',
-        orange: '#ff9f43',
-        red: '#ff5370',
+        cyan: channel('--cyan'),
+        purple: channel('--purple'),
+        green: channel('--green'),
+        yellow: channel('--yellow'),
+        pink: channel('--pink'),
+        orange: channel('--orange'),
+        red: channel('--red'),
       },
       gridTemplateColumns: {
         '26': 'repeat(26, minmax(0, 1fr))',

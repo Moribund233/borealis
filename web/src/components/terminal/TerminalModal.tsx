@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ASCIIArtBlock from './ASCIIArtBlock';
 import { LOGO_URL, SYS_INFO, TERMINAL_COMMANDS } from '../../config/terminal';
 import { apiPost, setToken } from '../../utils/apiClient';
+import { useI18n } from '../../i18n/LocaleProvider';
 
 interface TerminalModalProps {
   isOpen: boolean;
@@ -14,14 +15,15 @@ type Step = 'boot' | 'command' | 'password' | 'confirm' | 'done';
 const COLOR_CLASSES = {
   green: 'text-green',
   red: 'text-red',
-  dim: 'text-[#5a6785]',
-  text: 'text-[#c8d3e8]',
+  dim: 'text-text-dim',
+  text: 'text-text',
   cyan: 'text-cyan',
   purple: 'text-purple',
   yellow: 'text-yellow',
 } as const;
 
 export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -138,11 +140,11 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
 
   const printHelp = () => {
     pushLines([
-      <div key="help-h" className={COLOR_CLASSES.cyan}>可用命令：</div>,
+      <div key="help-h" className={COLOR_CLASSES.cyan}>{t('terminal.helpHeader')}</div>,
       ...TERMINAL_COMMANDS.map((c, i) => (
         <div key={`help-${i}`} className="flex gap-4">
           <span className={`w-[140px] shrink-0 ${COLOR_CLASSES.yellow}`}>{c.name}</span>
-          <span className={COLOR_CLASSES.dim}>{c.desc}</span>
+          <span className={COLOR_CLASSES.dim}>{t(c.descKey)}</span>
         </div>
       )),
     ]);
@@ -182,7 +184,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         return;
       default:
         push(<span className={COLOR_CLASSES.red}>bash: {cmd}: command not found</span>);
-        push(<span className={COLOR_CLASSES.dim}>输入 help 查看可用命令</span>);
+        push(<span className={COLOR_CLASSES.dim}>{t('terminal.helpHint')}</span>);
     }
   };
 
@@ -200,7 +202,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
     printPasswordPrompt(pwd);
     setPassword('');
 
-    push(<span className={COLOR_CLASSES.dim}>验证中...</span>);
+    push(<span className={COLOR_CLASSES.dim}>{t('terminal.verifying')}</span>);
 
     try {
       const res = await apiPost<{
@@ -213,11 +215,11 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
       }>('/admin/login', { username: 'admin', password: pwd });
 
       setLoginResult({ token: res.access_token, expiresIn: res.expires_in });
-      push(<span className={COLOR_CLASSES.green}>Authentication successful.</span>);
+      push(<span className={COLOR_CLASSES.green}>{t('terminal.authSuccessPlain')}</span>);
       setStep('confirm');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'unknown error';
-      push(<span className={COLOR_CLASSES.red}>Authentication failed: {msg}</span>);
+      const msg = err instanceof Error ? err.message : t('terminal.authUnknown');
+      push(<span className={COLOR_CLASSES.red}>{t('terminal.authFailed')} {msg}</span>);
       setTimeout(() => {
         push(<span className={COLOR_CLASSES.dim}>&nbsp;</span>);
         setStep('command');
@@ -230,16 +232,16 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
     const answer = ((e.currentTarget as HTMLFormElement).elements.namedItem('confirm') as HTMLInputElement).value;
     push(
       <div className="flex">
-        <span className={`${COLOR_CLASSES.green} shrink-0`}>是否进入站长后台? (y/n): </span>
+        <span className={`${COLOR_CLASSES.green} shrink-0`}>{t('terminal.authPrompt')}</span>
         <span className={`${COLOR_CLASSES.text} ml-1`}>{answer}</span>
       </div>
     );
 
     if (answer.toLowerCase() === 'y') {
-      push(<span className={COLOR_CLASSES.green}>验证成功! 正在进入站长后台...</span>);
+      push(<span className={COLOR_CLASSES.green}>{t('terminal.authSuccess')}</span>);
       setStep('done');
     } else {
-      push(<span className={COLOR_CLASSES.dim}>已取消. 关闭终端.</span>);
+      push(<span className={COLOR_CLASSES.dim}>{t('terminal.authCancelled')}</span>);
       setTimeout(onClose, 1000);
     }
   };
@@ -251,9 +253,9 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
       className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-[640px] max-w-[92vw] max-h-[84vh] bg-[#0c0e17] border border-[#1a2a1a] rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(0,255,65,0.04)] overflow-hidden flex flex-col">
+      <div className="w-[640px] max-w-[92vw] max-h-[84vh] bg-surface border border-border rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col">
         {/* Titlebar */}
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-[#1a1c2a] border-b border-[#2a2a3a]">
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-surface-2 border-b border-border">
           <div className="flex gap-2 shrink-0">
             <button
               onClick={onClose}
@@ -263,7 +265,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
             <div className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
             <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
           </div>
-          <div className="flex-1 text-center text-xs font-mono text-[#8a8a9a]">
+          <div className="flex-1 text-center text-xs font-mono text-text-dim">
             nexus@borealis: ~ — auth_admin.py
           </div>
         </div>
@@ -316,7 +318,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
 
           {step === 'confirm' && (
             <form onSubmit={handleConfirmSubmit} className="flex items-center min-h-[1.7em]">
-              <span className={`${COLOR_CLASSES.green} shrink-0`}>是否进入站长后台? (y/n): </span>
+              <span className={`${COLOR_CLASSES.green} shrink-0`}>{t('terminal.authPrompt')}</span>
               <input
                 ref={inputRef}
                 name="confirm"

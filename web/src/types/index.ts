@@ -1,197 +1,48 @@
-export interface Tag {
-  label: string;
-  className: string;
-}
+import type { components } from './api.generated';
 
-export interface Post {
-  id: string;
-  slug: string;
-  num: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  readTime: string;
-  tags: Tag[];
-  published: boolean;
-  views: number;
-  content?: string;
-}
+type S = components['schemas'];
 
-export interface PostPagination {
-  list: Post[];
-  total: number;
-  page: number;
-  size: number;
-}
+// 契约里的响应字段都是可选的；页面按实际返回的非空数据渲染，这里统一收紧，
+// 只有边界确实可能为 null 的字段（相邻文章）额外保留可空。
+type Strict<T> = T extends (infer U)[]
+  ? Strict<U>[]
+  : T extends object
+    ? { [K in keyof T]-?: Strict<NonNullable<T[K]>> }
+    : T;
 
-export interface PrevNextPost {
-  slug?: string;
-  title?: string;
-}
-
-export interface PostNavigation {
+export type Tag = Strict<S['DtoTag']>;
+export type Post = Strict<S['DtoPostDetail']>;
+export type PostPagination = Omit<Strict<S['DtoPostPagination']>, 'list'> & { list: Post[] };
+export type PrevNextPost = Strict<S['DtoPrevNextPost']>;
+export type PostNavigation = {
   prev?: PrevNextPost | null;
   next?: PrevNextPost | null;
-}
+};
 
-export interface ProjectLink {
-  label: string;
-  url: string;
-}
+export type ProjectLink = Strict<S['DtoProjectLink']>;
+export type Project = Strict<S['DtoProject']>;
+export type ProjectPagination = Strict<S['DtoProjectPagination']>;
 
-export interface Project {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  stars: number;
-  language: string;
-  langColor: string;
-  tags: Tag[];
-  icon: string;
-  iconGradient: string;
-  featured: boolean;
-  updatedAt?: string;
-  links?: ProjectLink[];
-}
+export type ArchiveEntry = Strict<S['DtoArchiveEntry']>;
+export type ArchiveMonth = Strict<S['DtoArchiveMonth']>;
+export type ArchiveYear = Strict<S['DtoArchiveYear']>;
 
-export interface ArchiveEntry {
-  date: string;
-  title: string;
-  slug: string;
-  tags: Tag[];
-  readTime: string;
-  dotColor: string;
-}
+// path 是前端本地展示用的终端路径，后端契约没有这个字段。
+type SitePath = { user: string; host: string; dir: string };
+export type SiteInfo = Strict<S['DtoSiteInfo']> & { path?: SitePath };
+export type SiteAuthor = Strict<S['DtoAuthor']>;
+export type SiteStats = Strict<S['DtoStats']>;
+export type SiteSocial = Strict<S['DtoSocial']>;
+export type SiteTechStack = Strict<S['DtoTechStack']>;
+export type SiteProjectStats = Strict<S['DtoProjectStats']>;
+export type SiteGhStats = Strict<S['DtoGhStats']>;
+export type SiteLanguage = Strict<S['DtoLanguage']>;
+export type SiteTopRepo = Strict<S['DtoTopRepo']>;
 
-export interface ArchiveMonth {
-  month: string;
-  entries: ArchiveEntry[];
-}
-
-export interface ArchiveYear {
-  year: number;
-  months: ArchiveMonth[];
-}
-
-export interface SitePath {
-  user: string;
-  host: string;
-  dir: string;
-}
-
-export interface SiteAuthor {
-  name: string;
-  handle: string;
-  role: string;
-  bio: string;
-  location: string;
-  email: string;
-  reading: string;
-  listening: string;
-  status: string;
-  avatar: string;
-}
-
-export interface SiteStats {
-  posts: string;
-  reads: string;
-  projects: string;
-  stars: string;
-}
-
-export interface SiteSocial {
-  label: string;
-  url: string;
-}
-
-export interface SiteTechStack {
-  name: string;
-  level: number;
-}
-
-export interface SiteProjectStats {
-  total: string;
-  stars: string;
-  forks: string;
-  contributors: string;
-}
-
-export interface SiteGhStats {
-  repos: number;
-  stars: number;
-  forks: number;
-  contributions: number;
-  openIssues: number;
-  openPRs: number;
-}
-
-export interface SiteLanguage {
-  name: string;
-  pct: number;
-  color: string;
-}
-
-export interface SiteTopRepo {
-  name: string;
-  stars: string;
-}
-
-export interface SiteInfo {
-  title: string;
-  description: string;
-  version: string;
-  path: SitePath;
-  author: SiteAuthor;
-  stats: SiteStats;
-  social: SiteSocial[];
-  techStack: SiteTechStack[];
-  bootLines: string[];
-  projectStats: SiteProjectStats;
-  ghStats: SiteGhStats;
-  languages: SiteLanguage[];
-  topRepos: SiteTopRepo[];
-}
-
-export interface NavItem {
-  label: string;
-  path: string;
-  badge?: string;
-}
-
-export interface Navigation {
-  explorer: NavItem[];
-  links: NavItem[];
-}
-
-export interface Category {
-  label: string;
-  color: string;
-  count: number;
-  isNew: boolean;
-}
-
-export interface ContributionDay {
-  date: string;
-  count: number;
-  intensity: string;
-}
-
-export interface ContributionCalendar {
-  total: number;
-  contributions: ContributionDay[][];
-  updatedAt: string;
-}
-
-export interface CommentItem {
-  id: string;
-  postId: string;
-  author: string;
-  content: string;
-  createdAt: string;
-}
-
-export interface CommentListResult {
-  list: CommentItem[];
-  total: number;
-}
+export type NavItem = Strict<S['DtoNavItem']>;
+export type Navigation = Strict<S['EnvelopemapstringListNavItem']['data']>;
+export type Category = Strict<S['DtoCategory']>;
+export type ContributionDay = Strict<S['DtoContributionDay']>;
+export type ContributionCalendar = Strict<S['DtoContributionCalendar']>;
+export type CommentItem = Strict<S['DtoCommentItem']>;
+export type CommentListResult = Strict<S['DtoCommentListResult']>;
