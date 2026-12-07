@@ -19,15 +19,15 @@ func TestAdminSiteService_GetSiteConfig(t *testing.T) {
 
 	config, err := svc.GetSiteConfig()
 	require.NoError(t, err)
-	assert.Equal(t, "~/dev/blog", config.Title)
+	assert.Equal(t, "Borealis", config.Title)
 	assert.Equal(t, "Nexus Chen", config.Author.Name)
-	assert.Equal(t, "DDIA", config.Author.Reading)
-	assert.Equal(t, "Shipping v2.5", config.Author.Status)
+	assert.Equal(t, "Designing Data-Intensive Applications", config.Author.Reading)
+	assert.Equal(t, "正在做 v2.5", config.Author.Status)
 	assert.Equal(t, "42", config.Stats.Posts)
 	assert.Len(t, config.Social, 4)
-	assert.Equal(t, "dev", config.Path.User)
+	assert.Equal(t, "18°", config.Weather.Temperature)
+	assert.Equal(t, "简单是可靠的前提。", config.DailyQuote.Text)
 	assert.Len(t, config.TechStack, 7)
-	assert.Len(t, config.BootLines, 6)
 	assert.Equal(t, "12", config.ProjectStats.Total)
 	assert.Equal(t, 24, config.GhStats.Repos)
 	assert.Len(t, config.Languages, 5)
@@ -51,10 +51,10 @@ func TestAdminSiteService_UpdateSiteConfig(t *testing.T) {
 		Title:       "New Title",
 		Description: "New Desc",
 		Version:     "v3",
-		Path: dto.AdminSitePath{
-			User: "newuser",
-			Host: "newhost",
-			Dir:  "~/new",
+		Hero: dto.Hero{
+			Line1: "Custom line one",
+			Line2: "Custom line two",
+			Sub:   "Custom sub",
 		},
 		Author: dto.AdminSiteAuthor{
 			Name:      "New Author",
@@ -80,7 +80,6 @@ func TestAdminSiteService_UpdateSiteConfig(t *testing.T) {
 		TechStack: []dto.TechStack{
 			{Name: "Go", Level: 90},
 		},
-		BootLines: []string{"line1", "line2"},
 		ProjectStats: dto.ProjectStats{
 			Total:        "5",
 			Stars:        "1k",
@@ -110,16 +109,17 @@ func TestAdminSiteService_UpdateSiteConfig(t *testing.T) {
 	info, err := publicSvc.GetSiteInfo()
 	require.NoError(t, err)
 	assert.Equal(t, "New Title", info.Title)
+	assert.Equal(t, "Custom line one", info.Hero.Line1)
+	assert.Equal(t, "Custom line two", info.Hero.Line2)
+	assert.Equal(t, "Custom sub", info.Hero.Sub)
 	assert.Equal(t, "New Author", info.Author.Name)
 	assert.Equal(t, "Book", info.Author.Reading)
 	assert.Equal(t, "Coding", info.Author.Status)
 	assert.Equal(t, "10", info.Stats.Posts)
 	require.Len(t, info.Social, 1)
 	assert.Equal(t, "GitLab", info.Social[0].Label)
-	assert.Equal(t, "newuser", info.Path.User)
 	require.Len(t, info.TechStack, 1)
 	assert.Equal(t, "Go", info.TechStack[0].Name)
-	require.Len(t, info.BootLines, 2)
 	assert.Equal(t, "5", info.ProjectStats.Total)
 	assert.Equal(t, 10, info.GhStats.Repos)
 	require.Len(t, info.Languages, 1)
@@ -130,7 +130,7 @@ func TestAdminSiteService_UpdateSiteConfig(t *testing.T) {
 	// 验证管理员 GET 也返回新字段
 	adminConfig, err := svc.GetSiteConfig()
 	require.NoError(t, err)
-	assert.Equal(t, "newuser", adminConfig.Path.User)
 	assert.Equal(t, "Book", adminConfig.Author.Reading)
+	assert.Equal(t, "Custom line one", adminConfig.Hero.Line1)
 	require.Len(t, adminConfig.TechStack, 1)
 }

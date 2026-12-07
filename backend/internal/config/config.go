@@ -28,9 +28,11 @@ type Config struct {
 	SeedSQLPath           string
 	BaseURL               string
 	CORSAllowedOrigins    string
+	TrustedProxies        string
 	RateLimitRPS          int
 	RateLimitBurst        int
 	MaxBodySize           int64
+	CacheTTLSeconds       int
 	GitHubUsername        string
 }
 
@@ -62,9 +64,11 @@ func Load(envPath string) (*Config, error) {
 		SeedSQLPath:           getEnv("SEED_SQL_PATH", "./data/seed.sql"),
 		BaseURL:               getEnv("BASE_URL", ""),
 		CORSAllowedOrigins:    getEnv("CORS_ALLOWED_ORIGINS", "*"),
+		TrustedProxies:        getEnv("TRUSTED_PROXIES", ""),
 		RateLimitRPS:          getEnvAsInt("RATE_LIMIT_RPS", 20),
 		RateLimitBurst:        getEnvAsInt("RATE_LIMIT_BURST", 50),
 		MaxBodySize:           getEnvAsInt64("MAX_BODY_SIZE", 10*1024*1024),
+		CacheTTLSeconds:       getEnvAsNonNegativeInt("CACHE_TTL_SECONDS", 300),
 		GitHubUsername:        getEnv("GITHUB_USERNAME", ""),
 	}
 
@@ -81,7 +85,10 @@ func Load(envPath string) (*Config, error) {
 	return cfg, nil
 }
 
-// Addr 返回服务监听地址。
+// Addr 拼出 net/http 需要的 host:port 监听地址。
+//
+// ServerHost 留空时结果是 ":9000" 这类写法，Go 会把它理解成监听全部网卡（含外网
+// 地址）。只想本机可访问时应显式配置成 127.0.0.1。这里不做端口校验。
 func (c *Config) Addr() string {
 	return fmt.Sprintf("%s:%d", c.ServerHost, c.ServerPort)
 }
@@ -112,6 +119,22 @@ func getEnvAsInt64(key string, defaultValue int64) int64 {
 	}
 	n, err := strconv.ParseInt(v, 10, 64)
 	if err != nil {
+		return defaultValue
+	}
+	return n
+}
+
+// getEnvAsNonNegativeInt 解析非负整数环境变量；空值、非数字与负数都回落默认值。
+//
+// 与 getEnvAsInt 的差别只在"负数视为写错"：像缓存 TTL 这种 0 有意义（永不过期）、
+// 负数没有合法语义的配置项，写错负数时回落到默认值比传出 -1 更安全。
+func getEnvAsNonNegativeInt(key string, defaultValue int) int {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultValue
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
 		return defaultValue
 	}
 	return n

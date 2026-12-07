@@ -93,7 +93,11 @@ type AdminPostActionRequest struct {
 	// 预留字段，当前各操作通过 URL 路径区分，无需 body。
 }
 
-// ToModelDate 将 yyyy-MM-dd 字符串解析为 *time.Time。
+// ToModelDate 把 yyyy-MM-dd 字符串转成 *time.Time（UTC 零点）。
+//
+// 空串与格式错误都返回 nil，不返回 error——调用方无法区分"没填日期"和"填错了"，
+// 两种情况下文章都会落成没有日期。解析出的时间位于 UTC，按日期展示时不要再用
+// 本地时区做偏移。
 func ToModelDate(s string) *time.Time {
 	if s == "" {
 		return nil

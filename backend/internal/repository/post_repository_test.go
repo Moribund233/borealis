@@ -35,7 +35,7 @@ func TestPostRepository_FindAll(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	repo := NewPostRepository(db)
-	posts, total, err := repo.FindAll("", model.PostStatusPublished, "latest", 1, 10)
+	posts, total, err := repo.FindAll("", "", model.PostStatusPublished, "latest", 1, 10)
 	require.NoError(t, err)
 	assert.Equal(t, int64(5), total)
 	assert.Len(t, posts, 5)
@@ -46,10 +46,48 @@ func TestPostRepository_FindAll_ByTag(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	repo := NewPostRepository(db)
-	posts, total, err := repo.FindAll("Rust", model.PostStatusPublished, "latest", 1, 10)
+	posts, total, err := repo.FindAll("", "Rust", model.PostStatusPublished, "latest", 1, 10)
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), total)
 	assert.Len(t, posts, 1)
+}
+
+// 分类筛选按 categories.label 精确匹配，且只返回已发布文章。
+func TestPostRepository_FindAll_ByCategory(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewPostRepository(db)
+	posts, total, err := repo.FindAll("Frontend", "", model.PostStatusPublished, "latest", 1, 10)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), total)
+	require.Len(t, posts, 1)
+	assert.Equal(t, "rsc-truth", posts[0].Slug)
+}
+
+// 分类与标签同时给出时取交集：Frontend 分类下只有 rsc-truth，而它不带 Rust 标签，
+// 所以交集为空。这条断言防的是"两个条件各自 WHERE 却没 AND 到一起"。
+func TestPostRepository_FindAll_ByCategoryAndTag(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewPostRepository(db)
+	posts, total, err := repo.FindAll("Frontend", "Rust", model.PostStatusPublished, "latest", 1, 10)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), total)
+	assert.Empty(t, posts)
+}
+
+// 不存在的分类名不应该把整张表都放过去。
+func TestPostRepository_FindAll_UnknownCategory(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewPostRepository(db)
+	posts, total, err := repo.FindAll("No Such Category", "", model.PostStatusPublished, "latest", 1, 10)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), total)
+	assert.Empty(t, posts)
 }
 
 func TestPostRepository_Count(t *testing.T) {

@@ -7,6 +7,16 @@ type BackupItem struct {
 	CreatedAt string `json:"createdAt"`
 }
 
+// BackupRestoreResult 备份恢复的结果。
+//
+// SafetyBackup 是恢复前自动生成的当前库副本：恢复是整体覆盖，出错时只能靠它退回去，
+// 所以必须把文件名回给操作者，而不是静默留在磁盘上。
+type BackupRestoreResult struct {
+	RestoredFrom   string   `json:"restoredFrom"`
+	SafetyBackup   string   `json:"safetyBackup"`
+	RestoredTables []string `json:"restoredTables"`
+}
+
 // ExportData 导出数据结构。
 type ExportData struct {
 	Posts    []PostExport    `json:"posts"`

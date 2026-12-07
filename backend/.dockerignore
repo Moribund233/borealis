@@ -5,10 +5,10 @@
 # Build artifacts
 *.exe
 bin/
+tmp/
 
-# Local data (not copied into image - mounted as volume)
-data/borealis.db
-data/uploads/
+# Local data (mounted as volume at runtime; seed.sql is generated during build)
+data/
 
 # IDE
 .vscode/
@@ -21,4 +21,5 @@ Thumbs.db
 # Docker
 Dockerfile
 .dockerignore
+.env
 .env.docker

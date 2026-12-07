@@ -28,24 +28,18 @@ type AdminSiteSocial struct {
 	URL   string `json:"url"`
 }
 
-// AdminSitePath 管理员站点配置中的路径信息。
-type AdminSitePath struct {
-	User string `json:"user"`
-	Host string `json:"host"`
-	Dir  string `json:"dir"`
-}
-
 // AdminSiteConfig 管理员站点配置完整结构。
 type AdminSiteConfig struct {
 	Title        string            `json:"title"`
 	Description  string            `json:"description"`
 	Version      string            `json:"version"`
-	Path         AdminSitePath     `json:"path"`
+	Hero         Hero              `json:"hero"`
+	Weather      Weather           `json:"weather"`
+	DailyQuote   DailyQuote        `json:"dailyQuote"`
 	Author       AdminSiteAuthor   `json:"author"`
 	Stats        AdminSiteStats    `json:"stats"`
 	Social       []AdminSiteSocial `json:"social"`
 	TechStack    []TechStack       `json:"techStack"`
-	BootLines    []string          `json:"bootLines"`
 	ProjectStats ProjectStats      `json:"projectStats"`
 	GhStats      GhStats           `json:"ghStats"`
 	Languages    []Language        `json:"languages"`

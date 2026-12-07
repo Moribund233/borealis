@@ -16,12 +16,15 @@ type CommentService struct {
 	postRepo    *repository.PostRepository
 }
 
-// NewCommentService 创建 CommentService 实例。
+// NewCommentService 绑定依赖并返回 CommentService 实例，自身不发起 IO。
 func NewCommentService(commentRepo *repository.CommentRepository, postRepo *repository.PostRepository) *CommentService {
 	return &CommentService{commentRepo: commentRepo, postRepo: postRepo}
 }
 
-// ListByPost 返回指定文章的已审核评论。
+// ListByPost 返回指定文章下所有已审核评论，不分页。
+//
+// 未审核评论被过滤掉，因此这里返回的条数通常少于后台看到的条数；
+// Total 就是本次返回的条数（等于 len(List)），不是数据库总量。
 func (s *CommentService) ListByPost(postID string) (*dto.CommentListResult, error) {
 	comments, err := s.commentRepo.FindByPostID(postID)
 	if err != nil {
@@ -37,7 +40,11 @@ func (s *CommentService) ListByPost(postID string) (*dto.CommentListResult, erro
 	return &dto.CommentListResult{List: items, Total: total}, nil
 }
 
-// ListByPostSlug 按 slug 查找文章并返回其已审核评论。
+// ListByPostSlug 按 slug 定位文章后返回其已审核评论。
+//
+// slug 不存在时返回空列表而不是错误或 404，前端无需为"没人评论过"和"文章不存在"
+// 写两套分支。只认已发布文章：草稿下的评论同样返回空列表，否则拿到草稿 slug 就能
+// 通过评论区反推出草稿的存在与内容走向。
 func (s *CommentService) ListByPostSlug(slug string) (*dto.CommentListResult, error) {
 	post, err := s.postRepo.FindBySlug(slug)
 	if err != nil {
@@ -46,10 +53,17 @@ func (s *CommentService) ListByPostSlug(slug string) (*dto.CommentListResult, er
 		}
 		return nil, err
 	}
+	if post.Status != model.PostStatusPublished {
+		return &dto.CommentListResult{List: []dto.CommentItem{}, Total: 0}, nil
+	}
 	return s.ListByPost(post.ID)
 }
 
-// Create 创建新评论（默认待审核）。
+// Create 创建一条待审核评论并返回其展示结构。
+//
+// 只允许对已发布文章发表评论：PostID 不存在或对应文章不是已发布状态时都返回
+// "post not found"，不区分两者，避免暴露草稿的存在。新评论的 IsApproved 恒为
+// false，必须经后台审核后才会出现在公开评论区。本方法不加验证码、不做频率限制。
 func (s *CommentService) Create(req dto.CreateCommentRequest) (*dto.CommentItem, error) {
 	post, err := s.postRepo.FindByID(req.PostID)
 	if err != nil {
@@ -94,12 +108,16 @@ type AdminCommentService struct {
 	postRepo    *repository.PostRepository
 }
 
-// NewAdminCommentService 创建 AdminCommentService 实例。
+// NewAdminCommentService 绑定依赖并返回 AdminCommentService 实例，自身不发起 IO。
 func NewAdminCommentService(commentRepo *repository.CommentRepository, postRepo *repository.PostRepository) *AdminCommentService {
 	return &AdminCommentService{commentRepo: commentRepo, postRepo: postRepo}
 }
 
-// List 返回管理员评论列表。
+// List 返回管理员评论列表，支持按文章、审核状态、关键词筛选与排序。
+//
+// Approved 取 "true"/"false" 才生效，空串表示不筛选。每条评论都会单独查一次
+// 所属文章标题（N+1），文章已被删除或查不到时 PostTitle 留空而不是报错。
+// 分页归一化规则与其它后台列表一致。
 func (s *AdminCommentService) List(req dto.AdminCommentListRequest) (*dto.AdminCommentPagination, error) {
 	page := req.Page
 	if page <= 0 {
@@ -148,17 +166,31 @@ func (s *AdminCommentService) List(req dto.AdminCommentListRequest) (*dto.AdminC
 	}, nil
 }
 
-// Approve 审核通过评论。
+// Approve 把评论标记为已通过审核，之后会出现在公开评论区。
+//
+// 幂等：已审核的再调一次也返回 nil；id 不存在同样返回 nil，不区分"审核成功"
+// 与"记录不存在"。
 func (s *AdminCommentService) Approve(id string) error {
 	return s.commentRepo.Approve(id)
 }
 
-// Delete 删除评论。
+// Reject 把评论退回未通过状态，使其从公开评论区消失。
+//
+// 这是 Approve 的逆操作，用来处理"审错了"和"不愿意公开但也不想删"两种情况：
+// 删掉评论对作者是彻底消失，退审只是不展示，记录与原文都还在后台。
+// 与 Approve 一样幂等，id 不存在时返回 nil。
+func (s *AdminCommentService) Reject(id string) error {
+	return s.commentRepo.Reject(id)
+}
+
+// Delete 删除评论（软删除），之后不会再出现在任何列表里。
+//
+// id 不存在时返回 nil，调用方无法区分是否真的删掉了。
 func (s *AdminCommentService) Delete(id string) error {
 	return s.commentRepo.Delete(id)
 }
 
-// CountPending 返回待审核评论数。
+// CountPending 返回尚未审核的评论总数，用于仪表盘待办提示。
 func (s *AdminCommentService) CountPending() (int64, error) {
 	return s.commentRepo.CountPending()
 }

@@ -1,0 +1,6775 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Borealis API",
+    "description": "个人博客与作品集站点的 JSON 接口契约。响应统一为 {code,message,data} 信封，data 在无返回内容时整体缺失。",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "同源部署"
+    }
+  ],
+  "paths": {
+    "/api/admin/assets": {
+      "get": {
+        "tags": [
+          "admin-assets"
+        ],
+        "summary": "资源分页列表",
+        "operationId": "adminListAssets",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mime_type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminAssetPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/assets/{id}": {
+      "put": {
+        "tags": [
+          "admin-assets"
+        ],
+        "summary": "修改资源用途（general / wallpaper）",
+        "operationId": "adminUpdateAsset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminAssetUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminAssetItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-assets"
+        ],
+        "summary": "删除资源",
+        "operationId": "adminDeleteAsset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/assets/{id}/refs": {
+      "get": {
+        "tags": [
+          "admin-assets"
+        ],
+        "summary": "反查资源被哪些文章、项目或站点配置引用",
+        "operationId": "adminGetAssetRefs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminAssetRefs"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/backup": {
+      "post": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "创建数据库备份，备份开关关闭时返回 403",
+        "operationId": "ownerCreateBackup",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeBackupItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/backups": {
+      "get": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "备份文件列表",
+        "operationId": "ownerListBackups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListBackupItem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/backups/{fileName}": {
+      "delete": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "删除备份文件",
+        "operationId": "ownerDeleteBackup",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "description": "备份文件名",
+            "required": true,
+            "schema": {
+              "description": "备份文件名",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/backups/{fileName}/restore": {
+      "post": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "用备份整体覆盖数据库，恢复前自动生成安全副本（owner）",
+        "operationId": "ownerRestoreBackup",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "description": "备份文件名",
+            "required": true,
+            "schema": {
+              "description": "备份文件名",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeBackupRestoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/categories": {
+      "get": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "后台分类列表",
+        "operationId": "adminListCategories",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminCategoryPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "新建分类",
+        "operationId": "adminCreateCategory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminCategoryDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/categories/{id}": {
+      "get": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "按 id 取分类详情",
+        "operationId": "adminGetCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminCategoryDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "更新分类",
+        "operationId": "adminUpdateCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpdateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminCategoryDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "删除分类",
+        "operationId": "adminDeleteCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comments": {
+      "get": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "评论列表，可按审核状态筛选",
+        "operationId": "adminListComments",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "approved",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminCommentPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comments/{id}": {
+      "delete": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "删除评论",
+        "operationId": "adminDeleteComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comments/{id}/approve": {
+      "post": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "通过评论审核",
+        "operationId": "adminApproveComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comments/{id}/reject": {
+      "post": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "退回评论为待审，使其从公开评论区消失",
+        "operationId": "adminRejectComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/contribution": {
+      "get": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "贡献日历缓存状态",
+        "operationId": "adminGetContributionStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminContributionStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/contribution/refresh": {
+      "post": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "强制刷新贡献日历",
+        "operationId": "adminRefreshContribution",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeContributionCalendar"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/dashboard": {
+      "get": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "后台仪表盘统计与待办",
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminDashboardResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "管理员登录，返回 access/refresh token",
+        "operationId": "adminLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "登出（无状态，仅返回成功文案）",
+        "operationId": "adminLogout",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/navigation": {
+      "get": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "读取导航配置（owner）",
+        "operationId": "ownerGetNavigation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminNavigation"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "覆盖导航配置（owner）",
+        "operationId": "ownerUpdateNavigation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminNavigation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/password": {
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "修改密码，新密码至少 6 位",
+        "operationId": "changeAdminPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts": {
+      "get": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "后台文章列表，含草稿",
+        "operationId": "adminListPosts",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminPostPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "新建文章，status 留空即为草稿",
+        "operationId": "adminCreatePost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminPostDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/batch": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "批量改变文章状态或删除，逐条执行不保证原子性",
+        "operationId": "adminBatchPosts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}": {
+      "get": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "按 id 取文章详情（含草稿）",
+        "operationId": "adminGetPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminPostDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "全量覆盖文章字段，未传字段写成零值",
+        "operationId": "adminUpdatePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpdatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminPostDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "软删除文章，id 不存在也算成功",
+        "operationId": "adminDeletePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/feature": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "设为特色文章",
+        "operationId": "adminFeaturePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/pin": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "置顶文章",
+        "operationId": "adminPinPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/publish": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "发布文章",
+        "operationId": "adminPublishPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/unfeature": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "取消特色文章",
+        "operationId": "adminUnfeaturePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/unpin": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "取消置顶",
+        "operationId": "adminUnpinPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/posts/{id}/unpublish": {
+      "post": {
+        "tags": [
+          "admin-posts"
+        ],
+        "summary": "下线文章，保留首发时间",
+        "operationId": "adminUnpublishPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/profile": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "当前管理员信息",
+        "operationId": "getAdminProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "修改管理员用户名/邮箱",
+        "operationId": "updateAdminProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminUpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/projects": {
+      "get": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "后台项目列表",
+        "operationId": "adminListProjects",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminProjectPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "新建项目",
+        "operationId": "adminCreateProject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminProjectDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/projects/batch": {
+      "post": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "批量设置特色标记或删除项目，逐条执行不保证原子性",
+        "operationId": "adminBatchProjects",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/projects/{id}": {
+      "get": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "按 id 取项目详情",
+        "operationId": "adminGetProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminProjectDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "全量覆盖项目字段",
+        "operationId": "adminUpdateProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpdateProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminProjectDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "删除项目",
+        "operationId": "adminDeleteProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/projects/{id}/feature": {
+      "post": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "设为特色项目",
+        "operationId": "adminFeatureProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/projects/{id}/unfeature": {
+      "post": {
+        "tags": [
+          "admin-projects"
+        ],
+        "summary": "取消特色项目",
+        "operationId": "adminUnfeatureProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "用 refresh token 换新的 access token",
+        "operationId": "adminRefresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminRefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings": {
+      "get": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "读取系统开关（owner）",
+        "operationId": "ownerGetSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminSystemSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "覆盖系统开关（owner）",
+        "operationId": "ownerUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminSystemSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/site": {
+      "get": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "读取站点配置（owner）",
+        "operationId": "ownerGetSiteConfig",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminSiteConfig"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "整体覆盖站点配置（owner）",
+        "operationId": "ownerUpdateSiteConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminSiteConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/tags": {
+      "get": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "后台标签列表",
+        "operationId": "adminListTags",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminTagPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "新建标签",
+        "operationId": "adminCreateTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminTagDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/tags/{id}": {
+      "get": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "按 id 取标签详情",
+        "operationId": "adminGetTag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminTagDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "更新标签",
+        "operationId": "adminUpdateTag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpdateTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminTagDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-taxonomy"
+        ],
+        "summary": "删除标签，仍被引用时返回 400",
+        "operationId": "adminDeleteTag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/upload": {
+      "post": {
+        "tags": [
+          "admin-assets"
+        ],
+        "summary": "上传文件，multipart 字段为 files 或 file，可选 kind 指定用途",
+        "operationId": "adminUploadAssets",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FormDataUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListAdminAssetItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "管理员账号列表（owner）",
+        "operationId": "ownerListAdmins",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListAdminUserItem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "新建管理员账号，role 留空默认 editor（owner）",
+        "operationId": "ownerCreateAdmin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateAdminUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminUserItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{id}": {
+      "put": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "更新管理员用户名/邮箱/角色，不能改自己的角色（owner）",
+        "operationId": "ownerUpdateAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpdateAdminUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminUserItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "软删除管理员账号，不能删除自己（owner）",
+        "operationId": "ownerDeleteAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{id}/password": {
+      "put": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "重置管理员密码并吊销其历史令牌（owner）",
+        "operationId": "ownerResetAdminPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoResetAdminUserPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/archive": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "按年月归档",
+        "operationId": "getArchive",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListArchiveYear"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "全部分类",
+        "operationId": "listCategories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListCategory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comments": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "提交评论，默认待审核",
+        "operationId": "createComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateCommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeCommentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contribution": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "贡献日历",
+        "operationId": "getContribution",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeContributionCalendar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/navigation": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "导航项与友链，按分组返回",
+        "operationId": "getNavigation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopemapstringListNavItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "已发布文章分页列表，可按分类名与标签名筛选",
+        "operationId": "listPosts",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "按分类名过滤",
+            "schema": {
+              "description": "按分类名过滤",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "按标签过滤",
+            "schema": {
+              "description": "按标签过滤",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "排序方式，非法值按 latest 处理",
+            "schema": {
+              "default": "latest",
+              "description": "排序方式，非法值按 latest 处理",
+              "enum": [
+                "latest",
+                "oldest",
+                "popular",
+                "title"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostPagination"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/featured": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "特色文章，未设置时 data 为 null",
+        "operationId": "getFeaturedPost",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{slug}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "按 slug 取文章详情",
+        "operationId": "getPost",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "资源 slug",
+            "required": true,
+            "schema": {
+              "description": "资源 slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{slug}/comments": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "文章下已通过的评论，评论关闭时返回空列表",
+        "operationId": "listPostComments",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "文章 slug",
+            "required": true,
+            "schema": {
+              "description": "文章 slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeCommentListResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{slug}/prev-next": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "相邻文章，边界处为 null",
+        "operationId": "getPostPrevNext",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "资源 slug",
+            "required": true,
+            "schema": {
+              "description": "资源 slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostNavigation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{slug}/related": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "相关文章列表",
+        "operationId": "getRelatedPosts",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "相关文章数量",
+            "schema": {
+              "default": 4,
+              "description": "相关文章数量",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "文章 slug",
+            "required": true,
+            "schema": {
+              "description": "文章 slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListPostListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "项目分页列表，按 star 倒序",
+        "operationId": "listProjects",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "description": "按语言过滤",
+            "schema": {
+              "description": "按语言过滤",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeProjectPagination"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/featured": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "特色项目，未设置时 data 为 null",
+        "operationId": "getFeaturedProject",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeProject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{slug}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "按 slug 取项目详情",
+        "operationId": "getProject",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "资源 slug",
+            "required": true,
+            "schema": {
+              "description": "资源 slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeProject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "全文搜索文章",
+        "operationId": "searchPosts",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "搜索关键词",
+            "schema": {
+              "description": "搜索关键词",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeSearchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/site": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "站点配置（标题、作者、统计等）",
+        "operationId": "getSite",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeSiteInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "站点统计（缓存）",
+        "operationId": "getStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/realtime": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "实时统计，绕过缓存",
+        "operationId": "getRealStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeRealStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "全部标签",
+        "operationId": "listTags",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListTag"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wallpapers": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "公开的壁纸候选列表，供前台壁纸选择器使用",
+        "operationId": "listWallpapers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListWallpaperItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "健康检查，数据库不可用时返回 503",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeHealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Ack": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminAssetItem": {
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "storage_type": {
+            "type": "string"
+          },
+          "uploaded_by": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminAssetPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminAssetItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminAssetRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminAssetRefs": {
+        "properties": {
+          "asset_id": {
+            "type": "string"
+          },
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminAssetRef"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminAssetUpdateRequest": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "DtoAdminBatchItemResult": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminBatchRequest": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "ids"
+        ],
+        "type": "object"
+      },
+      "DtoAdminBatchResult": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminBatchItemResult"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "succeeded": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminCategoryDetail": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "post_count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminCategoryListItem": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminCategoryPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminCategoryListItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminChangePasswordRequest": {
+        "properties": {
+          "new_password": {
+            "type": "string"
+          },
+          "old_password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "old_password",
+          "new_password"
+        ],
+        "type": "object"
+      },
+      "DtoAdminCommentItem": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isApproved": {
+            "type": "boolean"
+          },
+          "postId": {
+            "type": "string"
+          },
+          "postTitle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminCommentPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminCommentItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminContributionStatus": {
+        "properties": {
+          "autoRefresh": {
+            "type": "boolean"
+          },
+          "cachedAt": {
+            "type": "string"
+          },
+          "nextRefresh": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminDashboardRecentPost": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminDashboardRecentProject": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminDashboardResponse": {
+        "properties": {
+          "recent_posts": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminDashboardRecentPost"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "recent_projects": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminDashboardRecentProject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/DtoAdminDashboardStats"
+          },
+          "todo": {
+            "$ref": "#/components/schemas/DtoAdminDashboardTodo"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminDashboardStats": {
+        "properties": {
+          "draft_posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "featured_posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "featured_projects": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "published_posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_categories": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_projects": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_tags": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminDashboardTodo": {
+        "properties": {
+          "drafts_without_cover": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending_comments": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminLoginRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "DtoAdminLoginResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "admin_id": {
+            "type": "string"
+          },
+          "expires_in": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminNavItem": {
+        "properties": {
+          "badge": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminNavigation": {
+        "properties": {
+          "explorer": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminNavItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminNavItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminPostDetail": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "num": {
+            "type": "string"
+          },
+          "read_time": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminPostTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topped": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminPostListItem": {
+        "properties": {
+          "cover_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "num": {
+            "type": "string"
+          },
+          "read_time": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminPostTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topped": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminPostPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminPostListItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminPostTag": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProfileResponse": {
+        "properties": {
+          "admin_id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProjectDetail": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "icon_gradient": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang_color": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectLink"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stars": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProjectLink": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProjectListItem": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "icon_gradient": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang_color": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectLink"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stars": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProjectPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectListItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminProjectTag": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminRefreshRequest": {
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "type": "object"
+      },
+      "DtoAdminSEOSettings": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "keywords": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminSiteAuthor": {
+        "properties": {
+          "avatar": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "listening": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reading": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminSiteConfig": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/DtoAdminSiteAuthor"
+          },
+          "dailyQuote": {
+            "$ref": "#/components/schemas/DtoDailyQuote"
+          },
+          "description": {
+            "type": "string"
+          },
+          "ghStats": {
+            "$ref": "#/components/schemas/DtoGhStats"
+          },
+          "hero": {
+            "$ref": "#/components/schemas/DtoHero"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/DtoLanguage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "projectStats": {
+            "$ref": "#/components/schemas/DtoProjectStats"
+          },
+          "social": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminSiteSocial"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/DtoAdminSiteStats"
+          },
+          "techStack": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTechStack"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topRepos": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTopRepo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/DtoWeather"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminSiteSocial": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminSiteStats": {
+        "properties": {
+          "posts": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          },
+          "reads": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminSystemSettings": {
+        "properties": {
+          "backup": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "boolean"
+          },
+          "rss": {
+            "type": "boolean"
+          },
+          "seo": {
+            "$ref": "#/components/schemas/DtoAdminSEOSettings"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminTagDetail": {
+        "properties": {
+          "class_name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "post_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "project_count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminTagListItem": {
+        "properties": {
+          "class_name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminTagPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminTagListItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminUpdateProfileRequest": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "type": "object"
+      },
+      "DtoAdminUserItem": {
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_login_at": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoArchiveEntry": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "dotColor": {
+            "type": "string"
+          },
+          "readTime": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoArchiveMonth": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DtoArchiveEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "month": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoArchiveYear": {
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/DtoArchiveMonth"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "year": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAuthor": {
+        "properties": {
+          "avatar": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "listening": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reading": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoBackupItem": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "fileSize": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoBackupRestoreResult": {
+        "properties": {
+          "restoredFrom": {
+            "type": "string"
+          },
+          "restoredTables": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "safetyBackup": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoCategory": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "realCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoCommentItem": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "postId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoCommentListResult": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoCommentItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoContributionCalendar": {
+        "properties": {
+          "contributions": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/DtoContributionDay"
+              },
+              "type": "array"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoContributionDay": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string"
+          },
+          "intensity": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoCreateAdminUserRequest": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "DtoCreateCategoryRequest": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "DtoCreateCommentRequest": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "postId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "postId",
+          "author",
+          "content"
+        ],
+        "type": "object"
+      },
+      "DtoCreatePostRequest": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "num": {
+            "type": "string"
+          },
+          "read_time": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "DtoCreateProjectRequest": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "icon_gradient": {
+            "type": "string"
+          },
+          "lang_color": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectLink"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stars": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DtoCreateTagRequest": {
+        "properties": {
+          "class_name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "DtoDailyQuote": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoGhStats": {
+        "properties": {
+          "contributions": {
+            "type": "integer"
+          },
+          "forks": {
+            "type": "integer"
+          },
+          "openIssues": {
+            "type": "integer"
+          },
+          "openPRs": {
+            "type": "integer"
+          },
+          "repos": {
+            "type": "integer"
+          },
+          "stars": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoHero": {
+        "properties": {
+          "line1": {
+            "type": "string"
+          },
+          "line2": {
+            "type": "string"
+          },
+          "sub": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoLanguage": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pct": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoNavItem": {
+        "properties": {
+          "badge": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoPostDetail": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "num": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "readTime": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoPostListItem": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "num": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "readTime": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoPostNavigation": {
+        "properties": {
+          "next": {
+            "$ref": "#/components/schemas/DtoPrevNextPost"
+          },
+          "prev": {
+            "$ref": "#/components/schemas/DtoPrevNextPost"
+          }
+        },
+        "type": "object"
+      },
+      "DtoPostPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoPostListItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoPrevNextPost": {
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoProject": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "iconGradient": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "langColor": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoProjectLink"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stars": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoProjectLink": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoProjectPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoProject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoProjectStats": {
+        "properties": {
+          "contributors": {
+            "type": "string"
+          },
+          "forks": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoRealStats": {
+        "properties": {
+          "categories": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "projects": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoResetAdminUserPasswordRequest": {
+        "properties": {
+          "new_password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_password"
+        ],
+        "type": "object"
+      },
+      "DtoSearchItem": {
+        "properties": {
+          "excerpt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "readTime": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoSearchResult": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoSearchItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoSiteInfo": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/DtoAuthor"
+          },
+          "dailyQuote": {
+            "$ref": "#/components/schemas/DtoDailyQuote"
+          },
+          "description": {
+            "type": "string"
+          },
+          "ghStats": {
+            "$ref": "#/components/schemas/DtoGhStats"
+          },
+          "hero": {
+            "$ref": "#/components/schemas/DtoHero"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/DtoLanguage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "projectStats": {
+            "$ref": "#/components/schemas/DtoProjectStats"
+          },
+          "social": {
+            "items": {
+              "$ref": "#/components/schemas/DtoSocial"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/DtoStats"
+          },
+          "techStack": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTechStack"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topRepos": {
+            "items": {
+              "$ref": "#/components/schemas/DtoTopRepo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/DtoWeather"
+          }
+        },
+        "type": "object"
+      },
+      "DtoSocial": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoStats": {
+        "properties": {
+          "posts": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          },
+          "reads": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoTag": {
+        "properties": {
+          "className": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoTechStack": {
+        "properties": {
+          "level": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoTopRepo": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoUpdateAdminUserRequest": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "role"
+        ],
+        "type": "object"
+      },
+      "DtoUpdateCategoryRequest": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "DtoUpdatePostRequest": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "num": {
+            "type": "string"
+          },
+          "read_time": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "DtoUpdateProjectRequest": {
+        "properties": {
+          "category_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "icon_gradient": {
+            "type": "string"
+          },
+          "lang_color": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminProjectLink"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stars": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DtoUpdateTagRequest": {
+        "properties": {
+          "class_name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "DtoWallpaperItem": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoWeather": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminAssetItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminAssetItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminAssetPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminAssetPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminAssetRefs": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminAssetRefs",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminBatchResult": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminBatchResult",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminCategoryDetail": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminCategoryDetail",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminCategoryPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminCategoryPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminCommentPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminCommentPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminContributionStatus": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminContributionStatus",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminDashboardResponse": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminDashboardResponse",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminLoginResponse": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminLoginResponse",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminNavigation": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminNavigation",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminPostDetail": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminPostDetail",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminPostPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminPostPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminProfileResponse": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminProfileResponse",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminProjectDetail": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminProjectDetail",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminProjectPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminProjectPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminSiteConfig": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminSiteConfig",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminSystemSettings": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminSystemSettings",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminTagDetail": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminTagDetail",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminTagPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminTagPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminUserItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminUserItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeBackupItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoBackupItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeBackupRestoreResult": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoBackupRestoreResult",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeCommentItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoCommentItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeCommentListResult": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoCommentListResult",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeContributionCalendar": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoContributionCalendar",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeHealthStatus": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HealthStatus",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListAdminAssetItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminAssetItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListAdminUserItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminUserItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListArchiveYear": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoArchiveYear"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListBackupItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoBackupItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListCategory": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoCategory"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListPostListItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoPostListItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListTag": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoTag"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeListWallpaperItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoWallpaperItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopePostDetail": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoPostDetail",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopePostNavigation": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoPostNavigation",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopePostPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoPostPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeProject": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoProject",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeProjectPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoProjectPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeRealStats": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoRealStats",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeSearchResult": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoSearchResult",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeSiteInfo": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoSiteInfo",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeStats": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoStats",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopemapstringListNavItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/DtoNavItem"
+              },
+              "type": "array"
+            },
+            "description": "业务数据",
+            "type": "object"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，与 HTTP 状态码一致",
+            "type": "integer"
+          },
+          "data": {
+            "description": "恒为 null"
+          },
+          "message": {
+            "description": "错误信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FormDataUploadRequest": {
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/MultipartFileHeader",
+            "description": "单个文件（与 files 二选一）"
+          },
+          "files": {
+            "description": "待上传的文件列表",
+            "items": {
+              "$ref": "#/components/schemas/MultipartFileHeader"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "资源用途：general（默认）或 wallpaper",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "HealthStatus": {
+        "properties": {
+          "database": {
+            "description": "ok 或 unhealthy",
+            "type": "string"
+          },
+          "error": {
+            "description": "数据库不可用时的原因",
+            "type": "string"
+          },
+          "name": {
+            "description": "实例名",
+            "type": "string"
+          },
+          "status": {
+            "description": "固定为 ok",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MultipartFileHeader": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "description": "登录接口返回的 access_token，请求时放在 Authorization 头，格式为 Bearer \u003ctoken\u003e。",
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "public",
+      "description": "公开只读接口"
+    },
+    {
+      "name": "auth",
+      "description": "登录与会话"
+    },
+    {
+      "name": "admin-posts",
+      "description": "后台文章管理"
+    },
+    {
+      "name": "admin-projects",
+      "description": "后台项目管理"
+    },
+    {
+      "name": "admin-taxonomy",
+      "description": "标签与分类"
+    },
+    {
+      "name": "admin-assets",
+      "description": "静态资源"
+    },
+    {
+      "name": "admin-ops",
+      "description": "仪表盘、贡献日历与评论审核"
+    },
+    {
+      "name": "owner",
+      "description": "owner 专属：站点配置、备份与导出"
+    }
+  ]
+}

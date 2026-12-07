@@ -27,12 +27,14 @@ func newTestServer(t *testing.T) (*gin.Engine, *gorm.DB) {
 
 	siteCache := service.NewSiteCache()
 	siteService := service.NewSiteService(cfgRepo, tagRepo, categoryRepo, siteCache)
+	siteService.SetStatsSources(postRepo, projectRepo)
 	apiHandler := NewAPIHandler(
 		service.NewPostService(postRepo, siteCache),
 		service.NewProjectService(projectRepo, siteCache),
 		siteService,
 		service.NewArchiveService(postRepo, siteCache),
 		service.NewRSSService(nil, postRepo, siteService),
+		nil,
 	)
 
 	api := r.Group("/api")
@@ -40,6 +42,7 @@ func newTestServer(t *testing.T) (*gin.Engine, *gorm.DB) {
 		api.GET("/site", apiHandler.GetSite)
 		api.GET("/navigation", apiHandler.GetNavigation)
 		api.GET("/stats", apiHandler.GetStats)
+		api.GET("/stats/realtime", apiHandler.GetRealStats)
 		api.GET("/tags", apiHandler.GetTags)
 		api.GET("/categories", apiHandler.GetCategories)
 
@@ -51,6 +54,7 @@ func newTestServer(t *testing.T) (*gin.Engine, *gorm.DB) {
 
 		api.GET("/projects", apiHandler.ListProjects)
 		api.GET("/projects/featured", apiHandler.GetFeaturedProject)
+		api.GET("/projects/:slug", apiHandler.GetProject)
 
 		api.GET("/archive", apiHandler.GetArchive)
 	}

@@ -16,7 +16,7 @@ func TestSiteConfigRepository_FindByKey(t *testing.T) {
 	repo := NewSiteConfigRepository(db)
 	cfg, err := repo.FindByKey("title")
 	require.NoError(t, err)
-	assert.Equal(t, "~/dev/blog", cfg.Value)
+	assert.Equal(t, "Borealis", cfg.Value)
 }
 
 func TestSiteConfigRepository_FindByGroup(t *testing.T) {

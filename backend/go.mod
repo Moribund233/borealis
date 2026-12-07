@@ -9,9 +9,16 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/stretchr/testify v1.11.1
+	github.com/swaggest/jsonschema-go v0.3.78
+	github.com/swaggest/openapi-go v0.2.61
 	golang.org/x/crypto v0.53.0
 	golang.org/x/time v0.15.0
 	gorm.io/gorm v1.31.2
+)
+
+require (
+	github.com/swaggest/refl v1.4.0 // indirect
+	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
 
 require (

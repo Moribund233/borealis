@@ -18,7 +18,7 @@ type AdminDashboardService struct {
 	commentRepo  *repository.CommentRepository
 }
 
-// NewAdminDashboardService 创建 AdminDashboardService 实例。
+// NewAdminDashboardService 绑定依赖并返回 AdminDashboardService 实例，自身不发起 IO。
 func NewAdminDashboardService(
 	postRepo *repository.PostRepository,
 	projectRepo *repository.ProjectRepository,
@@ -35,7 +35,11 @@ func NewAdminDashboardService(
 	}
 }
 
-// GetDashboard 聚合仪表盘所需的全部统计数据。
+// GetDashboard 串行查询并汇总仪表盘所需的全部统计。
+//
+// 十几次独立 COUNT 是逐条发的，没有事务也没有批量，数据量大或并发高时会成为
+// 慢接口；任一查询失败即整体返回错误，不做部分降级。RecentPosts / RecentProjects
+// 恒为非 nil 切片（空即 []），前端无需判空；待办里的"无封面草稿"只统计草稿状态。
 func (s *AdminDashboardService) GetDashboard() (*dto.AdminDashboardResponse, error) {
 	resp := &dto.AdminDashboardResponse{
 		RecentPosts:    []dto.AdminDashboardRecentPost{},

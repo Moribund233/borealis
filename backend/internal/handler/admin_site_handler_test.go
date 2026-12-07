@@ -64,7 +64,7 @@ func TestAdminSiteHandler_GetSiteConfig(t *testing.T) {
 	data, _ := json.Marshal(resp.Data)
 	var config dto.AdminSiteConfig
 	require.NoError(t, json.Unmarshal(data, &config))
-	assert.Equal(t, "~/dev/blog", config.Title)
+	assert.Equal(t, "Borealis", config.Title)
 	assert.Equal(t, "Nexus Chen", config.Author.Name)
 }
 

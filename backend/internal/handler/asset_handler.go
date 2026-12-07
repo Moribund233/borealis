@@ -11,12 +11,16 @@ type AssetHandler struct {
 	assetService *service.AdminAssetService
 }
 
-// NewAssetHandler 创建 AssetHandler 实例。
+// NewAssetHandler 绑定依赖并返回 AssetHandler 实例，自身不发起 IO。
 func NewAssetHandler(assetService *service.AdminAssetService) *AssetHandler {
 	return &AssetHandler{assetService: assetService}
 }
 
-// Serve 按 file_key 返回资源文件内容。
+// Serve 按 file_key 返回资源文件内容（GET /api/assets/:file_key）。
+//
+// 所有失败情形——file_key 为空、查不到记录、URL 反推不出本地路径、磁盘文件缺失
+// ——都统一返回 404，不区分原因，避免暴露存储结构。Content-Type 取自数据库里
+// 记录的 MimeType 而非重新嗅探，因此上传时存错类型会原样透传给客户端。
 func (h *AssetHandler) Serve(c *gin.Context) {
 	fileKey := c.Param("file_key")
 	if fileKey == "" {

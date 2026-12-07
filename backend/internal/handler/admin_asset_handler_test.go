@@ -32,13 +32,14 @@ func newAdminAssetTestServer(t *testing.T) (*gin.Engine, string) {
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
+	r.Use(middleware.SecurityHeaders())
 
 	adminRepo := repository.NewAdminRepository(db)
 	assetRepo := repository.NewAssetRepository(db)
 
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	authService := service.NewAdminAuthService(adminRepo, jwtManager)
-	assetService := service.NewAdminAssetService(assetRepo, uploadDir, 1024*1024, "/uploads")
+	assetService := service.NewAdminAssetService(assetRepo, db, uploadDir, 1024*1024, "/uploads")
 
 	authHandler := NewAdminAuthHandler(authService)
 	assetHandler := NewAdminAssetHandler(assetService)
@@ -158,6 +159,8 @@ func TestAssetHandler_Serve(t *testing.T) {
 	r.ServeHTTP(rec, req)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "hello asset", rec.Body.String())
+	assert.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"),
+		"按数据库里的 MIME 直出时需禁止浏览器嗅探，避免扩展名与内容不一致的文件被当成 HTML 执行")
 
 	// 同时验证 /uploads 静态路由可访问
 	localPath := strings.TrimPrefix(items[0].URL, "/uploads/")
@@ -166,6 +169,8 @@ func TestAssetHandler_Serve(t *testing.T) {
 	r.ServeHTTP(staticRec, staticReq)
 	assert.Equal(t, http.StatusOK, staticRec.Code)
 	assert.Equal(t, "hello asset", staticRec.Body.String())
+	assert.Equal(t, "nosniff", staticRec.Header().Get("X-Content-Type-Options"),
+		"/uploads 直出同样需要禁止浏览器嗅探")
 
 	_ = uploadDir
 }

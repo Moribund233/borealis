@@ -16,7 +16,7 @@ type AdminTagService struct {
 	cache   *SiteCache
 }
 
-// NewAdminTagService 创建 AdminTagService 实例。
+// NewAdminTagService 绑定依赖并返回 AdminTagService 实例，自身不发起 IO。
 // cache 为可选参数；未传入时使用独立的 SiteCache。
 func NewAdminTagService(tagRepo *repository.TagRepository, cache ...*SiteCache) *AdminTagService {
 	c := NewSiteCache()
@@ -32,7 +32,9 @@ func (s *AdminTagService) invalidatePublicCache() {
 	}
 }
 
-// List 返回管理员标签列表。
+// List 返回管理员标签列表，支持搜索与排序。
+//
+// 搜索同时匹配 label 与 class_name；分页归一化规则与文章、项目列表一致。
 func (s *AdminTagService) List(req dto.AdminTagListRequest) (*dto.AdminTagPagination, error) {
 	page := req.Page
 	if page <= 0 {
@@ -66,7 +68,10 @@ func (s *AdminTagService) List(req dto.AdminTagListRequest) (*dto.AdminTagPagina
 	}, nil
 }
 
-// GetByID 按 ID 返回标签详情（含引用统计）。
+// GetByID 按 ID 返回标签详情，附带引用它的文章数与项目数。
+//
+// 标签不存在时返回 (nil, nil)，由 handler 翻译成 404；两个计数各查一次
+// CountRefs，明细字段与列表项共用同一套映射。
 func (s *AdminTagService) GetByID(id string) (*dto.AdminTagDetail, error) {
 	tag, err := s.tagRepo.FindByID(id)
 	if err != nil {
@@ -88,7 +93,10 @@ func (s *AdminTagService) GetByID(id string) (*dto.AdminTagDetail, error) {
 	}, nil
 }
 
-// Create 创建新标签。
+// Create 新建标签，label 重复时返回业务错误。
+//
+// ClassName 与 Color 原样落库、不做校验：ClassName 决定公开侧归档圆点的颜色映射
+// （见 archive_service 的 pickDotColor），留空会落到默认色。
 func (s *AdminTagService) Create(req dto.CreateTagRequest) (*dto.AdminTagDetail, error) {
 	exists, err := s.tagRepo.ExistsByLabel(req.Label)
 	if err != nil {
@@ -111,7 +119,10 @@ func (s *AdminTagService) Create(req dto.CreateTagRequest) (*dto.AdminTagDetail,
 	return s.GetByID(tag.ID)
 }
 
-// Update 更新标签。
+// Update 全量覆盖标签的 label、class_name 与 color，标签不存在时返回 (nil, nil)。
+//
+// 改名时排除自身做唯一性检查；改 label 会让已发布文章上的标签显示跟着变，
+// 因为文章关联的是标签 ID 而非文本。
 func (s *AdminTagService) Update(id string, req dto.UpdateTagRequest) (*dto.AdminTagDetail, error) {
 	tag, err := s.tagRepo.FindByID(id)
 	if err != nil {
@@ -143,7 +154,11 @@ func (s *AdminTagService) Update(id string, req dto.UpdateTagRequest) (*dto.Admi
 	return s.GetByID(tag.ID)
 }
 
-// Delete 删除标签。
+// Delete 删除未被任何文章或项目引用的标签。
+//
+// 先统计引用数，仍有引用时返回业务错误并说明条数，不会级联清理关联行——
+// 这正是规避外键未启用、关联行会变成孤儿的手段。id 不存在时仓库层返回 nil，
+// 这里同样返回成功。
 func (s *AdminTagService) Delete(id string) error {
 	postCount, projectCount, err := s.tagRepo.CountRefs(id)
 	if err != nil {

@@ -20,7 +20,7 @@ type AdminProjectService struct {
 	cache       *SiteCache
 }
 
-// NewAdminProjectService 创建 AdminProjectService 实例。
+// NewAdminProjectService 绑定依赖并返回 AdminProjectService 实例，自身不发起 IO。
 // cache 为可选参数；未传入时使用独立的 SiteCache。
 func NewAdminProjectService(projectRepo *repository.ProjectRepository, tagRepo *repository.TagRepository, cache ...*SiteCache) *AdminProjectService {
 	c := NewSiteCache()
@@ -40,7 +40,10 @@ func (s *AdminProjectService) invalidatePublicCache() {
 	}
 }
 
-// List 返回管理员项目列表。
+// List 返回管理员项目列表，支持搜索、语言、特色状态、标签与排序筛选。
+//
+// Featured 只在取值为字符串 "true"/"false" 时生效，其它值（含空串与拼错）一律
+// 表示不筛选；分页参数归一化规则与文章列表一致（>100 或 <=0 重置为 10）。
 func (s *AdminProjectService) List(req dto.AdminProjectListRequest) (*dto.AdminProjectPagination, error) {
 	page := req.Page
 	if page <= 0 {
@@ -87,7 +90,10 @@ func (s *AdminProjectService) List(req dto.AdminProjectListRequest) (*dto.AdminP
 	}, nil
 }
 
-// GetByID 按 ID 返回项目详情。
+// GetByID 按 ID 返回后台视角的项目详情，含标签与外部链接。
+//
+// 项目不存在时返回 (nil, nil)，handler 据此翻译成 404；真正的查询错误才带 error
+// 上抛。详情里的 Links 是从 JSON 文本列解析回来的，解析失败时该字段为空而不报错。
 func (s *AdminProjectService) GetByID(id string) (*dto.AdminProjectDetail, error) {
 	project, err := s.projectRepo.FindByID(id)
 	if err != nil {
@@ -99,7 +105,11 @@ func (s *AdminProjectService) GetByID(id string) (*dto.AdminProjectDetail, error
 	return toAdminProjectDetail(project), nil
 }
 
-// Create 创建新项目。
+// Create 新建项目并返回其详情。
+//
+// slug 留空时按 name 生成并自动追加数字后缀；显式传入时冲突直接报错，不做兜底
+// 改写。links 以 JSON 文本存储，序列化失败即整体失败。UpdatedAt 由这里写入，
+// 之后每次 Update 也会刷新，公开侧的"最近更新"就是读它。
 func (s *AdminProjectService) Create(req dto.CreateProjectRequest) (*dto.AdminProjectDetail, error) {
 	tagIDs, err := s.validateTagIDs(req.TagIDs)
 	if err != nil {
@@ -151,7 +161,11 @@ func (s *AdminProjectService) Create(req dto.CreateProjectRequest) (*dto.AdminPr
 	return s.GetByID(project.ID)
 }
 
-// Update 更新项目。
+// Update 全量覆盖项目的可编辑字段，项目不存在时返回 (nil, nil)。
+//
+// 与文章一致：整体替换而非局部合并，请求里没带的字段会被清空。slug 留空表示
+// 不改；tagIDs 为 nil 表示不动现有标签，传空切片才会清空。成功后刷新 UpdatedAt
+// 并失效公开缓存。
 func (s *AdminProjectService) Update(id string, req dto.UpdateProjectRequest) (*dto.AdminProjectDetail, error) {
 	project, err := s.projectRepo.FindByID(id)
 	if err != nil {
@@ -204,7 +218,11 @@ func (s *AdminProjectService) Update(id string, req dto.UpdateProjectRequest) (*
 	return s.GetByID(project.ID)
 }
 
-// Delete 删除项目。
+// Delete 删除项目（软删除），并物理清掉它在 post_tags 之外的标签关联行。
+//
+// 物理清关联的原因见 repository：SQLite 的外键约束没有启用，ON DELETE CASCADE
+// 不会生效，留着就是孤儿行。标签本身不会被删。id 不存在时返回 nil，调用方无法
+// 据此判断是否真的删掉了；成功后失效公开缓存，失败不动缓存。
 func (s *AdminProjectService) Delete(id string) error {
 	err := s.projectRepo.Delete(id)
 	if err == nil {
@@ -213,13 +231,46 @@ func (s *AdminProjectService) Delete(id string) error {
 	return err
 }
 
-// Feature 设置项目 Featured 状态。
+// Feature 设置项目的特色标记，并失效公开缓存。
+//
+// 与文章不同，项目没有发布状态，因此特色项目立刻对公开接口可见，不会卡在草稿上。
 func (s *AdminProjectService) Feature(id string, featured bool) error {
 	err := s.projectRepo.UpdateFeatured(id, featured)
 	if err == nil {
 		s.invalidatePublicCache()
 	}
 	return err
+}
+
+// Batch 对多个项目执行同一个动作，返回逐条结果（POST /api/admin/projects/batch）。
+//
+// 与文章的批量接口共用 runBatch，逐条走既有单条方法，因此缓存失效等副作用一致。
+// 项目没有发布状态，可选动作只有 feature/unfeature/delete 三个。
+// 同样先确认存在性，理由见 runBatch 的注释。
+func (s *AdminProjectService) Batch(action string, ids []string) (*dto.AdminBatchResult, error) {
+	exists := func(id string) (bool, error) {
+		_, err := s.projectRepo.FindByID(id)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return false, nil
+			}
+			return false, err
+		}
+		return true, nil
+	}
+
+	return runBatch(action, ids, exists, func(id string) error {
+		switch action {
+		case dto.BatchActionFeature:
+			return s.Feature(id, true)
+		case dto.BatchActionUnfeature:
+			return s.Feature(id, false)
+		case dto.BatchActionDelete:
+			return s.Delete(id)
+		default:
+			return unknownBatchAction(action)
+		}
+	}), nil
 }
 
 func (s *AdminProjectService) validateTagIDs(ids []string) ([]string, error) {

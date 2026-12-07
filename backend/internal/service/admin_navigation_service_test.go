@@ -19,8 +19,8 @@ func TestAdminNavigationService_GetNavigation(t *testing.T) {
 
 	nav, err := svc.GetNavigation()
 	require.NoError(t, err)
-	assert.Len(t, nav.Explorer, 4)
-	assert.Len(t, nav.Links, 3)
+	assert.Len(t, nav.Explorer, 5)
+	assert.Len(t, nav.Links, 1)
 }
 
 func TestAdminNavigationService_UpdateNavigation(t *testing.T) {

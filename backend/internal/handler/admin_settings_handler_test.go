@@ -31,7 +31,7 @@ func newAdminSettingsTestServer(t *testing.T) *gin.Engine {
 
 	jwtManager := jwt.NewManager("test-secret", time.Hour, 7*24*time.Hour)
 	authService := service.NewAdminAuthService(adminRepo, jwtManager)
-	settingsService := service.NewAdminSettingsService(cfgRepo)
+	settingsService := service.NewAdminSettingsService(cfgRepo, nil)
 
 	authHandler := NewAdminAuthHandler(authService)
 	settingsHandler := NewAdminSettingsHandler(settingsService)
@@ -65,7 +65,7 @@ func TestAdminSettingsHandler_GetSettings(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &settings))
 	assert.True(t, settings.RSS)
 	assert.True(t, settings.Comments)
-	assert.Equal(t, "~/dev/blog", settings.SEO.Title)
+	assert.Equal(t, "Borealis", settings.SEO.Title)
 }
 
 func TestAdminSettingsHandler_UpdateSettings(t *testing.T) {

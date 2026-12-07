@@ -15,7 +15,10 @@ type Base struct {
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-// BeforeCreate 在创建记录前自动生成 UUID v7 主键。
+// BeforeCreate 在插入前补上 UUID v7 主键，调用方显式给了 ID 就原样保留。
+//
+// 用 v7 而不是 v4 是因为它按时间递增，主键顺序近似插入顺序，索引写入更局部。
+// 生成失败（时钟/随机源异常）会直接让本次创建失败，不会退回空 ID。
 func (b *Base) BeforeCreate(_ *gorm.DB) error {
 	if b.ID != "" {
 		return nil

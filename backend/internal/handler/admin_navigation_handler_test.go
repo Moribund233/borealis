@@ -64,8 +64,8 @@ func TestAdminNavigationHandler_GetNavigation(t *testing.T) {
 	data, _ := json.Marshal(resp.Data)
 	var nav dto.AdminNavigation
 	require.NoError(t, json.Unmarshal(data, &nav))
-	assert.Len(t, nav.Explorer, 4)
-	assert.Len(t, nav.Links, 3)
+	assert.Len(t, nav.Explorer, 5)
+	assert.Len(t, nav.Links, 1)
 }
 
 func TestAdminNavigationHandler_UpdateNavigation(t *testing.T) {

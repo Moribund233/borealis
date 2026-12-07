@@ -20,6 +20,6 @@ func TestAPIHandler_GetRSS(t *testing.T) {
 	assert.Contains(t, w.Header().Get("Content-Type"), "application/rss+xml")
 	body := w.Body.String()
 	assert.Contains(t, body, `<?xml version="1.0" encoding="UTF-8"?>`)
-	assert.Contains(t, body, "<title>~/dev/blog</title>")
+	assert.Contains(t, body, "<title>Borealis</title>")
 	assert.Contains(t, body, "<item>")
 }

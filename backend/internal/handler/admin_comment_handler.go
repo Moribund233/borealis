@@ -12,12 +12,14 @@ type AdminCommentHandler struct {
 	commentService *service.AdminCommentService
 }
 
-// NewAdminCommentHandler 创建 AdminCommentHandler 实例。
+// NewAdminCommentHandler 绑定依赖并返回 AdminCommentHandler 实例，自身不发起 IO。
 func NewAdminCommentHandler(commentService *service.AdminCommentService) *AdminCommentHandler {
 	return &AdminCommentHandler{commentService: commentService}
 }
 
-// List 返回管理员评论列表。
+// List 返回后台评论分页列表；post_id、approved、search、sort 都是可选筛选条件。
+//
+// approved 只认 "true"/"false"，其它值（含空串）表示不限。
 func (h *AdminCommentHandler) List(c *gin.Context) {
 	var req dto.AdminCommentListRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
@@ -33,7 +35,9 @@ func (h *AdminCommentHandler) List(c *gin.Context) {
 	response.OK(c, result)
 }
 
-// Approve 审核通过评论。
+// Approve 把评论标记为审核通过，之后它才会出现在公开文章页。
+//
+// 幂等：重复审核同一条评论不会报错；id 不存在也返回成功。
 func (h *AdminCommentHandler) Approve(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.commentService.Approve(id); err != nil {
@@ -43,7 +47,22 @@ func (h *AdminCommentHandler) Approve(c *gin.Context) {
 	response.OKWithMessage(c, "comment approved", nil)
 }
 
-// Delete 删除评论。
+// Reject 把评论退回未审核状态，使其从公开评论区消失（POST /api/admin/comments/:id/reject）。
+//
+// 与 Approve 互逆，用于纠正误审，或让一条评论保持不公开但保留记录。
+// 幂等：重复退回不报错，id 不存在也返回成功。
+func (h *AdminCommentHandler) Reject(c *gin.Context) {
+	id := c.Param("id")
+	if err := h.commentService.Reject(id); err != nil {
+		handleInternalError(c, err, "failed to reject comment")
+		return
+	}
+	response.OKWithMessage(c, "comment rejected", nil)
+}
+
+// Delete 软删除评论；已删除的评论不再出现在任何列表里，但记录仍在表中。
+//
+// id 不存在时同样返回成功，客户端不能靠它判断评论是否真实存在。
 func (h *AdminCommentHandler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.commentService.Delete(id); err != nil {

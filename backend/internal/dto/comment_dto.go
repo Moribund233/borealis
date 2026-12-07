@@ -1,11 +1,14 @@
 package dto
 
 // CreateCommentRequest 创建评论请求。
+//
+// 评论是匿名入口，所有字符串字段都限制长度：正文上限 10000 字符，
+// 避免单条请求接近 MAX_BODY_SIZE 后被整段写库并在每次读取时原样返回。
 type CreateCommentRequest struct {
 	PostID  string `json:"postId" binding:"required"`
-	Author  string `json:"author" binding:"required"`
-	Email   string `json:"email"`
-	Content string `json:"content" binding:"required"`
+	Author  string `json:"author" binding:"required,max=100"`
+	Email   string `json:"email" binding:"omitempty,max=254"`
+	Content string `json:"content" binding:"required,max=10000"`
 }
 
 // CommentItem 公开评论响应。
@@ -31,12 +34,12 @@ type AdminCommentItem struct {
 
 // AdminCommentListRequest 管理员评论列表请求。
 type AdminCommentListRequest struct {
-	PostID     string `form:"postId"`
-	Approved   string `form:"approved"` // "true", "false", "" (all)
-	Search     string `form:"search"`
-	Sort       string `form:"sort"`
-	Page       int    `form:"page"`
-	PageSize   int    `form:"pageSize"`
+	PostID   string `form:"postId"`
+	Approved string `form:"approved"` // "true", "false", "" (all)
+	Search   string `form:"search"`
+	Sort     string `form:"sort"`
+	Page     int    `form:"page"`
+	PageSize int    `form:"pageSize"`
 }
 
 // AdminCommentPagination 管理员评论分页响应。

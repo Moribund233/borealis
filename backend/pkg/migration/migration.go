@@ -124,7 +124,11 @@ func isApplied(db *gorm.DB, version int) (bool, error) {
 	return count > 0, err
 }
 
-// splitStatements 按分号拆分 SQL 语句，保留单条语句内可能出现的分号（当前实现较简单，按行分号分割）。
+// splitStatements 把迁移文件的 SQL 文本切分成可逐条执行的语句。
+//
+// 以行为单位处理：跳过空行与 "--" 开头的整行注释，遇到行尾为分号的行走完一条语句。
+// 因此跨多行的语句会被完整保留（行间换行一并带入），但同一行内用分号连接的多条
+// 语句不会被拆开；语句中的字符串字面量若在行尾带分号也会被误判为语句结束。
 func splitStatements(content string) []string {
 	lines := strings.Split(content, "\n")
 	var result []string

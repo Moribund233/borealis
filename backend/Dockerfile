@@ -21,6 +21,9 @@ RUN go mod download
 
 COPY . .
 
+# seed.sql 被 gitignore，构建时现场生成，避免干净 checkout / CI 因缺文件失败
+RUN go run ./cmd/generate-seed
+
 RUN go build -ldflags="-s -w" -o server ./cmd/server
 
 # ============================================================
@@ -48,8 +51,8 @@ RUN mkdir -p /app/data/uploads /app/data/backups /app/migrations && \
 # 复制迁移文件
 COPY migrations/ migrations/
 
-# 复制 seed 文件
-COPY data/seed.sql data/
+# 复制 seed 文件（构建阶段生成）
+COPY --from=builder /build/data/seed.sql data/
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

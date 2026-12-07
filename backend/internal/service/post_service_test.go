@@ -14,10 +14,34 @@ func TestPostService_ListPosts(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
-	result, err := svc.ListPosts("", "latest", 1, 10)
+	result, err := svc.ListPosts("", "", "latest", 1, 10)
 	require.NoError(t, err)
 	assert.Equal(t, int64(5), result.Total)
 	assert.Equal(t, "distributed-scheduler", result.List[0].Slug)
+}
+
+// 分类与标签走不同的缓存键：先后查两个分类必须拿到各自的结果，不能命中同一份
+// 缓存。缓存键漏掉 category 时这条测试会红。
+func TestPostService_ListPosts_CategoryIsolation(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	svc := NewPostService(repository.NewPostRepository(db), NewSiteCache())
+
+	frontend, err := svc.ListPosts("Frontend", "", "latest", 1, 10)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), frontend.Total)
+	assert.Equal(t, "rsc-truth", frontend.List[0].Slug)
+
+	backend, err := svc.ListPosts("Backend", "", "latest", 1, 10)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), backend.Total)
+	assert.Equal(t, "distributed-scheduler", backend.List[0].Slug)
+
+	// 再查一次 Frontend：这次应命中缓存，且仍是 Frontend 的结果
+	again, err := svc.ListPosts("Frontend", "", "latest", 1, 10)
+	require.NoError(t, err)
+	assert.Equal(t, "rsc-truth", again.List[0].Slug)
 }
 
 func TestPostService_GetPost(t *testing.T) {

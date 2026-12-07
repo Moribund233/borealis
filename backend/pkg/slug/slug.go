@@ -16,10 +16,11 @@ var (
 	trimHyphen = regexp.MustCompile(`^-+|-+$`)
 )
 
-// Generate 将标题转换为 URL 友好的 slug。
+// Generate 把标题转成 URL 友好的 slug。
 //
-// 转换规则：小写、保留中文字符、将其他非字母数字字符替换为连字符、
-// 多个连字符合并、去除首尾连字符。
+// 规则：整体转小写、保留汉字、其余非字母数字字符折叠成连字符、多连字符合并、
+// 去掉首尾连字符。标题全部由符号组成时会得到空串，调用方需自行兜底；
+// 需要唯一性时改用 GenerateWithSuffix。本函数不做长度限制。
 func Generate(title string) string {
 	s := strings.ToLower(title)
 	s = normalizeRunes(s)
@@ -29,9 +30,12 @@ func Generate(title string) string {
 	return s
 }
 
-// GenerateWithSuffix 生成 slug，若基础 slug 已被占用，则追加短后缀。
+// GenerateWithSuffix 生成 slug，基础形式被占用时追加数字后缀。
 //
-// exists 函数用于检查 slug 是否已存在。
+// exists 由调用方注入，通常包一层数据库唯一性查询；它会被反复调用，因此不要传入
+// 有副作用的函数，也注意它会被调用多次。后缀从 2 开始递增到 999，全部占用时
+// 退回不加后缀的 base（此时一定会冲突，调用方需自行处理唯一约束报错）。
+// 标题无法生成有效 slug 时基础形式固定为 "post"。
 func GenerateWithSuffix(title string, exists func(string) bool) string {
 	base := Generate(title)
 	if base == "" {

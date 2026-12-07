@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/molder/borealis/internal/dto"
+	"github.com/molder/borealis/internal/model"
 	"github.com/molder/borealis/internal/repository"
 	"github.com/molder/borealis/internal/testutil"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +22,7 @@ func newAdminAssetService(t *testing.T) (*AdminAssetService, string) {
 	db := testutil.NewTestDB(t)
 	uploadDir := t.TempDir()
 	repo := repository.NewAssetRepository(db)
-	return NewAdminAssetService(repo, uploadDir, 1024*1024, "/uploads"), uploadDir
+	return NewAdminAssetService(repo, db, uploadDir, 1024*1024, "/uploads"), uploadDir
 }
 
 func makeMultipartFile(t *testing.T, filename, content string) *multipart.FileHeader {
@@ -50,7 +51,7 @@ func TestAdminAssetService_Upload(t *testing.T) {
 	svc, uploadDir := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "hello.png", "fake image content")
 
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 	require.Len(t, items, 1)
 
@@ -75,7 +76,7 @@ func TestAdminAssetService_Upload_URLUsesForwardSlash(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "hello.png", "fake image content")
 
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 	require.Len(t, items, 1)
 
@@ -104,7 +105,7 @@ func TestAdminAssetService_Upload_Markdown(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "note.md", "# Hello")
 
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 	require.Len(t, items, 1)
 	assert.Equal(t, "note.md", items[0].FileName)
@@ -115,7 +116,7 @@ func TestAdminAssetService_Upload_DisallowedType(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "malware.exe", "MZ")
 
-	_, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	_, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "file type not allowed")
 }
@@ -124,11 +125,11 @@ func TestAdminAssetService_Upload_ExceedsMaxSize(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	uploadDir := t.TempDir()
 	repo := repository.NewAssetRepository(db)
-	svc := NewAdminAssetService(repo, uploadDir, 5, "/uploads")
+	svc := NewAdminAssetService(repo, db, uploadDir, 5, "/uploads")
 
 	fh := makeMultipartFile(t, "big.png", "this is more than five bytes")
 
-	_, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	_, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "exceeds max upload size")
 }
@@ -137,7 +138,7 @@ func TestAdminAssetService_List(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh1 := makeMultipartFile(t, "a.png", "a")
 	fh2 := makeMultipartFile(t, "b.md", "b")
-	_, err := svc.Upload([]*multipart.FileHeader{fh1, fh2}, "admin-1")
+	_, err := svc.Upload([]*multipart.FileHeader{fh1, fh2}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 
 	result, err := svc.List(dto.AdminAssetListRequest{Page: 1, PageSize: 10})
@@ -149,7 +150,7 @@ func TestAdminAssetService_List(t *testing.T) {
 func TestAdminAssetService_Delete(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "delete-me.png", "content")
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 
 	localPath, err := svc.LocalPathFromURL(items[0].URL)
@@ -166,7 +167,7 @@ func TestAdminAssetService_Delete(t *testing.T) {
 func TestAdminAssetService_GetByFileKey(t *testing.T) {
 	svc, _ := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "find-me.png", "x")
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 
 	asset, err := svc.GetByFileKey(items[0].FileKey)
@@ -177,7 +178,7 @@ func TestAdminAssetService_GetByFileKey(t *testing.T) {
 func TestAdminAssetService_LocalPath(t *testing.T) {
 	svc, uploadDir := newAdminAssetService(t)
 	fh := makeMultipartFile(t, "local.png", "x")
-	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1")
+	items, err := svc.Upload([]*multipart.FileHeader{fh}, "admin-1", model.AssetKindGeneral)
 	require.NoError(t, err)
 
 	localPath, err := svc.LocalPath(items[0].FileKey)

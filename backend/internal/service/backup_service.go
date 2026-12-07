@@ -3,7 +3,6 @@ package service
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -19,68 +18,74 @@ import (
 type AdminBackupService struct {
 	db          *gorm.DB
 	backupDir   string
-	dbPath      string
 	postRepo    *repository.PostRepository
 	projectRepo *repository.ProjectRepository
 	tagRepo     *repository.TagRepository
 	commentRepo *repository.CommentRepository
+	// cache 供恢复后整体失效公开缓存；为 nil 时跳过（只影响缓存新鲜度）。
+	cache *SiteCache
 }
 
-// NewAdminBackupService 创建 AdminBackupService 实例。
+// NewAdminBackupService 绑定依赖并返回 AdminBackupService 实例，自身不发起 IO。
+//
+// cache 只用于恢复后的缓存失效，传 nil 时恢复仍然可用，只是公开接口可能短暂
+// 读到恢复前的旧缓存（直到 TTL 过期）。
 func NewAdminBackupService(
 	db *gorm.DB,
-	backupDir, dbPath string,
+	backupDir string,
 	postRepo *repository.PostRepository,
 	projectRepo *repository.ProjectRepository,
 	tagRepo *repository.TagRepository,
 	commentRepo *repository.CommentRepository,
+	cache *SiteCache,
 ) *AdminBackupService {
 	return &AdminBackupService{
 		db:          db,
 		backupDir:   backupDir,
-		dbPath:      dbPath,
 		postRepo:    postRepo,
 		projectRepo: projectRepo,
 		tagRepo:     tagRepo,
 		commentRepo: commentRepo,
+		cache:       cache,
 	}
 }
 
-// CreateBackup 创建数据库文件的备份副本。
+// CreateBackup 用 SQLite 的 VACUUM INTO 生成一份一致快照，返回备份元信息。
+//
+// 相比直接复制数据库文件，VACUUM INTO 会在读事务里生成快照，服务运行期间有写入
+// 也不会拷到半条事务；它同样适用于内存库与 WAL 模式。文件名带纳秒，连续调用不会
+// 因为落在同一秒而互相覆盖。备份目录不存在时会被创建。
 func (s *AdminBackupService) CreateBackup() (*dto.BackupItem, error) {
 	if err := os.MkdirAll(s.backupDir, 0o755); err != nil {
 		return nil, fmt.Errorf("failed to create backup directory: %w", err)
 	}
 
 	now := time.Now()
-	backupName := fmt.Sprintf("borealis-backup-%s.db", now.Format("2006-01-02-150405"))
+	backupName := fmt.Sprintf("borealis-backup-%s.db", now.Format("2006-01-02-150405.000000000"))
 	backupPath := filepath.Join(s.backupDir, backupName)
 
-	src, err := os.Open(s.dbPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open database file: %w", err)
+	if err := s.db.Exec("VACUUM INTO ?", backupPath).Error; err != nil {
+		return nil, fmt.Errorf("failed to create backup: %w", err)
 	}
-	defer src.Close()
 
-	dst, err := os.Create(backupPath)
+	info, err := os.Stat(backupPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create backup file: %w", err)
-	}
-	defer dst.Close()
-
-	written, err := io.Copy(dst, src)
-	if err != nil {
-		return nil, fmt.Errorf("failed to copy database file: %w", err)
+		return nil, fmt.Errorf("failed to stat backup file: %w", err)
 	}
 
 	return &dto.BackupItem{
 		FileName:  backupName,
-		FileSize:  written,
+		FileSize:  info.Size(),
 		CreatedAt: now.Format("2006-01-02 15:04:05"),
 	}, nil
 }
 
-// ListBackups 列出所有备份文件。
+// ListBackups 列出备份目录下的所有普通文件，按 CreatedAt 字符串倒序。
+//
+// 不按扩展名或文件名过滤：备份目录里手放进去的任意文件都会被当成备份列出来，
+// 因为 CreatedAt 取自文件的 mtime 而非文件名里的时间。目录不存在时会先创建，
+// 因此首次调用恒为空列表而不是报错。单个文件取不到 info 时静默跳过，不影响其余
+// 条目；整体读目录失败才返回 error。空目录返回 nil 切片（不是空切片）。
 func (s *AdminBackupService) ListBackups() ([]dto.BackupItem, error) {
 	if err := os.MkdirAll(s.backupDir, 0o755); err != nil {
 		return nil, fmt.Errorf("failed to create backup directory: %w", err)
@@ -114,7 +119,11 @@ func (s *AdminBackupService) ListBackups() ([]dto.BackupItem, error) {
 	return backups, nil
 }
 
-// GetBackupPath 返回备份文件的完整路径，供下载使用。
+// GetBackupPath 把文件名解析成备份目录下的绝对路径，供下载使用。
+//
+// 做两层路径穿越防护：先拒绝含 ".." 的文件名，再用 filepath.Rel 确认解析结果
+// 仍在备份目录内。**不检查文件是否真实存在**，因此本方法返回成功不代表可以
+// 下载，打开文件时的错误由调用方处理。校验失败返回的错误信息可直接展示给用户。
 func (s *AdminBackupService) GetBackupPath(fileName string) (string, error) {
 	if fileName == "" || containsPathTraversal(fileName) {
 		return "", fmt.Errorf("invalid backup file name")
@@ -138,7 +147,11 @@ func (s *AdminBackupService) GetBackupPath(fileName string) (string, error) {
 	return absPath, nil
 }
 
-// ExportData 导出所有数据为 JSON。
+// ExportData 汇总文章、项目、标签与评论，组装成可序列化的导出结构。
+//
+// 只导出展示与重建内容所需的部分字段，不含 ID、时间戳、标签关联等——因此这份
+// 数据是给人看的快照，不能直接回灌恢复。评论里的 PostID 是内部 UUID，脱离原库
+// 没有意义。任一表查询失败即整体返回错误，不做部分导出。
 func (s *AdminBackupService) ExportData() (*dto.ExportData, error) {
 	export := &dto.ExportData{}
 
@@ -203,7 +216,10 @@ func (s *AdminBackupService) ExportData() (*dto.ExportData, error) {
 	return export, nil
 }
 
-// DeleteBackup 删除备份文件。
+// DeleteBackup 删除指定的备份文件。
+//
+// 文件名同样经过 GetBackupPath 的穿越校验；文件不存在时返回 os 的原始错误，
+// 不会被翻译成"已删除"，调用方需按错误判断。
 func (s *AdminBackupService) DeleteBackup(fileName string) error {
 	path, err := s.GetBackupPath(fileName)
 	if err != nil {
@@ -212,7 +228,10 @@ func (s *AdminBackupService) DeleteBackup(fileName string) error {
 	return os.Remove(path)
 }
 
-// ExportJSON 导出数据为 JSON 字节。
+// ExportJSON 把 ExportData 的结果序列化成带两空格缩进的 JSON 字节。
+//
+// 没有结构体体标签控制字段名的话这里就是 dto.ExportData 的默认 JSON 形态，
+// 调用方不要依赖字段顺序。导出失败（任何一张表查不了）与序列化失败都返回 error。
 func (s *AdminBackupService) ExportJSON() ([]byte, error) {
 	data, err := s.ExportData()
 	if err != nil {

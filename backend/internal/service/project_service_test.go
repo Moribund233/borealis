@@ -14,10 +14,11 @@ func TestProjectService_ListProjects(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	svc := NewProjectService(repository.NewProjectRepository(db), NewSiteCache())
-	projects, err := svc.ListProjects("")
+	result, err := svc.ListProjects("", 1, 10)
 	require.NoError(t, err)
-	assert.Len(t, projects, 7)
-	assert.Equal(t, "scheduler", projects[0].Slug)
+	assert.Equal(t, int64(7), result.Total)
+	assert.Len(t, result.List, 7)
+	assert.Equal(t, "scheduler", result.List[0].Slug)
 }
 
 func TestProjectService_ListProjects_ByLanguage(t *testing.T) {
@@ -25,9 +26,9 @@ func TestProjectService_ListProjects_ByLanguage(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	svc := NewProjectService(repository.NewProjectRepository(db), NewSiteCache())
-	projects, err := svc.ListProjects("Python")
+	result, err := svc.ListProjects("Python", 1, 10)
 	require.NoError(t, err)
-	assert.Len(t, projects, 2)
+	assert.Len(t, result.List, 2)
 }
 
 func TestProjectService_GetFeaturedProject(t *testing.T) {

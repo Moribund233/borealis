@@ -22,15 +22,18 @@ func TestSiteService_GetSiteInfo(t *testing.T) {
 
 	info, err := svc.GetSiteInfo()
 	require.NoError(t, err)
-	assert.Equal(t, "~/dev/blog", info.Title)
+	assert.Equal(t, "Borealis", info.Title)
 	assert.Equal(t, "Nexus Chen", info.Author.Name)
-	assert.Equal(t, "DDIA", info.Author.Reading)
-	assert.Equal(t, "Shipping v2.5", info.Author.Status)
+	assert.Equal(t, "Designing Data-Intensive Applications", info.Author.Reading)
+	assert.Equal(t, "正在做 v2.5", info.Author.Status)
 	assert.Equal(t, "42", info.Stats.Posts)
 	assert.Len(t, info.Social, 4)
-	assert.Equal(t, "dev", info.Path.User)
+	assert.Equal(t, "18°", info.Weather.Temperature)
+	assert.Equal(t, "上海", info.Weather.City)
+	assert.Equal(t, "晴", info.Weather.Condition)
+	assert.Equal(t, "简单是可靠的前提。", info.DailyQuote.Text)
+	assert.Equal(t, "Edsger W. Dijkstra", info.DailyQuote.Author)
 	assert.Len(t, info.TechStack, 7)
-	assert.Len(t, info.BootLines, 6)
 	assert.Equal(t, "12", info.ProjectStats.Total)
 	assert.Equal(t, 24, info.GhStats.Repos)
 	assert.Len(t, info.Languages, 5)
@@ -88,13 +91,13 @@ func TestSiteService_GetNavigation(t *testing.T) {
 
 	nav := svc.GetNavigation()
 	require.NotNil(t, nav)
-	assert.Len(t, nav["explorer"], 4)
-	assert.Len(t, nav["links"], 3)
+	assert.Len(t, nav["explorer"], 5)
+	assert.Len(t, nav["links"], 1)
 
 	// 验证缓存
 	cached, ok := cache.GetNavigation()
 	require.True(t, ok)
-	assert.Len(t, cached["explorer"], 4)
+	assert.Len(t, cached["explorer"], 5)
 }
 
 func TestSiteService_GetNavigation_Custom(t *testing.T) {

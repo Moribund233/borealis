@@ -15,13 +15,13 @@ func TestAdminSettingsService_GetSettings_Default(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	cfgRepo := repository.NewSiteConfigRepository(db)
-	svc := NewAdminSettingsService(cfgRepo)
+	svc := NewAdminSettingsService(cfgRepo, nil)
 
 	settings, err := svc.GetSettings()
 	require.NoError(t, err)
 	assert.True(t, settings.RSS)
 	assert.True(t, settings.Comments)
-	assert.Equal(t, "~/dev/blog", settings.SEO.Title)
+	assert.Equal(t, "Borealis", settings.SEO.Title)
 }
 
 func TestAdminSettingsService_UpdateAndGet(t *testing.T) {
@@ -29,7 +29,7 @@ func TestAdminSettingsService_UpdateAndGet(t *testing.T) {
 	testutil.SeedTestDB(t, db)
 
 	cfgRepo := repository.NewSiteConfigRepository(db)
-	svc := NewAdminSettingsService(cfgRepo)
+	svc := NewAdminSettingsService(cfgRepo, nil)
 
 	require.NoError(t, svc.UpdateSettings(dto.AdminSystemSettings{
 		SEO: dto.AdminSEOSettings{

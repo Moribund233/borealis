@@ -80,6 +80,46 @@ func TestAdminRepository_ExistsByUsername(t *testing.T) {
 	assert.False(t, exists)
 }
 
+func TestAdminRepository_ExistsByUsernameExceptID(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewAdminRepository(db)
+	admin, err := repo.FindByUsername("admin")
+	require.NoError(t, err)
+
+	exists, err := repo.ExistsByUsernameExceptID("admin", admin.ID)
+	require.NoError(t, err)
+	assert.False(t, exists, "排除自身后不应再判定为占用")
+
+	exists, err = repo.ExistsByUsernameExceptID("admin", "another-id")
+	require.NoError(t, err)
+	assert.True(t, exists)
+}
+
+func TestAdminRepository_FindAll(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	repo := NewAdminRepository(db)
+
+	hash, err := bcrypt.GenerateFromPassword([]byte("editor123"), bcrypt.DefaultCost)
+	require.NoError(t, err)
+	require.NoError(t, repo.Create(&model.Admin{
+		Username: "editor", PasswordHash: string(hash), Role: model.AdminRoleEditor,
+	}))
+
+	admins, err := repo.FindAll()
+	require.NoError(t, err)
+	require.Len(t, admins, 2)
+
+	usernames := make([]string, 0, len(admins))
+	for _, a := range admins {
+		usernames = append(usernames, a.Username)
+	}
+	assert.ElementsMatch(t, []string{"admin", "editor"}, usernames)
+}
+
 func TestAdminRepository_Count(t *testing.T) {
 	db := testutil.NewTestDB(t)
 

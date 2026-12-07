@@ -11,17 +11,32 @@ import (
 	"github.com/molder/borealis/internal/dto"
 )
 
+// ghCalendarResponse 是 gh-calendar 接口的原始响应结构。
+//
+// Contributions 按周分组：外层是周，内层是该周内的逐日数据，保留嵌套便于前端直接按
+// 列渲染贡献图。
 type ghCalendarResponse struct {
-	Total         int                       `json:"total"`
-	Contributions [][]ghCalendarDay         `json:"contributions"`
+	Total         int               `json:"total"`
+	Contributions [][]ghCalendarDay `json:"contributions"`
 }
 
+// ghCalendarDay 是贡献图里的单日数据，Intensity 为上游给出的贡献强度档位
+// （取值随上游定义，本服务只做透传，不解析也不校验）。
 type ghCalendarDay struct {
 	Date      string `json:"date"`
 	Count     int    `json:"count"`
 	Intensity string `json:"intensity"`
 }
 
+// ContributionService 抓取并缓存 GitHub 贡献日历。
+//
+// 数据源是第三方服务 gh-calendar.rschristian.dev，按用户名取贡献图；结果在进程内
+// 缓存 6 小时，过期后由下一次 Get 触发刷新。缓存是单份的，SetUsername 切换用户名
+// 会立即丢弃旧缓存。
+//
+// 设计上刻意不把上游故障暴露给调用方：刷新失败时退回旧缓存，没有旧缓存时返回空
+// 日历。代价是调用方无法区分"数据是最新的"与"数据是上次的"——需要判断新鲜度时
+// 只能用 Status 里的 NextRefresh。
 type ContributionService struct {
 	mu       sync.RWMutex
 	username string
@@ -30,6 +45,10 @@ type ContributionService struct {
 	ttl      time.Duration
 }
 
+// NewContributionService 创建贡献日历服务，并绑定初始用户名。
+//
+// 缓存过期时间固定为 6 小时，不接受调用方配置；username 允许为空，此时首次抓取
+// 会请求到空用户名的地址并失败，最终返回空日历。
 func NewContributionService(username string) *ContributionService {
 	return &ContributionService{
 		username: username,
@@ -37,6 +56,10 @@ func NewContributionService(username string) *ContributionService {
 	}
 }
 
+// SetUsername 更新抓取的 GitHub 用户名。
+//
+// 用户名没有变化时什么都不做；一旦变化就清空缓存，使下一次 Get 立即重新抓取。
+// 本方法不触发刷新，也不校验用户名是否存在。
 func (s *ContributionService) SetUsername(username string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -46,6 +69,10 @@ func (s *ContributionService) SetUsername(username string) {
 	}
 }
 
+// Get 返回贡献日历，缓存有效时直接命中，否则回源刷新。
+//
+// 成功时总返回非 nil 的日历；上游不可用时返回旧缓存或空日历，err 恒为 nil，
+// 因此调用方拿到 200 不代表数据是新的。
 func (s *ContributionService) Get() (*dto.ContributionCalendar, error) {
 	s.mu.RLock()
 	if s.cached != nil && time.Now().Before(s.expires) {
@@ -58,6 +85,11 @@ func (s *ContributionService) Get() (*dto.ContributionCalendar, error) {
 	return s.Refresh()
 }
 
+// Refresh 强制回源抓取贡献日历并刷新缓存。
+//
+// 抓取失败时不会向上抛错：有旧缓存则原样返回旧缓存（过期时间不延长，下次调用仍会
+// 重试），没有旧缓存则返回一份 Total 为 0 的空日历。只有成功抓取才会更新缓存与
+// 过期时间。
 func (s *ContributionService) Refresh() (*dto.ContributionCalendar, error) {
 	cal, err := s.fetch()
 	if err != nil {
@@ -81,6 +113,10 @@ func (s *ContributionService) Refresh() (*dto.ContributionCalendar, error) {
 	return cal, nil
 }
 
+// Status 返回后台展示用的贡献日历状态快照。
+//
+// AutoRefresh 恒为 true，只是该能力的存在标记，不反映是否真有刷新在进行。
+// 从未成功抓取过时 Total 为 0、CachedAt 与 NextRefresh 为空字符串。
 func (s *ContributionService) Status() *dto.AdminContributionStatus {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -97,6 +133,10 @@ func (s *ContributionService) Status() *dto.AdminContributionStatus {
 	return status
 }
 
+// fetch 调用 gh-calendar 第三方接口抓取贡献日历。
+//
+// 请求带 15 秒超时与自定的 User-Agent；非 200 状态码、网络错误、响应解析失败都会
+// 返回 error，由 Refresh 决定是否降级。本方法不加锁，调用方需自行处理并发。
 func (s *ContributionService) fetch() (*dto.ContributionCalendar, error) {
 	url := fmt.Sprintf("https://gh-calendar.rschristian.dev/user/%s", s.username)
 	req, err := http.NewRequest("GET", url, nil)

@@ -7,7 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// RequestLogger 记录每个 HTTP 请求的方法、路径、状态码和耗时。
+// RequestLogger 记录每个请求的方法、路径、状态码与耗时。
+//
+// 在 c.Next() 之后统计，因此耗时包含整个下游处理链；
+// 有查询串时会把 raw query 拼回路径，便于从日志还原具体的筛选条件。
 func RequestLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()

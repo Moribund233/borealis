@@ -12,12 +12,12 @@ type AdminSiteHandler struct {
 	siteService *service.AdminSiteService
 }
 
-// NewAdminSiteHandler 创建 AdminSiteHandler 实例。
+// NewAdminSiteHandler 绑定依赖并返回 AdminSiteHandler 实例，自身不发起 IO。
 func NewAdminSiteHandler(siteService *service.AdminSiteService) *AdminSiteHandler {
 	return &AdminSiteHandler{siteService: siteService}
 }
 
-// GetSiteConfig 返回完整站点配置。
+// GetSiteConfig 返回后台站点配置，字段语义见 service.GetSiteConfig。
 func (h *AdminSiteHandler) GetSiteConfig(c *gin.Context) {
 	config, err := h.siteService.GetSiteConfig()
 	if err != nil {
@@ -27,7 +27,10 @@ func (h *AdminSiteHandler) GetSiteConfig(c *gin.Context) {
 	response.OK(c, config)
 }
 
-// UpdateSiteConfig 更新站点配置。
+// UpdateSiteConfig 整体覆盖站点配置，不做字段级合并。
+//
+// 请求体是完整的 AdminSiteConfig：没传的字段会被写成空串而不是保留原值，
+// 因此前端必须先拉一次 GetSiteConfig 再在完整对象上改。
 func (h *AdminSiteHandler) UpdateSiteConfig(c *gin.Context) {
 	var req dto.AdminSiteConfig
 	if err := c.ShouldBindJSON(&req); err != nil {

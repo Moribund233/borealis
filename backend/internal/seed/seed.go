@@ -61,7 +61,11 @@ func Run(db *gorm.DB, cfg *config.Config, force bool) error {
 	return nil
 }
 
-// isDBEmpty 以 posts 表是否有数据作为“数据库是否为空”的判断依据。
+// isDBEmpty 用 posts 表是否为空来代表"数据库是否为空"。
+//
+// 只看 posts 是刻意的简化：有文章就认为已经初始化过，因此一个只有站点配置或
+// 标签、还没写文章的新库仍会被当成空库再灌一次 seed。只统计未软删除的行，
+// 但计数本身包含草稿。
 func isDBEmpty(db *gorm.DB) (bool, error) {
 	var count int64
 	if err := db.Model(&model.Post{}).Count(&count).Error; err != nil {
@@ -70,7 +74,11 @@ func isDBEmpty(db *gorm.DB) (bool, error) {
 	return count == 0, nil
 }
 
-// clearTables 清空 seed 涉及的数据表。仅在 force 模式下使用。
+// clearTables 清空 seed 会重建的数据表，只在 force 模式下调用。
+//
+// 走 Delete 而非 DROP，所以是软删除：行还在，只是 deleted_at 被填上。删除涉及
+// 关联表，SQLite 下靠临时关闭 foreign_keys 绕开顺序问题；这个 PRAGMA 是连接级的，
+// 事务里改完立刻恢复。admin 与 comments 不在清理范围内。
 func clearTables(db *gorm.DB) error {
 	// SQLite 下关闭外键检查，避免关联表清理顺序问题。
 	return db.Transaction(func(tx *gorm.DB) error {
@@ -89,7 +97,12 @@ func clearTables(db *gorm.DB) error {
 	})
 }
 
-// execSeedSQL 读取 SQL seed 文件并按语句逐条执行。
+// execSeedSQL 逐行读取 SQL 文本，按行尾分号切分语句后依次执行。
+//
+// 切分规则很朴素：跳过空行与 "--" 开头的整行注释，把行拼起来，遇到以 ';' 结尾
+// 的行就当成一条完整语句。这要求 seed.sql 中每条语句都以分号结束且分号位于行尾，
+// 多行字符串里出现行尾分号会被错误切断。失败时报出出错语句所在的行号与原文，
+// 便于定位；只执行第一条失败的语句之前的部分，不做回滚。
 func execSeedSQL(db *gorm.DB, path string) error {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
