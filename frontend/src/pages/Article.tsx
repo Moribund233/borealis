@@ -21,9 +21,9 @@ function CodeBlock({ language, value }: { language?: string; value: string }) {
     <div className="bg-surface-2 border border-border rounded-lg my-6 overflow-hidden">
       <div className="bg-surface-3 px-4 py-1.5 font-mono text-[11px] text-text-dim border-b border-border flex items-center gap-2">
         <div className="flex gap-1">
-          <div className="w-2 h-2 rounded-full bg-[#ff5f57]" />
-          <div className="w-2 h-2 rounded-full bg-[#febc2e]" />
-          <div className="w-2 h-2 rounded-full bg-[#28c840]" />
+          <div className="w-2 h-2 rounded-full bg-mac-red" />
+          <div className="w-2 h-2 rounded-full bg-mac-yellow" />
+          <div className="w-2 h-2 rounded-full bg-mac-green" />
         </div>
         <span className="ml-auto text-purple">{language ?? 'code'}</span>
         <span className="cursor-pointer hover:text-cyan" onClick={() => navigator.clipboard.writeText(value)}>

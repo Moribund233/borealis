@@ -45,7 +45,7 @@ function Sidebar({ currentPath, isOpen, onClose }: { currentPath: string; isOpen
   return (
     <>
       {isOpen && (
-        <div className="fixed inset-0 bg-black/60 z-20 md:hidden" onClick={onClose} />
+        <div className="fixed inset-0 bg-[var(--overlay)] z-20 md:hidden" onClick={onClose} />
       )}
       <aside className={`
         overflow-y-auto border-r border-border bg-surface-2
@@ -132,9 +132,9 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
         <Menu className="w-4 h-4" />
       </button>
       <div className="flex gap-1.5 max-sm:hidden">
-        <span className="w-3 h-3 rounded-full" style={{ background: '#ff5f57' }} />
-        <span className="w-3 h-3 rounded-full" style={{ background: '#febc2e' }} />
-        <span className="w-3 h-3 rounded-full" style={{ background: '#28c840' }} />
+        <span className="w-3 h-3 rounded-full" style={{ background: 'rgb(var(--mac-red))' }} />
+        <span className="w-3 h-3 rounded-full" style={{ background: 'rgb(var(--mac-yellow))' }} />
+        <span className="w-3 h-3 rounded-full" style={{ background: 'rgb(var(--mac-green))' }} />
       </div>
       <div className="flex-1 text-center">
         <span className="text-green">borealis</span>
@@ -146,7 +146,7 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
         <span className="text-text-dim ml-2 max-sm:hidden">./manage.sh — {label}</span>
       </div>
       <div className="flex items-center gap-2 max-sm:hidden">
-        <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_6px_#05ffa1] animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_6px_rgb(var(--green)_/_0.8)] animate-pulse" />
         <span className="text-green">{t('admin.statusbar.online')}</span>
         <span className="text-text-dim">v2.4.1</span>
       </div>

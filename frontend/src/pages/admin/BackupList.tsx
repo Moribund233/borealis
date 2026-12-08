@@ -175,7 +175,7 @@ export default function BackupList() {
       </div>
 
       {restoreTarget && (
-        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-[var(--overlay)] backdrop-blur-sm p-4"
           onClick={e => { if (e.target === e.currentTarget) setRestoreTarget(null); }}>
           <div className="w-full max-w-md bg-surface-2 border border-border rounded-lg p-5 font-mono text-xs" role="dialog" aria-label={t('backup.restore')}
             style={{ background: 'rgb(var(--surface-2))' }}>

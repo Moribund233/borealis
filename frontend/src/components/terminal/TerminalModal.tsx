@@ -285,20 +285,20 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[9998] flex items-center justify-center bg-[var(--overlay)] backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-[640px] max-w-[92vw] max-h-[84vh] bg-surface border border-border rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col">
+      <div className="w-[640px] max-w-[92vw] max-h-[84vh] bg-surface border border-border rounded-lg shadow-modal overflow-hidden flex flex-col">
         {/* Titlebar */}
         <div className="flex items-center gap-2.5 px-4 py-2.5 bg-surface-2 border-b border-border">
           <div className="flex gap-2 shrink-0">
             <button
               onClick={onClose}
-              className="w-3 h-3 rounded-full bg-[#ff5f56] hover:brightness-110"
+              className="w-3 h-3 rounded-full bg-mac-red hover:brightness-110"
               aria-label="close"
             />
-            <div className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
-            <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
+            <div className="w-3 h-3 rounded-full bg-mac-yellow" />
+            <div className="w-3 h-3 rounded-full bg-mac-green" />
           </div>
           <div className="flex-1 text-center text-xs font-mono text-text-dim">
             nexus@borealis: ~ — auth_admin.py
@@ -308,7 +308,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         {/* Body */}
         <div
           ref={bodyRef}
-          className="flex-1 min-h-[300px] max-h-[60vh] overflow-y-auto p-5 font-mono text-sm leading-relaxed text-[#00ff41]"
+          className="flex-1 min-h-[300px] max-h-[60vh] overflow-y-auto p-5 font-mono text-sm leading-relaxed text-term"
         >
           <ASCIIArtBlock
             svgUrl={LOGO_URL}
@@ -331,7 +331,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
                 type="text"
                 value={command}
                 onChange={e => setCommand(e.target.value)}
-                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                className="flex-1 bg-transparent border-none outline-none text-term font-mono text-sm p-0 ml-1"
                 autoFocus
               />
             </form>
@@ -345,7 +345,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                className="flex-1 bg-transparent border-none outline-none text-term font-mono text-sm p-0 ml-1"
                 autoFocus
               />
             </form>
@@ -358,7 +358,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
                 ref={inputRef}
                 name="confirm"
                 type="text"
-                className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+                className="flex-1 bg-transparent border-none outline-none text-term font-mono text-sm p-0 ml-1"
                 autoFocus
               />
             </form>

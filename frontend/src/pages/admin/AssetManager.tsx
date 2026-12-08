@@ -188,7 +188,7 @@ export default function AssetManager() {
 
       {/* 删除确认：展示资源引用，避免误删被文章/项目引用的图片 */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-[var(--overlay)] backdrop-blur-sm p-4"
           onClick={e => { if (e.target === e.currentTarget) setDeleteTarget(null); }}>
           <div className="w-full max-w-md bg-surface-2 border border-border rounded-lg p-5 font-mono text-xs" role="dialog" aria-label={t('action.delete')}
             style={{ background: 'rgb(var(--surface-2))' }}>

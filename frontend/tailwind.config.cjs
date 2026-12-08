@@ -30,6 +30,20 @@ module.exports = {
         pink: channel('--pink'),
         orange: channel('--orange'),
         red: channel('--red'),
+        // 终端正文字色：深色主题是荧光绿，浅色主题换成可读的深绿
+        term: channel('--term-green'),
+        // macOS 窗口三色圆点
+        mac: {
+          red: channel('--mac-red'),
+          yellow: channel('--mac-yellow'),
+          green: channel('--mac-green'),
+        },
+      },
+      boxShadow: {
+        // 弹层与窗体的投影也走变量：浅色主题用带蓝调的半透明，不是纯黑
+        modal: 'var(--shadow-modal)',
+        pop: 'var(--shadow-pop)',
+        card: 'var(--shadow-card)',
       },
       gridTemplateColumns: {
         '26': 'repeat(26, minmax(0, 1fr))',

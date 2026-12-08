@@ -17,15 +17,19 @@ export interface SysInfoItem {
 
 const CHAR_RAMP = '  .·⋆✧✦✶✹★';
 
+// 调色板走 CSS 变量，跟随明暗主题切换；键名是 neofetch 风格的标签色。
 const COLOR_MAP: Record<string, string> = {
-  c: '#00d4ff',
-  g: '#05ffa1',
-  p: '#b967ff',
-  d: '#5a6785',
-  y: '#ffcb6b',
-  r: '#ff5370',
-  w: '#c8d3e8',
+  c: 'rgb(var(--cyan))',
+  g: 'rgb(var(--green))',
+  p: 'rgb(var(--purple))',
+  d: 'rgb(var(--text-dim))',
+  y: 'rgb(var(--yellow))',
+  r: 'rgb(var(--red))',
+  w: 'rgb(var(--text))',
 };
+
+/** 空格/空块用透明色，避免在浅色主题下透出深色小块。 */
+const BLANK_COLOR = 'transparent';
 
 function parseColorTags(text: string): InfoPart[] {
   const parts: InfoPart[] = [];
@@ -95,7 +99,7 @@ function svgTextToASCII(
         const h = Math.min(blockH, sy - y);
 
         if (w <= 0 || h <= 0) {
-          lineChars.push({ ch: ' ', color: 'rgb(12,14,23)' });
+          lineChars.push({ ch: ' ', color: BLANK_COLOR });
           continue;
         }
 
@@ -112,11 +116,10 @@ function svgTextToASCII(
         idx = Math.max(0, Math.min(CHAR_RAMP.length - 1, idx));
         const ch = CHAR_RAMP[idx];
 
-        const density = avgAlpha;
-        const r = Math.round(0 + density * 220);
-        const g = Math.round(180 + density * 75);
-        const b = Math.round(220 + density * 35);
-        lineChars.push({ ch, color: `rgb(${r},${g},${b})` });
+        // 密度直接映射成主题青色的不透明度：既保留了明暗层次，
+        // 又不用写死 RGB，浅色主题下自动跟着变深。
+        const density = Math.max(0.12, avgAlpha);
+        lineChars.push({ ch, color: `rgb(var(--cyan) / ${density.toFixed(3)})` });
       }
       lines.push(lineChars);
     }
@@ -174,7 +177,7 @@ export default function ASCIIArtBlock({
         if (cancelled) return;
         if (err || !lines || lines.length === 0) {
           setError(err || 'empty art');
-          setArtLines(FALLBACK_LOGO.map(line => line.split('').map(ch => ({ ch, color: '#00d4ff' }))));
+          setArtLines(FALLBACK_LOGO.map(line => line.split('').map(ch => ({ ch, color: 'rgb(var(--cyan))' }))));
         } else {
           setArtLines(lines);
         }
@@ -192,7 +195,7 @@ export default function ASCIIArtBlock({
         .catch((e: Error) => {
           if (cancelled) return;
           setError(e.message);
-          setArtLines(FALLBACK_LOGO.map(line => line.split('').map(ch => ({ ch, color: '#00d4ff' }))));
+          setArtLines(FALLBACK_LOGO.map(line => line.split('').map(ch => ({ ch, color: 'rgb(var(--cyan))' }))));
           onReady?.();
         });
     } else {
@@ -211,7 +214,7 @@ export default function ASCIIArtBlock({
     for (let i = 0; i < maxRows; i++) {
       const art = i < artLines.length ? [...artLines[i]] : [];
       while (art.length < artWidth) {
-        art.push({ ch: ' ', color: 'rgb(12,14,23)' });
+        art.push({ ch: ' ', color: BLANK_COLOR });
       }
       const infoItem = info[i];
       const infoParts: InfoPart[] = infoItem

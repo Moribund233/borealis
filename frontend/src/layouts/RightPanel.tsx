@@ -39,7 +39,7 @@ export default function RightPanel({ isOpen, onClose, onOpenTerminal }: RightPan
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-20"
+          className="fixed inset-0 bg-[var(--overlay)] z-20"
           onClick={onClose}
         />
       )}

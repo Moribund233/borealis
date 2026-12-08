@@ -15,9 +15,9 @@ export default function Titlebar({ onMenuClick, onPanelClick }: TitlebarProps) {
   return (
     <div className="flex items-center gap-4 px-3 h-9 bg-surface-2 border-b border-border text-xs text-text-dim shrink-0">
       <div className="flex gap-1.5">
-        <div className="w-3 h-3 rounded-full bg-[#ff5f57]" />
-        <div className="w-3 h-3 rounded-full bg-[#febc2e]" />
-        <div className="w-3 h-3 rounded-full bg-[#28c840]" />
+        <div className="w-3 h-3 rounded-full bg-mac-red" />
+        <div className="w-3 h-3 rounded-full bg-mac-yellow" />
+        <div className="w-3 h-3 rounded-full bg-mac-green" />
       </div>
 
       <button

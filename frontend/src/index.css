@@ -37,6 +37,18 @@
   --cursor-glow: rgba(0, 140, 170, 0.12);
   --boot-bar: #d7dee9;
 
+  /* 终端绿：深色主题是经典荧光绿，浅色主题必须换成深绿，否则白底上看不清 */
+  --term-green: 4 150 105;
+  /* macOS 三色圆点：两个主题都沿用同一组经典色，但统一走变量方便换皮肤 */
+  --mac-red: 255 95 87;
+  --mac-yellow: 254 188 46;
+  --mac-green: 40 200 64;
+  /* 弹层遮罩与投影：浅色主题用低饱和深蓝，纯黑压在亮底上会显脏 */
+  --overlay: rgb(18 24 38 / 0.55);
+  --shadow-modal: 0 20px 60px rgb(18 24 38 / 0.25);
+  --shadow-pop: 0 16px 48px rgb(18 24 38 / 0.18);
+  --shadow-card: 0 20px 60px rgb(18 24 38 / 0.2);
+
   /* 终端窗体透明度：由外观面板的滑块写入，壁纸层再按需淡出 */
   --pane-alpha: 1;
   --scrim-alpha: 1;
@@ -75,6 +87,14 @@
   --selection-color: #ffffff;
   --cursor-glow: rgba(0, 212, 255, 0.15);
   --boot-bar: #111111;
+
+  --term-green: 0 255 65;
+  --overlay: rgb(0 0 0 / 0.7);
+  --shadow-modal: 0 20px 60px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.4);
+  /* 窗体投影额外带一圈荧光绿晕，这是深色主题的招牌观感 */
+  --shadow-card: 0 20px 60px rgb(0 0 0 / 0.5), 0 0 40px rgb(var(--term-green) / 0.04);
+
   /* 深色主题本身够暗，遮罩按滑块原值走 */
   --scrim-mult: 1;
   /* 亮部（雪地、天空）会把浅色文字压掉，深色主题下压一档亮度 */

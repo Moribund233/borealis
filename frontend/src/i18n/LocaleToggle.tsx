@@ -54,7 +54,7 @@ export default function LocaleToggle() {
       {open && createPortal(
         <div
           ref={panelRef}
-          className="fixed w-[160px] bg-surface-2 border border-border rounded-lg shadow-[0_16px_48px_rgba(0,0,0,0.4)] z-[9997] overflow-hidden font-mono text-xs"
+          className="fixed w-[160px] bg-surface-2 border border-border rounded-lg shadow-pop z-[9997] overflow-hidden font-mono text-xs"
           style={{ bottom: Math.max(8, window.innerHeight - anchor.top + 8), right: Math.max(8, window.innerWidth - anchor.right) }}
           role="dialog"
           aria-label="Language"

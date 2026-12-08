@@ -18,15 +18,15 @@ export default function TerminalWindow({ className = '', title = 'nexus@borealis
     <div
       className={[
         'bg-surface-2 border border-border rounded-lg',
-        'shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_40px_rgba(0,255,65,0.04)]',
-        'overflow-hidden font-mono text-sm leading-relaxed text-[#00ff41]',
+        'shadow-card',
+        'overflow-hidden font-mono text-sm leading-relaxed text-term',
         className,
       ].join(' ')}
     >
       <div className="flex items-center gap-2 px-3 py-2 bg-surface-3 border-b border-border">
-        <div className="w-2.5 h-2.5 rounded-full bg-red" />
-        <div className="w-2.5 h-2.5 rounded-full bg-yellow" />
-        <div className="w-2.5 h-2.5 rounded-full bg-green" />
+        <div className="w-2.5 h-2.5 rounded-full bg-mac-red" />
+        <div className="w-2.5 h-2.5 rounded-full bg-mac-yellow" />
+        <div className="w-2.5 h-2.5 rounded-full bg-mac-green" />
         <span className="ml-2 text-[11px] text-text-dim truncate">{title}</span>
       </div>
       <div className="p-4">{children}</div>

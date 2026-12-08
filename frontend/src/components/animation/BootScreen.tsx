@@ -39,7 +39,7 @@ export default function BootScreen() {
         >
           <pre
             className="text-green text-[11px] leading-relaxed font-mono"
-            style={{ textShadow: '0 0 10px rgba(5,255,161,0.5)' }}
+            style={{ textShadow: '0 0 10px rgb(var(--green) / 0.5)' }}
           >
             {text}
           </pre>

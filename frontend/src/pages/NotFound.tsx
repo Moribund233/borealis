@@ -240,7 +240,7 @@ export default function NotFound() {
         className="pointer-events-none absolute inset-0 scanline-flicker"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,65,0.08) 2px, rgba(0,255,65,0.08) 4px)',
+            'repeating-linear-gradient(0deg, transparent, transparent 2px, var(--scanline) 2px, var(--scanline) 4px)',
         }}
       />
 
@@ -306,7 +306,7 @@ export default function NotFound() {
               type="text"
               value={command}
               onChange={e => setCommand(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm p-0 ml-1"
+              className="flex-1 bg-transparent border-none outline-none text-term font-mono text-sm p-0 ml-1"
               autoFocus
             />
           </form>
