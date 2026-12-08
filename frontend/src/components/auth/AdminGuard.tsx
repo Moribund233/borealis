@@ -1,7 +1,7 @@
 import { ReactNode, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import NotFound from '../../pages/NotFound';
-import { hasValidToken } from '../../utils/apiClient';
+import { hasSession } from '../../utils/apiClient';
 import { consumeEntryTicket } from '../../utils/entryTicket';
 
 interface AdminGuardProps {
@@ -33,7 +33,7 @@ export default function AdminGuard({ children }: AdminGuardProps) {
     checked.current = { ticket: urlTicket, ok: ticketOk };
   }
 
-  const allowed = checked.current.ok && hasValidToken();
+  const allowed = checked.current.ok && hasSession();
 
   if (!allowed) {
     return <NotFound />;

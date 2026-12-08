@@ -19,3 +19,4 @@ export function apiOrigin(): string {
 /** 管理员令牌的 sessionStorage 键，集中一处避免各调用点写字面量。 */
 export const TOKEN_STORAGE_KEY = 'borealis_admin_token';
 export const TOKEN_EXPIRY_STORAGE_KEY = 'borealis_admin_token_at';
+export const REFRESH_TOKEN_STORAGE_KEY = 'borealis_admin_refresh_token';

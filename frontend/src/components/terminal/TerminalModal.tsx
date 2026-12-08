@@ -35,7 +35,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
   const [history, setHistory] = useState<React.ReactNode[]>([]);
   const [bootReady, setBootReady] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [loginResult, setLoginResult] = useState<{ token: string; expiresIn: number } | null>(null);
+  const [loginResult, setLoginResult] = useState<{ token: string; refreshToken: string; expiresIn: number } | null>(null);
 
   const handleArtReady = useCallback(() => {
     setBootReady(true);
@@ -69,8 +69,9 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
     setLoginResult(null);
   }, []);
 
-  const handleEnterAdmin = useCallback((jwtToken: string, expiresIn: number) => {
-    setToken(jwtToken, expiresIn);
+  const handleEnterAdmin = useCallback((accessToken: string, refreshToken: string, expiresIn: number) => {
+    // refresh_token 一并保存，access_token 过期时才能静默续期而不是把用户踢下线。
+    setToken(accessToken, expiresIn, refreshToken);
     onClose();
     // access_token 已存进 sessionStorage，绝不再拼进 URL；
     // URL 里只带一次性入口票据，校验后即作废。
@@ -119,7 +120,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
 
   useEffect(() => {
     if (progress === 100 && loginResult) {
-      handleEnterAdmin(loginResult.token, loginResult.expiresIn);
+      handleEnterAdmin(loginResult.token, loginResult.refreshToken, loginResult.expiresIn);
     }
   }, [progress, loginResult, handleEnterAdmin]);
 
@@ -217,7 +218,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         expires_in: number;
       }>('/admin/login', { username: 'admin', password: pwd });
 
-      setLoginResult({ token: res.access_token, expiresIn: res.expires_in });
+      setLoginResult({ token: res.access_token, refreshToken: res.refresh_token, expiresIn: res.expires_in });
       push(<span className={COLOR_CLASSES.green}>{t('terminal.authSuccessPlain')}</span>);
       setStep('confirm');
     } catch (err) {
