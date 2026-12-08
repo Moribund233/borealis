@@ -203,6 +203,7 @@ func toPostListItem(post *model.Post) dto.PostListItem {
 		Excerpt:   post.Excerpt,
 		Date:      dto.FormatDate(post.Date),
 		ReadTime:  post.ReadTime,
+		CoverURL:  post.CoverURL,
 		Published: post.Status == model.PostStatusPublished,
 		Views:     post.Views,
 		Tags:      toTagDTOs(post.Tags),

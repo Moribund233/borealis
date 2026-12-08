@@ -826,6 +826,7 @@ export interface components {
     };
     DtoPostDetail: {
       content?: string;
+      coverUrl?: string;
       date?: string;
       excerpt?: string;
       id?: string;
@@ -839,6 +840,7 @@ export interface components {
       views?: number;
     };
     DtoPostListItem: {
+      coverUrl?: string;
       date?: string;
       excerpt?: string;
       id?: string;

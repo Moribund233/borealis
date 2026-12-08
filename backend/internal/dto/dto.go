@@ -10,13 +10,15 @@ type Tag struct {
 
 // PostListItem 文章列表项 DTO。
 type PostListItem struct {
-	ID        string `json:"id"`
-	Slug      string `json:"slug"`
-	Num       string `json:"num"`
-	Title     string `json:"title"`
-	Excerpt   string `json:"excerpt"`
-	Date      string `json:"date"`
-	ReadTime  string `json:"readTime"`
+	ID       string `json:"id"`
+	Slug     string `json:"slug"`
+	Num      string `json:"num"`
+	Title    string `json:"title"`
+	Excerpt  string `json:"excerpt"`
+	Date     string `json:"date"`
+	ReadTime string `json:"readTime"`
+	// CoverURL 是文章封面图，前台列表用它渲染卡片右侧的封面位。
+	CoverURL  string `json:"coverUrl"`
 	Published bool   `json:"published"`
 	Views     int64  `json:"views"`
 	Tags      []Tag  `json:"tags"`

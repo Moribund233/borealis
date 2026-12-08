@@ -19,6 +19,7 @@ const About = lazy(() => import('./pages/About'));
 const Article = lazy(() => import('./pages/Article'));
 const Archive = lazy(() => import('./pages/Archive'));
 const Projects = lazy(() => import('./pages/Projects'));
+const Posts = lazy(() => import('./pages/Posts'));
 const Search = lazy(() => import('./pages/Search'));
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
@@ -81,6 +82,7 @@ function App() {
               <Route path="article/:slug" element={<Page><Article /></Page>} />
               <Route path="archive" element={<Page><Archive /></Page>} />
               <Route path="projects" element={<Page><Projects /></Page>} />
+              <Route path="posts" element={<Page><Posts /></Page>} />
               <Route path="search" element={<Page><Search /></Page>} />
             </Route>
             <Route

@@ -5235,6 +5235,9 @@
           "content": {
             "type": "string"
           },
+          "coverUrl": {
+            "type": "string"
+          },
           "date": {
             "type": "string"
           },
@@ -5277,6 +5280,9 @@
       },
       "DtoPostListItem": {
         "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
           "date": {
             "type": "string"
           },
