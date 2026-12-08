@@ -5,6 +5,7 @@ import ShellLayout from './layouts/ShellLayout';
 import AdminLayout from './layouts/AdminLayout';
 import AdminGuard from './components/auth/AdminGuard';
 import ErrorBoundary from './components/errors/ErrorBoundary';
+import NotFound from './pages/NotFound';
 
 /**
  * 路由级代码分割。
@@ -104,6 +105,8 @@ function App() {
               <Route path="site" element={<Page><AdminSiteEditor /></Page>} />
               <Route path="nav" element={<Page><AdminNavEditor /></Page>} />
             </Route>
+            {/* 兜底 404：没有这条时未知路径什么都不渲染，只剩一片背景色。 */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </QueryClientProvider>

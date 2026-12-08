@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TriangleAlert } from 'lucide-react';
-
-interface TerminalWindowProps {
-  className?: string;
-  title?: string;
-  children: React.ReactNode;
-}
+import TerminalWindow from '../components/ui/TerminalWindow';
 
 const ERROR_ASCII = [
   ' _____ ____  ____   ___  ____  ',
@@ -15,27 +10,6 @@ const ERROR_ASCII = [
   '| |___|  _ <|  _ <| |_| |  _ < ',
   '|_____|_| \\_\\_| \\_\\\\___/|_| \\_\\',
 ].join('\n');
-
-function TerminalWindow({ className = '', title = 'nexus@borealis: ~', children }: TerminalWindowProps) {
-  return (
-    <div
-      className={[
-        'absolute bg-surface-2 border border-border rounded-lg',
-        'shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_40px_rgba(0,255,65,0.04)]',
-        'overflow-hidden font-mono text-sm leading-relaxed text-[#00ff41]',
-        className,
-      ].join(' ')}
-    >
-      <div className="flex items-center gap-2 px-3 py-2 bg-surface-3 border-b border-border">
-        <div className="w-2.5 h-2.5 rounded-full bg-red" />
-        <div className="w-2.5 h-2.5 rounded-full bg-yellow" />
-        <div className="w-2.5 h-2.5 rounded-full bg-green" />
-        <span className="ml-2 text-[11px] text-text-dim truncate">{title}</span>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
 
 interface BackgroundTerminal {
   key: string;
@@ -295,7 +269,7 @@ export default function NotFound() {
           <TerminalWindow
             key={key}
             className={[
-              'w-[380px] opacity-40 blur-[0.3px]',
+              'absolute w-[380px] opacity-40 blur-[0.3px]',
               position,
             ].join(' ')}
             title={title}
