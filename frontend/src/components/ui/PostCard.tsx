@@ -28,40 +28,31 @@ export default function PostCard({ post }: { post: Post }) {
 
       {/* 封面图位：仅在有封面时占位，避免无图文章右侧留白 */}
       {cover && (
-        <div className="absolute right-0 top-0 bottom-0 w-[45%] max-w-[340px] pointer-events-none overflow-hidden rounded-r">
-          {/* 底层：模糊版铺满，负责左侧那一半的柔和过渡 */}
+        <div
+          className="absolute right-0 top-0 bottom-0 w-[45%] max-w-[340px] pointer-events-none overflow-hidden rounded-r"
+          style={{
+            // 整组（模糊底图 + 清晰主图）一起按 alpha 淡出。
+            // 早先是"图片铺满 + 上层盖一层卡片色"，但卡片底是半透明的
+            // （壁纸开启时 --surface-2-a < 1），盖上去白半透明的融合层对不上
+            // 左侧的实底，浅色壁纸下就露出一道竖直分界。改用遮罩让图片本身
+            // 从透明渐入，左端没有像素，自然不会有缝。
+            maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 22%, black 68%, black 100%)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 22%, black 68%, black 100%)',
+          }}
+        >
+          {/* 底层：模糊版铺满，负责左侧的柔和过渡 */}
           <img
             src={cover}
             alt=""
             aria-hidden
             className="absolute inset-0 w-full h-full object-cover blur-[10px] scale-110 opacity-60"
           />
-          {/* 上层：清晰版，只从中段开始显现，右端保持完整清晰 */}
+          {/* 上层：清晰版，右端保持完整清晰 */}
           <img
             src={cover}
             alt=""
             aria-hidden
             className="absolute inset-0 w-full h-full object-cover"
-            style={{
-              maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 30%, black 72%, black 100%)',
-              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 30%, black 72%, black 100%)',
-            }}
-          />
-          {/* 融合层：左侧与卡片底色无缝衔接，右侧逐渐放开，避免出现矩形硬边 */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(to right, rgb(var(--surface-2)) 0%, rgb(var(--surface-2)/0.92) 14%, rgb(var(--surface-2)/0.5) 38%, rgb(var(--surface-2)/0.08) 68%, transparent 100%)',
-            }}
-          />
-          {/* 顶部/底部再压一层，让图片与卡片上下边也自然收进去 */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(to bottom, rgb(var(--surface-2)/0.55) 0%, transparent 18%, transparent 82%, rgb(var(--surface-2)/0.55) 100%)',
-            }}
           />
           {/* 悬浮时轻微提亮，与卡片整体动效呼应 */}
           <div className="absolute inset-0 bg-cyan/0 group-hover:bg-cyan/[0.05] transition-colors duration-250" />
