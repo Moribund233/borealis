@@ -62,7 +62,7 @@ export default function Account() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6 fade-in">
+    <div className="w-full max-w-none space-y-6 fade-in">
       <div>
         <h1 className="text-[26px] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent leading-tight">
           whoami
@@ -74,6 +74,8 @@ export default function Account() {
         </div>
       </div>
 
+      {/* 资料与改密在大屏并排，避免两块窄卡片挤在左侧 */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
       {/* Profile */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
@@ -153,6 +155,7 @@ export default function Account() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

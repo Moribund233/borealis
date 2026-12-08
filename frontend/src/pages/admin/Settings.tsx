@@ -51,7 +51,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6 fade-in">
+    <div className="w-full max-w-none space-y-6 fade-in">
       <div>
         <h1 className="text-[26px] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent leading-tight">
           site.conf
@@ -65,6 +65,8 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* 两块配置在大屏并排，避免窄栏挤在左边、右侧留大片空白 */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
       {/* SEO */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
@@ -82,7 +84,7 @@ export default function Settings() {
           <div>
             <label className="text-[11px] text-text-dim block mb-1">{t('settings.description')}</label>
             <textarea
-              rows={2}
+              rows={3}
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors resize-none"
               value={settings.seo.description}
               onChange={e => setSettings(s => ({ ...s, seo: { ...s.seo, description: e.target.value } }))}
@@ -127,6 +129,7 @@ export default function Settings() {
             </label>
           ))}
         </div>
+      </div>
       </div>
 
       {/* Save */}

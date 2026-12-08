@@ -10,6 +10,37 @@ import {
 import type { AdminTagItem, AdminCategory, AdminProjectLink } from '../../types/admin';
 import { useI18n } from '../../i18n/LocaleProvider';
 
+/** 项目表单的字段集合：与 DtoCreateProjectRequest / DtoUpdateProjectRequest 对应。 */
+interface ProjectForm {
+  name: string;
+  slug: string;
+  description: string;
+  stars: number;
+  language: string;
+  langColor: string;
+  icon: string;
+  iconGradient: string;
+  featured: boolean;
+  categoryId: string;
+  tagIds: string[];
+  links: AdminProjectLink[];
+}
+
+const EMPTY_FORM: ProjectForm = {
+  name: '',
+  slug: '',
+  description: '',
+  stars: 0,
+  language: '',
+  langColor: '',
+  icon: '',
+  iconGradient: '',
+  featured: false,
+  categoryId: '',
+  tagIds: [],
+  links: [{ label: '', url: '' }],
+};
+
 export default function ProjectEditor() {
   const { t } = useI18n();
   const { id } = useParams();
@@ -17,18 +48,7 @@ export default function ProjectEditor() {
   const navTo = (path: string) => navigate(path);
   const isEdit = Boolean(id);
 
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [description, setDescription] = useState('');
-  const [stars, setStars] = useState(0);
-  const [language, setLanguage] = useState('');
-  const [langColor, setLangColor] = useState('');
-  const [icon, setIcon] = useState('');
-  const [iconGradient, setIconGradient] = useState('');
-  const [featured, setFeatured] = useState(false);
-  const [categoryId, setCategoryId] = useState('');
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const [links, setLinks] = useState<AdminProjectLink[]>([{ label: '', url: '' }]);
+  const [form, setForm] = useState<ProjectForm>(EMPTY_FORM);
 
   const [tags, setTags] = useState<AdminTagItem[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
@@ -36,6 +56,11 @@ export default function ProjectEditor() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [msgOk, setMsgOk] = useState(false);
+
+  /** 更新单个字段；字段名与 ProjectForm 绑定，写错名字会在编译期报错。 */
+  const update = <K extends keyof ProjectForm>(key: K, value: ProjectForm[K]) => {
+    setForm(prev => ({ ...prev, [key]: value }));
+  };
 
   useEffect(() => {
     Promise.all([
@@ -46,35 +71,50 @@ export default function ProjectEditor() {
       setTags(tagData.list);
       setCategories(catData);
       if (project) {
-        setName(project.name);
-        setSlug(project.slug);
-        setDescription(project.description);
-        setStars(project.stars);
-        setLanguage(project.language);
-        setLangColor(project.lang_color);
-        setIcon(project.icon);
-        setIconGradient(project.icon_gradient);
-        setFeatured(project.featured);
-        setCategoryId(project.category_id);
-        setTagIds(project.tags.map(t => t.id));
-        if (project.links.length > 0) setLinks(project.links);
+        setForm({
+          name: project.name,
+          slug: project.slug,
+          description: project.description,
+          stars: project.stars,
+          language: project.language,
+          langColor: project.lang_color,
+          icon: project.icon,
+          iconGradient: project.icon_gradient,
+          featured: project.featured,
+          categoryId: project.category_id,
+          tagIds: project.tags.map(t => t.id),
+          links: project.links.length > 0 ? project.links : [{ label: '', url: '' }],
+        });
       }
     }).finally(() => setLoading(false));
   }, [id]);
 
   const toggleTag = (tid: string) => {
-    setTagIds(prev => prev.includes(tid) ? prev.filter(t => t !== tid) : [...prev, tid]);
+    setForm(prev => ({
+      ...prev,
+      tagIds: prev.tagIds.includes(tid)
+        ? prev.tagIds.filter(t => t !== tid)
+        : [...prev.tagIds, tid],
+    }));
   };
 
   const updateLink = (idx: number, field: 'label' | 'url', value: string) => {
-    setLinks(prev => prev.map((l, i) => i === idx ? { ...l, [field]: value } : l));
+    setForm(prev => ({
+      ...prev,
+      links: prev.links.map((l, i) => i === idx ? { ...l, [field]: value } : l),
+    }));
   };
 
-  const addLink = () => setLinks(prev => [...prev, { label: '', url: '' }]);
-  const removeLink = (idx: number) => setLinks(prev => prev.filter((_, i) => i !== idx));
+  const addLink = () => {
+    setForm(prev => ({ ...prev, links: [...prev.links, { label: '', url: '' }] }));
+  };
+
+  const removeLink = (idx: number) => {
+    setForm(prev => ({ ...prev, links: prev.links.filter((_, i) => i !== idx) }));
+  };
 
   const handleSave = async () => {
-    if (!name.trim()) {
+    if (!form.name.trim()) {
       setMsg(t('editor.nameRequired'));
       setMsgOk(false);
       return;
@@ -82,10 +122,20 @@ export default function ProjectEditor() {
     setSaving(true);
     setMsg('');
     try {
+      // 字段映射集中在这里：界面用 camelCase，契约用 snake_case。
       const body = {
-        name, slug, description, stars, language, lang_color: langColor,
-        icon, icon_gradient: iconGradient, featured, category_id: categoryId,
-        tag_ids: tagIds, links: links.filter(l => l.label || l.url),
+        name: form.name,
+        slug: form.slug,
+        description: form.description,
+        stars: form.stars,
+        language: form.language,
+        lang_color: form.langColor,
+        icon: form.icon,
+        icon_gradient: form.iconGradient,
+        featured: form.featured,
+        category_id: form.categoryId,
+        tag_ids: form.tagIds,
+        links: form.links.filter(l => l.label || l.url),
       };
       if (isEdit) {
         await updateAdminProject(id!, body);
@@ -109,7 +159,7 @@ export default function ProjectEditor() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6 fade-in">
+    <div className="w-full max-w-none space-y-6 fade-in">
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-3">
@@ -125,7 +175,7 @@ export default function ProjectEditor() {
             <span className="text-text-dim">/</span>
             <span className="text-cyan">content</span>
             <span className="text-text-dim">/</span>
-            <span className="text-green">{slug || 'untitled'}</span>
+            <span className="text-green">{form.slug || 'untitled'}</span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -151,8 +201,8 @@ export default function ProjectEditor() {
             <label className="text-[11px] text-text-dim block mb-1">{t('label.name')} *</label>
             <input
               className="w-full bg-surface-3 border border-border rounded px-3 py-2.5 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
-              value={name}
-              onChange={e => setName(e.target.value)}
+              value={form.name}
+              onChange={e => update('name', e.target.value)}
               placeholder="Project name..."
             />
           </div>
@@ -161,8 +211,8 @@ export default function ProjectEditor() {
               <label className="text-[11px] text-text-dim block mb-1">{t('label.slug')}</label>
               <input
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
-                value={slug}
-                onChange={e => setSlug(e.target.value)}
+                value={form.slug}
+                onChange={e => update('slug', e.target.value)}
                 placeholder="auto-generate"
               />
             </div>
@@ -171,8 +221,8 @@ export default function ProjectEditor() {
               <input
                 type="number"
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
-                value={stars}
-                onChange={e => setStars(Number(e.target.value))}
+                value={form.stars}
+                onChange={e => update('stars', Number(e.target.value))}
               />
             </div>
           </div>
@@ -181,15 +231,15 @@ export default function ProjectEditor() {
             <textarea
               rows={4}
               className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors resize-none"
-              value={description}
-              onChange={e => setDescription(e.target.value)}
+              value={form.description}
+              onChange={e => update('description', e.target.value)}
               placeholder="Project description..."
             />
           </div>
           <div>
             <label className="text-[11px] text-text-dim block mb-1">{t('label.links')}</label>
             <div className="space-y-2">
-              {links.map((link, i) => (
+              {form.links.map((link, i) => (
                 <div key={i} className="flex gap-2 items-center">
                   <input
                     className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
@@ -224,8 +274,8 @@ export default function ProjectEditor() {
                   <label className="text-[11px] text-text-dim block mb-1">{t('label.language')}</label>
                   <input
                     className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
-                    value={language}
-                    onChange={e => setLanguage(e.target.value)}
+                    value={form.language}
+                    onChange={e => update('language', e.target.value)}
                     placeholder="Go"
                   />
                 </div>
@@ -233,8 +283,8 @@ export default function ProjectEditor() {
                   <label className="text-[11px] text-text-dim block mb-1">{t('label.color')}</label>
                   <input
                     className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
-                    value={langColor}
-                    onChange={e => setLangColor(e.target.value)}
+                    value={form.langColor}
+                    onChange={e => update('langColor', e.target.value)}
                     placeholder="#00ADD8"
                   />
                 </div>
@@ -243,8 +293,8 @@ export default function ProjectEditor() {
                 <label className="text-[11px] text-text-dim block mb-1">{t('label.icon')}</label>
                 <input
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
-                  value={icon}
-                  onChange={e => setIcon(e.target.value)}
+                  value={form.icon}
+                  onChange={e => update('icon', e.target.value)}
                   placeholder="Zap"
                 />
               </div>
@@ -252,8 +302,8 @@ export default function ProjectEditor() {
                 <label className="text-[11px] text-text-dim block mb-1">{t('label.iconGradient')}</label>
                 <input
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
-                  value={iconGradient}
-                  onChange={e => setIconGradient(e.target.value)}
+                  value={form.iconGradient}
+                  onChange={e => update('iconGradient', e.target.value)}
                   placeholder="linear-gradient(...)"
                 />
               </div>
@@ -261,8 +311,8 @@ export default function ProjectEditor() {
                 <label className="text-[11px] text-text-dim block mb-1">{t('label.category')}</label>
                 <select
                   className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
-                  value={categoryId}
-                  onChange={e => setCategoryId(e.target.value)}
+                  value={form.categoryId}
+                  onChange={e => update('categoryId', e.target.value)}
                 >
                   <option value="">{t('label.none')}</option>
                   {categories.map(c => (
@@ -271,7 +321,7 @@ export default function ProjectEditor() {
                 </select>
               </div>
               <label className="flex items-center gap-2 cursor-pointer text-xs text-text-dim">
-                <input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} className="accent-cyan" />
+                <input type="checkbox" checked={form.featured} onChange={e => update('featured', e.target.checked)} className="accent-cyan" />
                 Featured
               </label>
             </div>
@@ -287,7 +337,7 @@ export default function ProjectEditor() {
                   key={t.id}
                   onClick={() => toggleTag(t.id)}
                   className={`px-2 py-1 text-[10px] rounded border font-mono cursor-pointer transition-all ${
-                    tagIds.includes(t.id)
+                    form.tagIds.includes(t.id)
                       ? 'bg-cyan/20 border-cyan/40 text-cyan'
                       : 'bg-surface-3 border-border text-text-dim hover:text-text'
                   }`}
