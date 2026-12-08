@@ -49,12 +49,25 @@ The server starts at `http://localhost:8080`.
 ### Frontend
 
 ```bash
-cd web
-npm install
-npm start
+cd frontend
+pnpm install
+pnpm dev
 ```
 
-The dev server runs at `http://localhost:3000` and proxies API requests to the backend.
+The dev server runs at `http://localhost:3000` and proxies `/api` and `/uploads`
+to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`).
+
+pnpm is the package manager of record (`packageManager` in `package.json`);
+`npm install` and `npm run dev` work too if you prefer npm.
+
+For a production build:
+
+```bash
+pnpm build   # outputs frontend/dist
+```
+
+Point `VITE_API_BASE_URL` at a different API origin if the frontend and backend
+are not served from the same host; it defaults to `/api` (same-origin).
 
 ## API
 

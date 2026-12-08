@@ -1,0 +1,157 @@
+import type { operations } from '../types/api.generated';
+import type {
+  PostPagination, Post, PostNavigation,
+  ProjectPagination, Project, ArchiveYear, SiteInfo,
+  Navigation, Category, ContributionCalendar,
+  CommentListResult, CommentItem, SiteStats, Tag,
+} from '../types';
+import { API_BASE_URL, apiOrigin } from '../config/api';
+
+/**
+ * 后端返回的资源 URL 是根相对路径（/uploads/...），在同源部署时可直接用；
+ * 但 API 单独部署（本地开发 localhost:8080 / 网关不同源）时会指向前端站点导致 404。
+ * 这里把根相对路径指回 API 所在 origin。
+ */
+export function resolveAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('//')) return url;
+  if (url.startsWith('/')) {
+    return `${apiOrigin()}${url}`;
+  }
+  return url;
+}
+
+type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
+type ProjectQuery = NonNullable<operations['listProjects']['parameters']['query']>;
+type CreateCommentBody = NonNullable<NonNullable<operations['createComment']['requestBody']>['content']['application/json']>;
+
+async function publicGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || `API ${res.status}: ${res.statusText}`);
+  if (!body || body.code !== 0) throw new Error(body?.message || `API error code ${body?.code}`);
+  return body.data as T;
+}
+
+async function publicPost<T>(path: string, payload?: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || `API ${res.status}: ${res.statusText}`);
+  if (!body || body.code !== 0) throw new Error(body?.message || `API error code ${body?.code}`);
+  return body.data as T;
+}
+
+// ===== Posts =====
+
+export async function fetchPosts(page: PostQuery['page'] = 1, size: PostQuery['size'] = 10): Promise<PostPagination> {
+  const qs = new URLSearchParams({ page: String(page), size: String(size) });
+  return publicGet<PostPagination>(`/posts?${qs}`);
+}
+
+export async function fetchPost(slug: string): Promise<Post | null> {
+  try {
+    return await publicGet<Post>(`/posts/${slug}`);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchFeaturedPost(): Promise<Post | null> {
+  try {
+    return await publicGet<Post>('/posts/featured');
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchRelatedPosts(slug: string, limit = 4): Promise<Post[]> {
+  return publicGet<Post[]>(`/posts/${slug}/related?limit=${limit}`);
+}
+
+export async function fetchPrevNext(slug: string): Promise<PostNavigation> {
+  return publicGet<PostNavigation>(`/posts/${slug}/prev-next`);
+}
+
+export async function fetchPostComments(slug: string): Promise<CommentListResult> {
+  return publicGet<CommentListResult>(`/posts/${slug}/comments`);
+}
+
+// ===== Projects =====
+
+export async function fetchProjects(language?: ProjectQuery['language']): Promise<ProjectPagination> {
+  const qs = language ? `?language=${encodeURIComponent(language)}` : '';
+  return publicGet<ProjectPagination>(`/projects${qs}`);
+}
+
+export async function fetchFeaturedProject(): Promise<Project | null> {
+  try {
+    return await publicGet<Project>('/projects/featured');
+  } catch {
+    return null;
+  }
+}
+
+// ===== Archive =====
+
+export async function fetchArchive(): Promise<ArchiveYear[]> {
+  return publicGet<ArchiveYear[]>('/archive');
+}
+
+// ===== Site =====
+
+export async function fetchSite(): Promise<SiteInfo> {
+  const site = await publicGet<SiteInfo>('/site');
+  if (site.author?.avatar) {
+    return { ...site, author: { ...site.author, avatar: resolveAssetUrl(site.author.avatar) } };
+  }
+  return site;
+}
+
+export async function fetchNavigation(): Promise<Navigation> {
+  return publicGet<Navigation>('/navigation');
+}
+
+export async function fetchStats(): Promise<SiteStats> {
+  return publicGet<SiteStats>('/stats');
+}
+
+export async function fetchTags(): Promise<Tag[]> {
+  return publicGet<Tag[]>('/tags');
+}
+
+export async function fetchCategories(): Promise<Category[]> {
+  return publicGet<Category[]>('/categories');
+}
+
+// ===== Wallpapers =====
+
+type WallpaperDTO = NonNullable<
+  NonNullable<operations['listWallpapers']['responses']['200']['content']['application/json']['data']>
+>[number];
+
+// 契约字段为可选，实际返回恒有值，这里收紧成必填以匹配本地偏好结构。
+export type Wallpaper = { [K in keyof WallpaperDTO]-?: NonNullable<WallpaperDTO[K]> };
+
+export async function fetchWallpapers(): Promise<Wallpaper[]> {
+  const items = await publicGet<Wallpaper[]>('/wallpapers');
+  return items.map(wp => ({ ...wp, url: resolveAssetUrl(wp.url) }));
+}
+
+// ===== Contribution =====
+
+export async function fetchContribution(): Promise<ContributionCalendar> {
+  return publicGet<ContributionCalendar>('/contribution');
+}
+
+// ===== Comments =====
+
+export async function createComment(postId: string, author: string, content: string, email?: string): Promise<CommentItem> {
+  const payload: CreateCommentBody = { postId, author, content, email };
+  return publicPost<CommentItem>('/comments', payload);
+}
