@@ -1,48 +1,36 @@
-import { useEffect, useState, useCallback } from 'react';
 import {
-  ChevronLeft, ChevronRight,
   Check, Trash2,
 } from 'lucide-react';
 import {
   fetchAdminComments, approveAdminComment, rejectAdminComment, deleteAdminComment,
 } from '../../services/adminApi';
-import type { AdminCommentPagination } from '../../types/admin';
+import type { AdminCommentItem } from '../../types/admin';
+import { useListQuery } from '../../hooks/useListQuery';
+import Pagination from '../../components/admin/Pagination';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function CommentList() {
   const { t } = useI18n();
-  const [data, setData] = useState<AdminCommentPagination | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetchAdminComments({ page, pageSize: 20 });
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
-
-  useEffect(() => { load(); }, [load]);
+  // 评论接口的查询参数是 camelCase 的 pageSize，这里做一次映射。
+  const {
+    data, loading, page, setPage, totalPages, reload,
+  } = useListQuery<AdminCommentItem>(({ page, page_size }) =>
+    fetchAdminComments({ page, pageSize: page_size }));
 
   const handleApprove = async (id: string) => {
     await approveAdminComment(id);
-    load();
+    reload();
   };
 
   const handleReject = async (id: string) => {
     await rejectAdminComment(id);
-    load();
+    reload();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminComment(id);
-    load();
+    reload();
   };
-
-  const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
     <div className="max-w-full space-y-5 fade-in">
@@ -138,45 +126,13 @@ export default function CommentList() {
         </div>
 
         {data && (
-          <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
-            <div>
-              {t('comment.showing', { shown: data.list.length, total: data.total })}
-            </div>
-            <div className="flex gap-1">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-3 h-3" /> {t('action.prev')}
-              </button>
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-                const p = start + i;
-                if (p > totalPages) return null;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-all ${
-                      p === page
-                        ? 'bg-cyan/15 border-cyan text-cyan'
-                        : 'border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {t('action.next')} <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            shown={data.list.length}
+            total={data.total}
+            onChange={setPage}
+          />
         )}
       </div>
     </div>

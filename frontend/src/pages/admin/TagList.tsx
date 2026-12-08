@@ -1,36 +1,25 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Tag, Search, ChevronLeft, ChevronRight,
-  Pencil, Trash2, Plus, Check, X,
+  Tag, Search, Pencil, Trash2, Plus, Check, X,
 } from 'lucide-react';
 import {
   fetchAdminTags, createAdminTag, updateAdminTag, deleteAdminTag,
 } from '../../services/adminApi';
-import type { AdminTagItem, AdminTagPagination } from '../../types/admin';
+import type { AdminTagItem } from '../../types/admin';
+import { useListQuery } from '../../hooks/useListQuery';
+import Pagination from '../../components/admin/Pagination';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function TagList() {
   const { t } = useI18n();
-  const [data, setData] = useState<AdminTagPagination | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const {
+    data, loading, search, setSearch, page, setPage, totalPages, reload,
+  } = useListQuery<AdminTagItem>(params => fetchAdminTags(params));
+
   const [editing, setEditing] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState('');
   const [createMode, setCreateMode] = useState(false);
   const [newLabel, setNewLabel] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetchAdminTags({ search, page, page_size: 20 });
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, page]);
-
-  useEffect(() => { load(); }, [load]);
 
   const handleCreate = async () => {
     const label = newLabel.trim();
@@ -38,7 +27,7 @@ export default function TagList() {
     await createAdminTag({ label });
     setNewLabel('');
     setCreateMode(false);
-    load();
+    reload();
   };
 
   const handleUpdate = async (id: string) => {
@@ -46,20 +35,18 @@ export default function TagList() {
     if (!label) return;
     await updateAdminTag(id, { label });
     setEditing(null);
-    load();
+    reload();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminTag(id);
-    load();
+    reload();
   };
 
   const startEdit = (tag: AdminTagItem) => {
     setEditing(tag.id);
     setEditLabel(tag.label);
   };
-
-  const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
     <div className="max-w-full space-y-5 fade-in">
@@ -83,7 +70,7 @@ export default function TagList() {
             className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan transition-colors"
             placeholder="grep -i ..."
             value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            onChange={e => setSearch(e.target.value)}
           />
         </div>
 
@@ -187,46 +174,13 @@ export default function TagList() {
         </div>
 
         {data && (
-          <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
-            <div>
-              Showing <span className="text-cyan">{data.list.length}</span> of{' '}
-              <span className="text-green">{data.total}</span> tags
-            </div>
-            <div className="flex gap-1">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-3 h-3" /> Prev
-              </button>
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-                const p = start + i;
-                if (p > totalPages) return null;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-all ${
-                      p === page
-                        ? 'bg-cyan/15 border-cyan text-cyan'
-                        : 'border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Next <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            shown={data.list.length}
+            total={data.total}
+            onChange={setPage}
+          />
         )}
       </div>
     </div>

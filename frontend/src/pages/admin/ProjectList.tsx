@@ -1,36 +1,24 @@
-import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FolderGit, Search, ChevronLeft, ChevronRight,
+  FolderGit, Search,
   Star, Trash2, Plus,
 } from 'lucide-react';
 import {
   fetchAdminProjects, deleteAdminProject,
   featureAdminProject, unfeatureAdminProject,
 } from '../../services/adminApi';
-import type { AdminProjectPagination, AdminProjectListItem } from '../../types/admin';
+import type { AdminProjectListItem } from '../../types/admin';
+import { useListQuery } from '../../hooks/useListQuery';
+import Pagination from '../../components/admin/Pagination';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function ProjectList() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
-  const [data, setData] = useState<AdminProjectPagination | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetchAdminProjects({ search, page, page_size: 15 });
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, page]);
-
-  useEffect(() => { load(); }, [load]);
+  const {
+    data, loading, search, setSearch, page, setPage, totalPages, reload,
+  } = useListQuery<AdminProjectListItem>(params => fetchAdminProjects(params), { pageSize: 15 });
 
   const toggleFeature = async (project: AdminProjectListItem) => {
     if (project.featured) {
@@ -38,15 +26,13 @@ export default function ProjectList() {
     } else {
       await featureAdminProject(project.id);
     }
-    load();
+    reload();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminProject(id);
-    load();
+    reload();
   };
-
-  const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
     <div className="max-w-full space-y-5 fade-in">
@@ -76,7 +62,7 @@ export default function ProjectList() {
             className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan transition-colors"
             placeholder="grep -i ..."
             value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            onChange={e => setSearch(e.target.value)}
           />
         </div>
         <div className="text-[11px] text-text-dim ml-auto">
@@ -163,46 +149,13 @@ export default function ProjectList() {
         </div>
 
         {data && (
-          <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
-            <div>
-              Showing <span className="text-cyan">{data.list.length}</span> of{' '}
-              <span className="text-green">{data.total}</span> projects
-            </div>
-            <div className="flex gap-1">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-3 h-3" /> Prev
-              </button>
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-                const p = start + i;
-                if (p > totalPages) return null;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-all ${
-                      p === page
-                        ? 'bg-cyan/15 border-cyan text-cyan'
-                        : 'border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Next <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            shown={data.list.length}
+            total={data.total}
+            onChange={setPage}
+          />
         )}
       </div>
     </div>

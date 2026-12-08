@@ -1,11 +1,13 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import {
   Upload, Trash2, Image as ImageIcon, File, Film, Music, Archive,
 } from 'lucide-react';
 import {
   fetchAdminAssets, uploadAdminAssets, deleteAdminAsset, fetchAdminAssetRefs, updateAdminAssetKind,
 } from '../../services/adminApi';
-import type { AdminAssetPagination, AdminAssetItem, AdminAssetRefs } from '../../types/admin';
+import type { AdminAssetItem, AdminAssetRefs } from '../../types/admin';
+import { useListQuery } from '../../hooks/useListQuery';
+import Pagination from '../../components/admin/Pagination';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 const MIME_ICON: Record<string, React.ReactNode> = {
@@ -31,25 +33,14 @@ function mimeCategory(mime: string): string {
 export default function AssetManager() {
   const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [data, setData] = useState<AdminAssetPagination | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    data, loading, page, setPage, totalPages, reload,
+  } = useListQuery<AdminAssetItem>(({ page, page_size }) => fetchAdminAssets(page, page_size));
+
   const [uploading, setUploading] = useState(false);
-  const [page, setPage] = useState(1);
   // 删除确认：先拉取引用列表，再让用户决定是否删除。
   const [deleteTarget, setDeleteTarget] = useState<AdminAssetItem | null>(null);
   const [deleteRefs, setDeleteRefs] = useState<AdminAssetRefs | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetchAdminAssets(page);
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
-
-  useEffect(() => { load(); }, [load]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -57,7 +48,7 @@ export default function AssetManager() {
     setUploading(true);
     try {
       await uploadAdminAssets(Array.from(files));
-      load();
+      reload();
     } catch (err) {
       alert(err instanceof Error ? err.message : t('asset.uploadFailed'));
     } finally {
@@ -81,12 +72,12 @@ export default function AssetManager() {
     await deleteAdminAsset(deleteTarget.id);
     setDeleteTarget(null);
     setDeleteRefs(null);
-    load();
+    reload();
   };
 
   const handleToggleKind = async (asset: AdminAssetItem) => {
     await updateAdminAssetKind(asset.id, asset.kind === 'wallpaper' ? 'general' : 'wallpaper');
-    load();
+    reload();
   };
 
   const refName = (kind: string) => {
@@ -95,8 +86,6 @@ export default function AssetManager() {
     if (kind === 'site') return t('asset.refSite');
     return kind;
   };
-
-  const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
     <div className="max-w-full space-y-5 fade-in">
@@ -179,21 +168,14 @@ export default function AssetManager() {
       </div>
 
       {data && totalPages > 1 && (
-        <div className="flex items-center justify-between text-[11px] text-text-dim">
-          <span>
-            {t('common.showing', { shown: data.list.length, total: data.total })}
-          </span>
-          <div className="flex gap-1">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all">
-              {t('action.prev')}
-            </button>
-            <span className="px-2 py-1 text-text-dim">{page}/{totalPages}</span>
-            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
-              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all">
-              {t('action.next')}
-            </button>
-          </div>
+        <div className="bg-surface-2 border border-border rounded-lg overflow-hidden">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            shown={data.list.length}
+            total={data.total}
+            onChange={setPage}
+          />
         </div>
       )}
 

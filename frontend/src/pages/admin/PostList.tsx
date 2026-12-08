@@ -1,7 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Search, Filter, ChevronLeft, ChevronRight,
+  Search, Filter,
   Check, X, Star, Pin, Eye, Trash2, Plus,
 } from 'lucide-react';
 import {
@@ -9,7 +9,9 @@ import {
   featureAdminPost, unfeatureAdminPost,
   pinAdminPost, unpinAdminPost,
 } from '../../services/adminApi';
-import type { AdminPostListItem, AdminPostPagination, BatchAction } from '../../types/admin';
+import type { AdminPostListItem, BatchAction } from '../../types/admin';
+import { useListQuery } from '../../hooks/useListQuery';
+import Pagination from '../../components/admin/Pagination';
 import { batchAdminPosts } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
 
@@ -23,26 +25,18 @@ export default function PostList() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
-  const [data, setData] = useState<AdminPostPagination | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchMsg, setBatchMsg] = useState('');
   const [batchBusy, setBatchBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetchAdminPosts({ search, status, page, page_size: 15 });
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, status, page]);
-
-  useEffect(() => { load(); }, [load]);
+  const {
+    data, loading, search, setSearch, page, setPage, totalPages, reload,
+  } = useListQuery<AdminPostListItem>(
+    params => fetchAdminPosts({ ...params, status }),
+    { pageSize: 15 },
+    { status },
+  );
 
   const togglePublish = async (post: AdminPostListItem) => {
     if (post.status === 'published') {
@@ -50,7 +44,7 @@ export default function PostList() {
     } else {
       await publishAdminPost(post.id);
     }
-    load();
+    reload();
   };
 
   const toggleFeature = async (post: AdminPostListItem) => {
@@ -59,7 +53,7 @@ export default function PostList() {
     } else {
       await featureAdminPost(post.id);
     }
-    load();
+    reload();
   };
 
   const togglePin = async (post: AdminPostListItem) => {
@@ -68,12 +62,12 @@ export default function PostList() {
     } else {
       await pinAdminPost(post.id);
     }
-    load();
+    reload();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminPost(id);
-    load();
+    reload();
   };
 
   const toggleSelect = (id: string) => {
@@ -99,15 +93,13 @@ export default function PostList() {
       const res = await batchAdminPosts(action, Array.from(selected));
       setBatchMsg(t('batch.result', { succeeded: res.succeeded, total: res.total, failed: res.failed }));
       setSelected(new Set());
-      load();
+      reload();
     } catch (err) {
       setBatchMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
     } finally {
       setBatchBusy(false);
     }
   };
-
-  const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
     <div className="max-w-full space-y-5 fade-in">
@@ -139,7 +131,7 @@ export default function PostList() {
             className="flex-1 bg-surface-3 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan transition-colors"
             placeholder="grep -i ..."
             value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            onChange={e => setSearch(e.target.value)}
           />
           <kbd className="text-[10px] px-1.5 py-0.5 bg-surface border border-border rounded text-text-dim">/</kbd>
         </div>
@@ -314,45 +306,13 @@ export default function PostList() {
 
         {/* Pagination */}
         {data && (
-          <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
-            <div>
-              {t('common.showing', { shown: data.list.length, total: data.total })}
-            </div>
-            <div className="flex gap-1">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-3 h-3" /> {t('action.prev')}
-              </button>
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-                const p = start + i;
-                if (p > totalPages) return null;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-all ${
-                      p === page
-                        ? 'bg-cyan/15 border-cyan text-cyan'
-                        : 'border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {t('action.next')} <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            shown={data.list.length}
+            total={data.total}
+            onChange={setPage}
+          />
         )}
       </div>
     </div>
