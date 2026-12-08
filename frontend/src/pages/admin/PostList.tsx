@@ -196,15 +196,15 @@ export default function PostList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-8">
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-8">
                   <input type="checkbox" checked={!!data?.list.length && data.list.every(p => selected.has(p.id))} onChange={toggleSelectAll}
                     className="accent-cyan cursor-pointer w-3 h-3" aria-label="select all" />
                 </th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.title')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.status')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-20">{t('label.views')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.date')}</th>
-                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.actions')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta">{t('label.title')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-24">{t('label.status')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-20">{t('label.views')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-28">{t('label.date')}</th>
+                <th className="text-right px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-28">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>

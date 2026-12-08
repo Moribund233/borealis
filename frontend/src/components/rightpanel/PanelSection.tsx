@@ -5,7 +5,7 @@ import type { MessageKey } from '../../i18n/locales';
 /** 右栏各面板共用的小标题：// 前缀 + 大写小字。 */
 export function PanelTitle({ children }: { children: string }) {
   return (
-    <div className="flex items-center gap-1.5 text-[10px] text-text-dim uppercase tracking-wider mb-2.5">
+    <div className="flex items-center gap-1.5 text-text-dim uppercase tracking-wider label-meta mb-2.5">
       <span className="text-purple">{'//'}</span>
       {children}
     </div>

@@ -84,6 +84,30 @@ const MD_COMPONENTS = {
   p({ children, ...props }: React.ComponentPropsWithoutRef<'p'>) {
     return <p className="mb-4" {...props}>{children}</p>;
   },
+  /*
+   * 表格：remark-gfm 已经能解析 GFM 表格，但没有对应渲染器时内容会被压成
+   * 一行纯文本（"指标之前之后 P99 420ms 240ms"）。这里补上终端风格的表格。
+   */
+  table({ children, ...props }: React.ComponentPropsWithoutRef<'table'>) {
+    return (
+      <div className="overflow-x-auto my-6">
+        <table className="w-full border-collapse text-[13px] font-mono" {...props}>{children}</table>
+      </div>
+    );
+  },
+  thead({ children, ...props }: React.ComponentPropsWithoutRef<'thead'>) {
+    return <thead className="bg-surface-3 border-b border-border" {...props}>{children}</thead>;
+  },
+  th({ children, ...props }: React.ComponentPropsWithoutRef<'th'>) {
+    return (
+      <th className="text-left px-3 py-2 text-[11px] uppercase tracking-wider text-cyan font-semibold border border-border" {...props}>
+        {children}
+      </th>
+    );
+  },
+  td({ children, ...props }: React.ComponentPropsWithoutRef<'td'>) {
+    return <td className="px-3 py-2 border border-border text-text" {...props}>{children}</td>;
+  },
 };
 
 export default function Article() {
@@ -165,7 +189,14 @@ export default function Article() {
           </div>
         </header>
 
-        <div className="font-sans text-base leading-relaxed text-text max-w-[720px] w-full article-body break-words">
+        {/*
+         * 正文宽度：原先是固定 max-w-[720px]，在高分屏（如 1922px 视口）下只占
+         * 一半不到，右侧大片留白。这里改为随视口增长的上限：
+         *   - 小屏保持 720px（阅读舒适区）
+         *   - 2xl 放宽到 900px，超宽屏到 1040px
+         * 仍设上限是因为纯文本一行超过约 100 字符后，眼球回扫会明显变累。
+         */}
+        <div className="font-sans text-base leading-[1.85] text-text w-full max-w-[720px] 2xl:max-w-[900px] min-[1800px]:max-w-[1040px] article-body break-words">
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD_COMPONENTS}>
             {post.content ?? ''}
           </ReactMarkdown>

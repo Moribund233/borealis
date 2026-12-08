@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchTags } from '../../services/api';
 import type { SiteInfo } from '../../types';
 import { useI18n } from '../../i18n/LocaleProvider';
+import Tag from '../ui/Tag';
 import { PanelSection } from './PanelSection';
 
 /** 文章页右栏：作者信息、标签云、阅读进度条。 */
@@ -40,8 +41,10 @@ export default function ArticlePanel({ site }: { site?: SiteInfo }) {
 
       <PanelSection title="panel.tags">
         <div className="flex gap-1.5 flex-wrap">
+          {/* 之前用的是 tag-${className}，但项目里从未定义过 .tag-* 规则，
+              标签只剩裸文字。改用 Tag 组件按 class_name 映射配色。 */}
           {(tags ?? []).slice(0, 10).map(t => (
-            <span key={t.label} className={`tag-${t.className || 'default'}`}>{t.label}</span>
+            <Tag key={t.label} label={t.label} className={t.className} />
           ))}
         </div>
       </PanelSection>

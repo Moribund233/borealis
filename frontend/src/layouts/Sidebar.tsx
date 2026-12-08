@@ -119,7 +119,7 @@ function SearchBar() {
 function SectionTitle({ i18nKey }: { i18nKey: MessageKey }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-1.5 px-4 py-1.5 text-[10px] text-text-dim uppercase tracking-wider">
+    <div className="flex items-center gap-1.5 px-4 py-1.5 text-text-dim uppercase tracking-wider label-meta">
       <ChevronDown className="w-3 h-3" />
       {t(i18nKey)}
     </div>
@@ -167,7 +167,9 @@ function TreeItem({ icon, label, badge, isNew, path, onNavigate }: TreeItemProps
   );
 
   const className =
-    'flex items-center gap-2 px-4 py-1 pl-6 text-xs text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group no-underline';
+    // 界面文案走 font-sans：等宽栈会把中文压进 12px 的等宽格子里，笔画糊成一团。
+    // 提到 13px 并允许中文用比例字体，是可读性最关键的一步。
+    'flex items-center gap-2 px-4 py-1.5 pl-6 text-[13px] font-sans text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group no-underline';
 
   if (path && path !== '#') {
     return (

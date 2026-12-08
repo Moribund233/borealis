@@ -117,10 +117,10 @@ export default function BackupList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.file')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.size')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-32">{t('label.created')}</th>
-                <th className="text-right px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.actions')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta">{t('label.file')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-24">{t('label.size')}</th>
+                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-32">{t('label.created')}</th>
+                <th className="text-right px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-28">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>

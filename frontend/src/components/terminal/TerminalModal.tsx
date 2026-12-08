@@ -32,6 +32,8 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
   const [step, setStep] = useState<Step>('boot');
   const [command, setCommand] = useState('');
   const [password, setPassword] = useState('');
+  // 登录用户名：默认 admin，可通过 `sudo auth <user>` 指定。
+  const [loginUser, setLoginUser] = useState('admin');
   const [history, setHistory] = useState<React.ReactNode[]>([]);
   const [bootReady, setBootReady] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -180,6 +182,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         push(<span className={COLOR_CLASSES.text}>42 days, 12 hours, 34 minutes</span>);
         break;
       case 'sudo auth admin':
+        setLoginUser('admin');
         setStep('password');
         break;
       case 'exit':
@@ -187,6 +190,12 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         onClose();
         return;
       default:
+        // sudo auth <user>：允许指定非 admin 账号，否则只能登录写死的 admin。
+        if (lower.startsWith('sudo auth ') && cmd.slice(10).trim()) {
+          setLoginUser(cmd.slice(10).trim());
+          setStep('password');
+          break;
+        }
         push(<span className={COLOR_CLASSES.red}>bash: {cmd}: command not found</span>);
         push(<span className={COLOR_CLASSES.dim}>{t('terminal.helpHint')}</span>);
     }
@@ -216,7 +225,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         access_token: string;
         refresh_token: string;
         expires_in: number;
-      }>('/admin/login', { username: 'admin', password: pwd });
+      }>('/admin/login', { username: loginUser, password: pwd });
 
       setLoginResult({ token: res.access_token, refreshToken: res.refresh_token, expiresIn: res.expires_in });
       push(<span className={COLOR_CLASSES.green}>{t('terminal.authSuccessPlain')}</span>);

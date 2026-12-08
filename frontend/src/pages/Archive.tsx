@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
-import type { ArchiveYear } from '../types';
 import { fetchArchive, fetchSite } from '../services/api';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
@@ -25,7 +24,9 @@ const DOT_CLASS: Record<string, string> = {
 
 export default function Archive() {
   const { t } = useI18n();
-  const { data: archive, isLoading } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive }) as { data: ArchiveYear[] | undefined; isLoading: boolean };
+  // 之前这里用 as 强转成手写类型，反而丢掉了 react-query 从 fetchArchive
+  // 推断出的真实类型；queryFn 的返回类型已经足够。
+  const { data: archive, isLoading } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive });
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
 

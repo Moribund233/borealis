@@ -92,13 +92,46 @@
     scroll-behavior: smooth;
   }
 
+  /*
+   * 字体栈：JetBrains Mono / Inter 都不含中文字形，中文会一路回落到 serif 或
+   * 点阵等宽字体上，在小字号下显得发虚、边缘毛糙。因此在等宽/无衬线两套栈后面
+   * 显式补上中文无衬线字体，中英文各走各的字形，字重与抗锯齿都正常。
+   *
+   * - "PingFang SC" / "Microsoft YaHei" / "Noto Sans SC" 覆盖 macOS / Windows / Linux
+   * - 末尾的 system-ui / sans-serif 兜底，避免落到 serif
+   */
+  :root {
+    --font-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Hiragino Sans GB',
+      'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif;
+    --font-mono-stack: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+      'Liberation Mono', monospace;
+    --font-sans-stack: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
   body {
-    font-family: 'JetBrains Mono', 'Inter', monospace;
+    font-family: var(--font-mono-stack), var(--font-cjk);
     font-size: 14px;
     background: rgb(var(--surface));
     color: rgb(var(--text));
     overflow: hidden;
     height: 100vh;
+    /* 小字号中文在深色底上容易糊，显式打开抗锯齿并做轻微描边补偿 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 单独用 font-mono 的工具类同样需要中文回退，否则又会掉到默认等宽字体 */
+  .font-mono,
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono-stack), var(--font-cjk);
+  }
+
+  .font-sans {
+    font-family: var(--font-sans-stack), var(--font-cjk);
   }
 
   ::-webkit-scrollbar {
@@ -122,6 +155,19 @@
 }
 
 @layer utilities {
+  /*
+   * 小号元信息标签（分组标题、表头、面板标题）。
+   *
+   * 直接用 text-[10px] + tracking-wider 时中文会发虚：10px 下汉字笔画本来就
+   * 需要更多像素，再被 letter-spacing 撑开，看起来就是一颗颗糊掉的黑点。
+   * 这里把字号提到 11px、字距收到 0.02em，并显式走无衬线字体。
+   */
+  .label-meta {
+    font-family: var(--font-sans-stack), var(--font-cjk);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+
   /* 终端窗体：半透明底 + 网格/光晕。透明程度由 --pane-alpha 控制，
      网格与光晕画在窗体自身上，这样不会被壁纸的模糊效果糊掉。
      --surface-2-a / --surface-3-a 是面板色的基座透明度因子，由外观状态写入；
