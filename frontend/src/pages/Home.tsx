@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { FileText, Flame, Package, Rocket, Tag as TagIcon } from 'lucide-react';
@@ -5,6 +6,10 @@ import { fetchPosts, fetchFeaturedPost, fetchSite } from '../services/api';
 import PostCard from '../components/ui/PostCard';
 import PostCardSkeleton from '../components/skeleton/PostCardSkeleton';
 import Tag from '../components/ui/Tag';
+import LoadError from '../components/ui/LoadError';
+import { useI18n } from '../i18n/LocaleProvider';
+
+type TabKey = 'latest' | 'popular' | 'tagged' | 'series';
 
 const stagger = {
   animate: { transition: { staggerChildren: 0.08 } },
@@ -16,11 +21,30 @@ const fadeUp = {
 };
 
 export default function Home() {
-  const { data: postsPage } = useQuery({ queryKey: ['posts'], queryFn: () => fetchPosts(1, 10) });
-  const { data: featured } = useQuery({ queryKey: ['featured'], queryFn: fetchFeaturedPost });
+  const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<TabKey>('latest');
+  const {
+    data: postsPage, isLoading: postsLoading, isError: postsError, error, refetch,
+  } = useQuery({ queryKey: ['posts'], queryFn: () => fetchPosts(1, 10) });
+  // featured 与站点信息属于装饰性内容：失败时安静降级，不打断主列表。
+  const { data: featured } = useQuery({ queryKey: ['featured'], queryFn: fetchFeaturedPost, retry: false });
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
 
-  const posts = postsPage?.list;
+  const allPosts = postsPage?.list ?? [];
+
+  // 四个标签各自给出真实的筛选/排序口径，不再只是静态装饰。
+  const posts = useMemo(() => {
+    switch (activeTab) {
+      case 'popular':
+        return [...allPosts].sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+      case 'tagged':
+        return allPosts.filter(p => (p.tags ?? []).length > 0);
+      case 'series':
+        return [...allPosts].sort((a, b) => String(a.num ?? '').localeCompare(String(b.num ?? '')));
+      default:
+        return allPosts;
+    }
+  }, [allPosts, activeTab]);
 
   return (
     <motion.div variants={stagger} initial="initial" animate="animate">
@@ -48,21 +72,22 @@ export default function Home() {
         </div>
       </motion.div>
 
-      {/* Tabs */}
+      {/* Tabs：latest 显示全部，popular 按浏览量排序，tagged 只显示带标签的，series 按编号分组 */}
       <motion.div variants={fadeUp} className="flex gap-0.5 border-b border-border mb-6 flex-wrap">
         {[
-          { icon: <FileText className="w-3.5 h-3.5" />, label: 'latest.md', key: 'latest' },
-          { icon: <Flame className="w-3.5 h-3.5" />, label: 'popular.md', key: 'popular' },
-          { icon: <TagIcon className="w-3.5 h-3.5" />, label: 'tagged.md', key: 'tagged' },
-          { icon: <Package className="w-3.5 h-3.5" />, label: 'series/', key: 'series' },
+          { icon: <FileText className="w-3.5 h-3.5" />, label: 'latest.md', key: 'latest' as const },
+          { icon: <Flame className="w-3.5 h-3.5" />, label: 'popular.md', key: 'popular' as const },
+          { icon: <TagIcon className="w-3.5 h-3.5" />, label: 'tagged.md', key: 'tagged' as const },
+          { icon: <Package className="w-3.5 h-3.5" />, label: 'series/', key: 'series' as const },
         ].map(tab => (
           <button
             key={tab.key}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap border-b-2 border-transparent transition-all hover:text-text hover:bg-text/[0.05] ${
-              tab.key === 'latest' ? 'text-cyan border-cyan bg-cyan/5' : 'text-text-dim'
+            onClick={() => setActiveTab(tab.key)}
+            className={`flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap border-b-2 transition-all hover:text-text hover:bg-text/[0.05] cursor-pointer ${
+              tab.key === activeTab ? 'text-cyan border-cyan bg-cyan/5' : 'text-text-dim border-transparent'
             }`}
           >
-            {tab.icon} {tab.label} <span className="opacity-30 text-[10px]">×</span>
+            {tab.icon} {tab.label}
           </button>
         ))}
       </motion.div>
@@ -90,13 +115,19 @@ export default function Home() {
 
       {/* Post list */}
       <motion.div variants={fadeUp} className="flex flex-col gap-4">
-        {!posts
-          ? Array.from({ length: 4 }).map((_, i) => <PostCardSkeleton key={i} />)
-          : posts.map(post => (
-              <motion.div key={post.id} variants={fadeUp}>
-                <PostCard post={post} />
-              </motion.div>
-            ))}
+        {postsError ? (
+          <LoadError error={error} onRetry={() => refetch()} what="posts.md" />
+        ) : postsLoading || !posts ? (
+          Array.from({ length: 4 }).map((_, i) => <PostCardSkeleton key={i} />)
+        ) : posts.length === 0 ? (
+          <div className="text-center py-16 text-text-dim text-sm">{t('empty.posts')}</div>
+        ) : (
+          posts.map(post => (
+            <motion.div key={post.id} variants={fadeUp}>
+              <PostCard post={post} />
+            </motion.div>
+          ))
+        )}
       </motion.div>
     </motion.div>
   );

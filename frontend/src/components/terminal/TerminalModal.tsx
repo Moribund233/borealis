@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ASCIIArtBlock from './ASCIIArtBlock';
-import { LOGO_URL, SYS_INFO, TERMINAL_COMMANDS } from '../../config/terminal';
+import { LOGO_URL, buildSysInfo, TERMINAL_COMMANDS } from '../../config/terminal';
+import { fetchRealStats } from '../../services/api';
 import { apiPost, setToken } from '../../utils/apiClient';
 import { issueEntryTicket } from '../../utils/entryTicket';
 import { useI18n } from '../../i18n/LocaleProvider';
@@ -22,6 +23,17 @@ const COLOR_CLASSES = {
   purple: 'text-purple',
   yellow: 'text-yellow',
 } as const;
+
+/** 本页面会话已持续的时长（真实值，替代原先写死的 "42 days"）。 */
+function realUptime(): string {
+  const ms = Date.now() - sessionStart;
+  const totalMin = Math.floor(ms / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `up ${h}h ${m}m (current session)`;
+}
+
+const sessionStart = Date.now();
 
 export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
   const { t } = useI18n();
@@ -56,6 +68,16 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
   const pushLines = useCallback((nodes: React.ReactNode[]) => {
     setHistory(prev => [...prev, ...nodes]);
   }, []);
+
+  /** neofetch：取真实统计后再渲染，避免展示编造的数字。 */
+  const printNeofetch = useCallback(async () => {
+    try {
+      const stats = await fetchRealStats();
+      push(<ASCIIArtBlock key={`neofetch-${Date.now()}`} svgUrl={LOGO_URL} artWidth={28} info={buildSysInfo(stats)} />);
+    } catch {
+      push(<ASCIIArtBlock key={`neofetch-${Date.now()}`} svgUrl={LOGO_URL} artWidth={28} info={buildSysInfo()} />);
+    }
+  }, [push]);
 
   const clearHistory = useCallback(() => {
     setHistory([]);
@@ -170,7 +192,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         clearHistory();
         break;
       case 'neofetch':
-        push(<ASCIIArtBlock key={`neofetch-${Date.now()}`} svgUrl={LOGO_URL} artWidth={28} info={SYS_INFO} />);
+        void printNeofetch();
         break;
       case 'whoami':
         push(<span className={COLOR_CLASSES.text}>nexus (guest)</span>);
@@ -179,7 +201,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
         push(<span className={COLOR_CLASSES.text}>{new Date().toLocaleString('zh-CN')}</span>);
         break;
       case 'uptime':
-        push(<span className={COLOR_CLASSES.text}>42 days, 12 hours, 34 minutes</span>);
+        push(<span className={COLOR_CLASSES.text}>{realUptime()}</span>);
         break;
       case 'sudo auth admin':
         setLoginUser('admin');
@@ -291,7 +313,7 @@ export default function TerminalModal({ isOpen, onClose }: TerminalModalProps) {
           <ASCIIArtBlock
             svgUrl={LOGO_URL}
             artWidth={28}
-            info={SYS_INFO}
+            info={buildSysInfo()}
             onReady={handleArtReady}
           />
 

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FileText, Eye, MessageSquare, Zap,
   Pencil, Trash2, Save, Search, Clipboard, RefreshCw, AlertTriangle, Terminal,
   Check, X, Dot,
 } from 'lucide-react';
 import { fetchDashboard, fetchContributionStatus, refreshContributionCalendar } from '../../services/adminApi';
-import type { AdminDashboardResponse, AdminContributionStatus } from '../../types/admin';
+import type { AdminDashboardResponse } from '../../types/admin';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/locales';
 
@@ -202,34 +204,35 @@ function RecentProjects({ projects }: { projects: AdminDashboardResponse['recent
 
 function ContributionPanel() {
   const { t: tr } = useI18n();
-  const [status, setStatus] = useState<AdminContributionStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const qc = useQueryClient();
   const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string; ok?: boolean }>({});
 
-  const load = () => {
-    setLoading(true);
-    fetchContributionStatus()
-      .then(setStatus)
-      .catch(e => setMsg({ raw: e.message, ok: false }))
-      .finally(() => setLoading(false));
-  };
+  const {
+    data: status, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-contribution'], queryFn: fetchContributionStatus });
 
-  useEffect(() => { load(); }, []);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    setMsg({});
-    try {
-      await refreshContributionCalendar();
+  const refreshMut = useMutation({
+    mutationFn: refreshContributionCalendar,
+    onSuccess: () => {
       setMsg({ key: 'dash.contribution.refreshOk', ok: true });
-      load();
-    } catch (e) {
+      qc.invalidateQueries({ queryKey: ['admin-contribution'] });
+      qc.invalidateQueries({ queryKey: ['contribution'] });
+    },
+    onError: (e) => {
       setMsg({ raw: e instanceof Error ? e.message : tr('dash.contribution.refreshFail'), ok: false });
-    } finally {
-      setRefreshing(false);
-    }
+    },
+  });
+
+  const handleRefresh = () => {
+    setMsg({});
+    refreshMut.mutate();
   };
+
+  const refreshing = refreshMut.isPending;
+
+  if (isError) {
+    return <LoadError error={error} onRetry={() => refetch()} what="contribution" />;
+  }
 
   return (
     <div className="bg-surface-2 border border-border rounded-lg overflow-hidden">
@@ -248,7 +251,7 @@ function ContributionPanel() {
         </div>
       </div>
       <div className="p-4 text-xs font-mono space-y-1.5">
-        {loading ? (
+        {isLoading ? (
           <div className="text-text-dim">{tr('common.loading')}</div>
         ) : status ? (
           <>
@@ -296,18 +299,11 @@ function SessionInfo() {
 
 export default function AdminDashboard() {
   const { t: tr } = useI18n();
-  const [data, setData] = useState<AdminDashboardResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    data, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-dashboard'], queryFn: fetchDashboard });
 
-  useEffect(() => {
-    fetchDashboard()
-      .then(setData)
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64 text-text-dim">
         <RefreshCw className="w-5 h-5 animate-spin mr-2" />
@@ -316,13 +312,8 @@ export default function AdminDashboard() {
     );
   }
 
-  if (error || !data) {
-    return (
-      <div className="flex items-center justify-center h-64 text-red">
-        <AlertTriangle className="w-5 h-5 mr-2" />
-        {error || tr('dash.loadFail')}
-      </div>
-    );
+  if (isError || !data) {
+    return <LoadError error={error} onRetry={() => refetch()} what="dashboard" />;
   }
 
   const { stats, todo } = data;

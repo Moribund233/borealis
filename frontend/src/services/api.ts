@@ -4,6 +4,7 @@ import type {
   ProjectPagination, Project, ArchiveYear, SiteInfo,
   Navigation, Category, ContributionCalendar,
   CommentListResult, CommentItem, SiteStats, Tag,
+  RealStats, SearchResult,
 } from '../types';
 import { API_BASE_URL, apiOrigin } from '../config/api';
 
@@ -54,20 +55,19 @@ export async function fetchPosts(page: PostQuery['page'] = 1, size: PostQuery['s
   return publicGet<PostPagination>(`/posts?${qs}`);
 }
 
-export async function fetchPost(slug: string): Promise<Post | null> {
-  try {
-    return await publicGet<Post>(`/posts/${slug}`);
-  } catch {
-    return null;
-  }
+/**
+ * 注意：下面这些取数函数**不吞异常**。
+ *
+ * 早期实现用 `catch { return null }` 把失败伪装成"没有数据"，页面无法区分
+ * "接口挂了"和"本来就没有内容"，React Query 的 isError/重试也永远不会触发。
+ * 现在异常一律上抛，由调用方的 isError 分支展示错误态。
+ */
+export async function fetchPost(slug: string): Promise<Post> {
+  return publicGet<Post>(`/posts/${slug}`);
 }
 
-export async function fetchFeaturedPost(): Promise<Post | null> {
-  try {
-    return await publicGet<Post>('/posts/featured');
-  } catch {
-    return null;
-  }
+export async function fetchFeaturedPost(): Promise<Post> {
+  return publicGet<Post>('/posts/featured');
 }
 
 export async function fetchRelatedPosts(slug: string, limit = 4): Promise<Post[]> {
@@ -89,12 +89,8 @@ export async function fetchProjects(language?: ProjectQuery['language']): Promis
   return publicGet<ProjectPagination>(`/projects${qs}`);
 }
 
-export async function fetchFeaturedProject(): Promise<Project | null> {
-  try {
-    return await publicGet<Project>('/projects/featured');
-  } catch {
-    return null;
-  }
+export async function fetchFeaturedProject(): Promise<Project> {
+  return publicGet<Project>('/projects/featured');
 }
 
 // ===== Archive =====
@@ -119,6 +115,17 @@ export async function fetchNavigation(): Promise<Navigation> {
 
 export async function fetchStats(): Promise<SiteStats> {
   return publicGet<SiteStats>('/stats');
+}
+
+/** 实时统计（绕过缓存），供终端 neofetch 展示真实数字。 */
+export async function fetchRealStats(): Promise<RealStats> {
+  return publicGet<RealStats>('/stats/realtime');
+}
+
+/** 全文搜索文章。 */
+export async function searchPosts(q: string, page = 1, size = 10): Promise<SearchResult> {
+  const qs = new URLSearchParams({ q, page: String(page), size: String(size) });
+  return publicGet<SearchResult>(`/search?${qs}`);
 }
 
 export async function fetchTags(): Promise<Tag[]> {

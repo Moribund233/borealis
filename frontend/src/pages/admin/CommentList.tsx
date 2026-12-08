@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Check, Trash2,
 } from 'lucide-react';
@@ -7,29 +8,33 @@ import {
 import type { AdminCommentItem } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function CommentList() {
   const { t } = useI18n();
+  const qc = useQueryClient();
   // 评论接口的查询参数是 camelCase 的 pageSize，这里做一次映射。
   const {
-    data, loading, page, setPage, totalPages, reload,
-  } = useListQuery<AdminCommentItem>(({ page, page_size }) =>
+    data, loading, isError, error, refetch, page, setPage, totalPages,
+  } = useListQuery<AdminCommentItem>('admin-comments', ({ page, page_size }) =>
     fetchAdminComments({ page, pageSize: page_size }));
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-comments'] });
 
   const handleApprove = async (id: string) => {
     await approveAdminComment(id);
-    reload();
+    invalidate();
   };
 
   const handleReject = async (id: string) => {
     await rejectAdminComment(id);
-    reload();
+    invalidate();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminComment(id);
-    reload();
+    invalidate();
   };
 
   return (
@@ -61,7 +66,9 @@ export default function CommentList() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {isError ? (
+              <tr><td colSpan={6} className="py-6 px-3"><LoadError error={error} onRetry={() => refetch()} what="comments" /></td></tr>
+            ) : loading ? (
                 <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
                 <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('empty.comments')}</td></tr>

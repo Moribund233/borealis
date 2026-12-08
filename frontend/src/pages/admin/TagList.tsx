@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   Tag, Search, Pencil, Trash2, Plus, Check, X,
@@ -8,39 +9,47 @@ import {
 import type { AdminTagItem } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function TagList() {
   const { t } = useI18n();
+  const qc = useQueryClient();
   const {
-    data, loading, search, setSearch, page, setPage, totalPages, reload,
-  } = useListQuery<AdminTagItem>(params => fetchAdminTags(params));
+    data, loading, isError, error, refetch, search, setSearch, page, setPage, totalPages,
+  } = useListQuery<AdminTagItem>('admin-tags', params => fetchAdminTags(params));
 
   const [editing, setEditing] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState('');
   const [createMode, setCreateMode] = useState(false);
   const [newLabel, setNewLabel] = useState('');
 
+  // 写操作成功后统一失效列表查询，页面不再手工 reload()。
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-tags'] });
+  const createMut = useMutation({ mutationFn: (label: string) => createAdminTag({ label }), onSuccess: invalidate });
+  const updateMut = useMutation({
+    mutationFn: (v: { id: string; label: string }) => updateAdminTag(v.id, { label: v.label }),
+    onSuccess: invalidate,
+  });
+  const deleteMut = useMutation({ mutationFn: (id: string) => deleteAdminTag(id), onSuccess: invalidate });
+
   const handleCreate = async () => {
     const label = newLabel.trim();
     if (!label) return;
-    await createAdminTag({ label });
+    await createMut.mutateAsync(label);
     setNewLabel('');
     setCreateMode(false);
-    reload();
   };
 
   const handleUpdate = async (id: string) => {
     const label = editLabel.trim();
     if (!label) return;
-    await updateAdminTag(id, { label });
+    await updateMut.mutateAsync({ id, label });
     setEditing(null);
-    reload();
   };
 
   const handleDelete = async (id: string) => {
-    await deleteAdminTag(id);
-    reload();
+    await deleteMut.mutateAsync(id);
   };
 
   const startEdit = (tag: AdminTagItem) => {
@@ -78,7 +87,7 @@ export default function TagList() {
           onClick={() => { setCreateMode(true); setNewLabel(''); }}
           className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer"
         >
-          <Plus className="w-3 h-3" /> New Tag
+          <Plus className="w-3 h-3" /> {t('action.create')} Tag
         </button>
 
         <div className="text-[11px] text-text-dim ml-auto">
@@ -116,7 +125,9 @@ export default function TagList() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {isError ? (
+              <tr><td colSpan={3} className="py-6 px-3"><LoadError error={error} onRetry={() => refetch()} what="tags" /></td></tr>
+            ) : loading ? (
                 <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
                 <tr><td colSpan={3} className="text-center py-12 text-text-dim text-sm">{t('empty.tags')}</td></tr>

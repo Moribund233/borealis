@@ -12,6 +12,9 @@ interface ApiResponse<T> {
   data: T;
 }
 
+/** 会话过期事件名：首页监听它来弹出登录终端。 */
+export const SESSION_EXPIRED_EVENT = 'borealis:session-expired';
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -71,10 +74,21 @@ function authHeaders(): Record<string, string> {
   return headers;
 }
 
-/** 401 且无法续期时的统一登出：清令牌后回到首页。 */
+/**
+ * 401 且无法续期时的统一处理。
+ *
+ * 管理端会话过期不应该静默跳首页——用户只会看到"页面被清空了"。这里带上
+ * ?expired=1 回到首页，由 ShellLayout 据此自动打开终端登录并提示已过期，
+ * 让"需要重新登录"这件事对用户可见。
+ */
 function handleUnauthorized(): void {
   clearToken();
-  window.location.href = '/';
+  // 已经在首页时不重复跳转，避免刷新循环。
+  if (window.location.pathname === '/') {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+    return;
+  }
+  window.location.href = '/?expired=1';
 }
 
 /**

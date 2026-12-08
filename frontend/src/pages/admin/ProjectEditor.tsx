@@ -167,7 +167,7 @@ export default function ProjectEditor() {
               <ArrowLeft className="w-4 h-4" />
             </button>
             <h1 className="text-[26px] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent">
-              {isEdit ? 'edit project' : 'new project'}
+              {isEdit ? t('editor.editProject') : t('editor.newProject')}
             </h1>
           </div>
           <div className="text-xs text-text-dim mt-1 ml-8">
@@ -190,7 +190,7 @@ export default function ProjectEditor() {
             disabled={saving}
             className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
           >
-            <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save'}
+            <Save className="w-3 h-3" /> {saving ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>

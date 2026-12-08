@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ChevronDown, Diamond, Search, X } from 'lucide-react';
+import { Calendar, ChevronDown, Diamond, X } from 'lucide-react';
 import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
 import type { NavItem, Category, ArchiveYear } from '../types';
 import { useI18n, useNavLabel } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/locales';
+import SearchBar from './SearchBar';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -100,19 +101,6 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
         ))}
       </div>
     </>
-  );
-}
-
-function SearchBar() {
-  return (
-    <div className="flex items-center gap-2 mx-3 mb-3 px-3 py-2 bg-surface-3 border border-border rounded text-xs text-text-dim">
-      <Search className="w-4 h-4" />
-      <input
-        type="text"
-        placeholder="grep -r '...'"
-        className="flex-1 bg-transparent border-none outline-none text-text font-mono text-xs"
-      />
-    </div>
   );
 }
 

@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   User, Key, Check, X, Save,
 } from 'lucide-react';
 import {
   fetchAdminProfile, updateAdminProfile, changeAdminPassword,
 } from '../../services/adminApi';
-import type { AdminProfile } from '../../types/admin';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function Account() {
   const { t } = useI18n();
-  const [profile, setProfile] = useState<AdminProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
+
+  const {
+    data: profile, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-profile'], queryFn: fetchAdminProfile });
+
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [oldPassword, setOldPassword] = useState('');
@@ -21,43 +26,58 @@ export default function Account() {
   const [profileOk, setProfileOk] = useState(false);
   const [pwdOk, setPwdOk] = useState(false);
 
+  // 资料拉回来后回填表单；后续用户的编辑不再被覆盖。
   useEffect(() => {
-    fetchAdminProfile()
-      .then(p => {
-        setProfile(p);
-        setUsername(p.username);
-        setEmail(p.email);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    if (profile) {
+      setUsername(profile.username);
+      setEmail(profile.email);
+    }
+  }, [profile]);
 
-  const handleProfileUpdate = async () => {
-    setProfileMsg('');
-    setProfileOk(false);
-    try {
-      await updateAdminProfile(username, email);
+  const profileMut = useMutation({
+    mutationFn: () => updateAdminProfile(username, email),
+    onSuccess: () => {
       setProfileMsg(t('account.profileUpdated'));
       setProfileOk(true);
-    } catch (err) {
+      qc.invalidateQueries({ queryKey: ['admin-profile'] });
+    },
+    onError: (err) => {
       setProfileMsg(err instanceof Error ? err.message : t('account.updateFailed'));
-    }
-  };
+      setProfileOk(false);
+    },
+  });
 
-  const handlePasswordChange = async () => {
-    setPwdMsg('');
-    setPwdOk(false);
-    try {
-      await changeAdminPassword(oldPassword, newPassword);
+  const passwordMut = useMutation({
+    mutationFn: () => changeAdminPassword(oldPassword, newPassword),
+    onSuccess: () => {
       setPwdMsg(t('account.passwordChanged'));
       setPwdOk(true);
       setOldPassword('');
       setNewPassword('');
-    } catch (err) {
+    },
+    onError: (err) => {
       setPwdMsg(err instanceof Error ? err.message : t('account.changeFailed'));
-    }
+      setPwdOk(false);
+    },
+  });
+
+  const handleProfileUpdate = () => {
+    setProfileMsg('');
+    setProfileOk(false);
+    profileMut.mutate();
   };
 
-  if (loading) {
+  const handlePasswordChange = () => {
+    setPwdMsg('');
+    setPwdOk(false);
+    passwordMut.mutate();
+  };
+
+  if (isError) {
+    return <LoadError error={error} onRetry={() => refetch()} what="account" />;
+  }
+
+  if (isLoading) {
     return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
@@ -79,7 +99,7 @@ export default function Account() {
       {/* Profile */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
-          <User className="w-4 h-4 text-cyan" /> Profile
+          <User className="w-4 h-4 text-cyan" /> {t('account.profile')}
         </h2>
         <div className="space-y-3">
           <div>
@@ -118,7 +138,7 @@ export default function Account() {
       {/* Change Password */}
       <div className="bg-surface-2 border border-border rounded-lg p-5">
         <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
-          <Key className="w-4 h-4 text-yellow" /> Change Password
+          <Key className="w-4 h-4 text-yellow" /> {t('account.changePassword')}
         </h2>
         <div className="space-y-3">
           <div>

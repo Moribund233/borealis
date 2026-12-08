@@ -4,17 +4,26 @@ import type { MessageKey } from '../i18n/locales';
 /** Galaxy logo 资源路径（部署于 public/logo.svg） */
 export const LOGO_URL = '/logo.svg';
 
-export const SYS_INFO: SysInfoItem[] = [
-  { label: 'OS', value: 'Borealis Blog Engine 2.4.1' },
-  { label: 'Kernel', value: 'Gin 1.10 · GORM · SQLite' },
-  { label: 'Uptime', value: '42 days 12:34:56' },
-  { label: 'Posts', value: '128 published · 32 drafts' },
-  { label: 'Projects', value: '12 active · 20 archived' },
-  { label: 'Stars', value: '2,400 ✦ across all repos' },
-  { label: 'Memory', value: '42% used — 256 MiB / 512 MiB' },
-  { label: 'Status', value: '🟢 Online · Serving since 2024' },
-  { label: 'Location', value: 'Beijing, China · UTC+8' },
-];
+/**
+ * 构建 neofetch 的系统信息。
+ *
+ * 早期这里是写死的假数据（"42 days"、"2400 stars"），与站点实际状态无关，
+ * 用户看到的 uptime 和文章数都是编的。现在改为从 GET /stats/realtime 取真实
+ * 数字；取不到时明确显示 n/a，不再编造。
+ */
+export function buildSysInfo(stats?: { posts?: number; projects?: number; tags?: number; categories?: number; views?: number }): SysInfoItem[] {
+  const n = (v?: number) => (typeof v === 'number' ? String(v) : 'n/a');
+  return [
+    { label: 'OS', value: 'Borealis Blog Engine' },
+    { label: 'Kernel', value: 'Gin · GORM · SQLite' },
+    { label: 'Posts', value: `${n(stats?.posts)} published` },
+    { label: 'Projects', value: n(stats?.projects) },
+    { label: 'Tags', value: n(stats?.tags) },
+    { label: 'Categories', value: n(stats?.categories) },
+    { label: 'Views', value: n(stats?.views) },
+    { label: 'Status', value: stats ? '🟢 Online' : '⚪ stats unavailable' },
+  ];
+}
 
 export const TERMINAL_COMMANDS: { name: string; descKey: MessageKey }[] = [
   { name: 'help', descKey: 'terminal.cmd.help' },

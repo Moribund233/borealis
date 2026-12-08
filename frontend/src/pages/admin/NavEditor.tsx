@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Save, Check, X, ArrowLeft, Plus, Trash2, GripVertical,
@@ -7,6 +8,7 @@ import {
   fetchAdminNavigation, updateAdminNavigation,
 } from '../../services/adminApi';
 import type { AdminNavigation, AdminNavItem } from '../../types/admin';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/locales';
 
@@ -14,19 +16,34 @@ export default function NavEditor() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
+  const qc = useQueryClient();
 
+  const {
+    data: loaded, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-navigation'], queryFn: fetchAdminNavigation });
+
+  // 本地副本：整体覆盖写，编辑期间不能直接改 query 缓存。
   const [nav, setNav] = useState<AdminNavigation | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string }>({});
   const [msgOk, setMsgOk] = useState(false);
 
   useEffect(() => {
-    fetchAdminNavigation()
-      .then(setNav)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    if (loaded) setNav(loaded);
+  }, [loaded]);
+
+  const saveMut = useMutation({
+    mutationFn: (data: AdminNavigation) => updateAdminNavigation(data),
+    onSuccess: () => {
+      setMsg({ key: 'navEditor.saved' });
+      setMsgOk(true);
+      qc.invalidateQueries({ queryKey: ['admin-navigation'] });
+      qc.invalidateQueries({ queryKey: ['navigation'] });
+    },
+    onError: (err) => {
+      setMsg({ raw: err instanceof Error ? err.message : t('navEditor.saveFailed') });
+      setMsgOk(false);
+    },
+  });
 
   const updateItem = (section: keyof AdminNavigation, idx: number, field: keyof AdminNavItem, value: string) => {
     if (!nav) return;
@@ -45,23 +62,17 @@ export default function NavEditor() {
     setNav({ ...nav, [section]: nav[section].filter((_, i) => i !== idx) });
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!nav) return;
-    setSaving(true);
     setMsg({});
-    try {
-      await updateAdminNavigation(nav);
-      setMsg({ key: 'navEditor.saved' });
-      setMsgOk(true);
-    } catch (err) {
-      setMsg({ raw: err instanceof Error ? err.message : t('navEditor.saveFailed') });
-      setMsgOk(false);
-    } finally {
-      setSaving(false);
-    }
+    saveMut.mutate(nav);
   };
 
-  if (loading) {
+  if (isError) {
+    return <LoadError error={error} onRetry={() => refetch()} what="navigation" />;
+  }
+
+  if (isLoading) {
     return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
   if (!nav) {
@@ -102,10 +113,10 @@ export default function NavEditor() {
           )}
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saveMut.isPending}
             className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
           >
-            <Save className="w-3 h-3" /> {saving ? t('common.saving') : t('common.save')}
+            <Save className="w-3 h-3" /> {saveMut.isPending ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>

@@ -7,6 +7,7 @@ import ProjectCard from '../components/ui/ProjectCard';
 import ProjectCardSkeleton from '../components/skeleton/ProjectCardSkeleton';
 import Tag from '../components/ui/Tag';
 import Breadcrumb from '../components/ui/Breadcrumb';
+import LoadError from '../components/ui/LoadError';
 import { useI18n } from '../i18n/LocaleProvider';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -28,7 +29,9 @@ const FILTERS = ['All', 'Go', 'TypeScript', 'Rust', 'Python', 'DevOps'] as const
 
 export default function Projects() {
   const { t } = useI18n();
-  const { data: projects, isLoading } = useQuery({ queryKey: ['projects'], queryFn: () => fetchProjects() });
+  const {
+    data: projects, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['projects'], queryFn: () => fetchProjects() });
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
   const [activeFilter, setActiveFilter] = useState('All');
 
@@ -137,13 +140,21 @@ export default function Projects() {
 
       {/* Project grid */}
       <motion.div variants={fadeUp} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {isLoading
-          ? Array.from({ length: 6 }).map((_, i) => <ProjectCardSkeleton key={i} />)
-          : filtered?.map(project => (
-              <motion.div key={project.id} variants={fadeUp}>
-                <ProjectCard project={project} />
-              </motion.div>
-            ))}
+        {isError ? (
+          <div className="sm:col-span-2">
+            <LoadError error={error} onRetry={() => refetch()} what="projects" />
+          </div>
+        ) : isLoading ? (
+          Array.from({ length: 6 }).map((_, i) => <ProjectCardSkeleton key={i} />)
+        ) : filtered.length === 0 ? (
+          <div className="sm:col-span-2 text-center py-16 text-text-dim text-sm">{t('empty.projects')}</div>
+        ) : (
+          filtered.map(project => (
+            <motion.div key={project.id} variants={fadeUp}>
+              <ProjectCard project={project} />
+            </motion.div>
+          ))
+        )}
       </motion.div>
     </motion.div>
   );

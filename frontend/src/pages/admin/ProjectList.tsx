@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   FolderGit, Search,
@@ -10,15 +11,19 @@ import {
 import type { AdminProjectListItem } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function ProjectList() {
   const { t } = useI18n();
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
   const {
-    data, loading, search, setSearch, page, setPage, totalPages, reload,
-  } = useListQuery<AdminProjectListItem>(params => fetchAdminProjects(params), { pageSize: 15 });
+    data, loading, isError, error, refetch, search, setSearch, page, setPage, totalPages,
+  } = useListQuery<AdminProjectListItem>('admin-projects', params => fetchAdminProjects(params), { pageSize: 15 });
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-projects'] });
 
   const toggleFeature = async (project: AdminProjectListItem) => {
     if (project.featured) {
@@ -26,12 +31,12 @@ export default function ProjectList() {
     } else {
       await featureAdminProject(project.id);
     }
-    reload();
+    invalidate();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminProject(id);
-    reload();
+    invalidate();
   };
 
   return (
@@ -51,7 +56,7 @@ export default function ProjectList() {
           onClick={() => navTo('new')}
           className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer"
         >
-          <Plus className="w-3 h-3" /> New Project
+          <Plus className="w-3 h-3" /> {t('action.create')} Project
         </button>
       </div>
 
@@ -85,7 +90,9 @@ export default function ProjectList() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {isError ? (
+              <tr><td colSpan={5} className="py-6 px-3"><LoadError error={error} onRetry={() => refetch()} what="projects" /></td></tr>
+            ) : loading ? (
                 <tr><td colSpan={5} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
                 <tr><td colSpan={5} className="text-center py-12 text-text-dim text-sm">{t('empty.projects')}</td></tr>

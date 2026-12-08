@@ -42,6 +42,11 @@ export type SiteTopRepo = Strict<S['DtoTopRepo']>;
 export type NavItem = Strict<S['DtoNavItem']>;
 export type Navigation = Strict<S['EnvelopemapstringListNavItem']['data']>;
 export type Category = Strict<S['DtoCategory']>;
+
+// 实时统计与搜索：终端 neofetch 与侧边栏搜索框使用
+export type RealStats = Strict<S['DtoRealStats']>;
+export type SearchItem = Strict<S['DtoSearchItem']>;
+export type SearchResult = Strict<S['DtoSearchResult']>;
 export type ContributionDay = Strict<S['DtoContributionDay']>;
 export type ContributionCalendar = Strict<S['DtoContributionCalendar']>;
 export type CommentItem = Strict<S['DtoCommentItem']>;

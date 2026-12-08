@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Save, Check, X, ArrowLeft, Plus, Trash2,
@@ -7,25 +8,41 @@ import {
   fetchAdminSiteConfig, updateAdminSiteConfig,
 } from '../../services/adminApi';
 import type { AdminSiteConfig, AdminSiteAuthor } from '../../types/admin';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 export default function SiteConfig() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
+  const qc = useQueryClient();
 
+  const {
+    data: loaded, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-site'], queryFn: fetchAdminSiteConfig });
+
+  // 本地副本：表单是整体覆盖写，编辑期间不能直接改 query 缓存。
   const [config, setConfig] = useState<AdminSiteConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [msgOk, setMsgOk] = useState(false);
 
   useEffect(() => {
-    fetchAdminSiteConfig()
-      .then(d => setConfig(d))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    if (loaded) setConfig(loaded);
+  }, [loaded]);
+
+  const saveMut = useMutation({
+    mutationFn: (data: AdminSiteConfig) => updateAdminSiteConfig(data),
+    onSuccess: () => {
+      setMsg(t('editor.siteSaved'));
+      setMsgOk(true);
+      qc.invalidateQueries({ queryKey: ['admin-site'] });
+      qc.invalidateQueries({ queryKey: ['site'] });
+    },
+    onError: (err) => {
+      setMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
+      setMsgOk(false);
+    },
+  });
 
   const update = <K extends keyof AdminSiteConfig>(key: K, value: AdminSiteConfig[K]) => {
     if (!config) return;
@@ -54,23 +71,16 @@ export default function SiteConfig() {
     setConfig({ ...config, social: config.social.filter((_, i) => i !== idx) });
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!config) return;
-    setSaving(true);
     setMsg('');
-    try {
-      await updateAdminSiteConfig(config);
-      setMsg(t('editor.siteSaved'));
-      setMsgOk(true);
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
-      setMsgOk(false);
-    } finally {
-      setSaving(false);
-    }
+    saveMut.mutate(config);
   };
 
-  if (loading) {
+  if (isError) {
+    return <LoadError error={error} onRetry={() => refetch()} what="author.json" />;
+  }
+  if (isLoading) {
     return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
   if (!config) {
@@ -106,10 +116,10 @@ export default function SiteConfig() {
           )}
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saveMut.isPending}
             className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
           >
-            <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save'}
+            <Save className="w-3 h-3" /> {saveMut.isPending ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>

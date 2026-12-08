@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Filter,
@@ -12,6 +13,7 @@ import {
 import type { AdminPostListItem, BatchAction } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
+import LoadError from '../../components/ui/LoadError';
 import { batchAdminPosts } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
 
@@ -23,6 +25,7 @@ const STATUS_CFG: Record<string, { labelKey: Parameters<ReturnType<typeof useI18
 
 export default function PostList() {
   const { t } = useI18n();
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const navTo = (path: string) => navigate(path);
   const [status, setStatus] = useState('');
@@ -31,12 +34,15 @@ export default function PostList() {
   const [batchBusy, setBatchBusy] = useState(false);
 
   const {
-    data, loading, search, setSearch, page, setPage, totalPages, reload,
+    data, loading, isError, error, refetch, search, setSearch, page, setPage, totalPages,
   } = useListQuery<AdminPostListItem>(
+    'admin-posts',
     params => fetchAdminPosts({ ...params, status }),
-    { pageSize: 15 },
-    { status },
+    { pageSize: 15, filter: { status } },
   );
+
+  // 任何写操作成功后失效列表，页面不再手工 reload()。
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-posts'] });
 
   const togglePublish = async (post: AdminPostListItem) => {
     if (post.status === 'published') {
@@ -44,7 +50,7 @@ export default function PostList() {
     } else {
       await publishAdminPost(post.id);
     }
-    reload();
+    invalidate();
   };
 
   const toggleFeature = async (post: AdminPostListItem) => {
@@ -53,7 +59,7 @@ export default function PostList() {
     } else {
       await featureAdminPost(post.id);
     }
-    reload();
+    invalidate();
   };
 
   const togglePin = async (post: AdminPostListItem) => {
@@ -62,12 +68,12 @@ export default function PostList() {
     } else {
       await pinAdminPost(post.id);
     }
-    reload();
+    invalidate();
   };
 
   const handleDelete = async (id: string) => {
     await deleteAdminPost(id);
-    reload();
+    invalidate();
   };
 
   const toggleSelect = (id: string) => {
@@ -93,7 +99,7 @@ export default function PostList() {
       const res = await batchAdminPosts(action, Array.from(selected));
       setBatchMsg(t('batch.result', { succeeded: res.succeeded, total: res.total, failed: res.failed }));
       setSelected(new Set());
-      reload();
+      invalidate();
     } catch (err) {
       setBatchMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
     } finally {
@@ -208,7 +214,9 @@ export default function PostList() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {isError ? (
+              <tr><td colSpan={6} className="py-6 px-3"><LoadError error={error} onRetry={() => refetch()} what="posts" /></td></tr>
+            ) : loading ? (
                 <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
                 <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('empty.posts')}</td></tr>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Globe, ToggleLeft, Save, Check, X,
 } from 'lucide-react';
@@ -6,6 +7,7 @@ import {
   fetchSystemSettings, updateSystemSettings,
 } from '../../services/adminApi';
 import type { AdminSystemSettings } from '../../types/admin';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/locales';
 
@@ -18,35 +20,44 @@ const DEFAULTS: AdminSystemSettings = {
 
 export default function Settings() {
   const { t } = useI18n();
+  const qc = useQueryClient();
+
+  const {
+    data: loaded, isLoading, isError, error, refetch,
+  } = useQuery({ queryKey: ['admin-settings'], queryFn: fetchSystemSettings });
+
   const [settings, setSettings] = useState<AdminSystemSettings>(DEFAULTS);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string }>({});
   const [ok, setOk] = useState(false);
 
+  // 配置拉回来后回填表单；后续编辑不再被覆盖。
   useEffect(() => {
-    fetchSystemSettings()
-      .then(setSettings)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    if (loaded) setSettings(loaded);
+  }, [loaded]);
 
-  const handleSave = async () => {
-    setSaving(true);
-    setMsg({});
-    try {
-      await updateSystemSettings(settings);
+  const saveMut = useMutation({
+    mutationFn: () => updateSystemSettings(settings),
+    onSuccess: () => {
       setMsg({ key: 'settings.saved' });
       setOk(true);
-    } catch (err) {
+      qc.invalidateQueries({ queryKey: ['admin-settings'] });
+    },
+    onError: (err) => {
       setMsg({ raw: err instanceof Error ? err.message : t('settings.saveFailed') });
       setOk(false);
-    } finally {
-      setSaving(false);
-    }
+    },
+  });
+
+  const handleSave = () => {
+    setMsg({});
+    saveMut.mutate();
   };
 
-  if (loading) {
+  if (isError) {
+    return <LoadError error={error} onRetry={() => refetch()} what="site.conf" />;
+  }
+
+  if (isLoading) {
     return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
 
@@ -136,10 +147,10 @@ export default function Settings() {
       <div className="flex items-center gap-3">
         <button
           onClick={handleSave}
-          disabled={saving}
+          disabled={saveMut.isPending}
           className="flex items-center gap-1.5 px-4 py-2 text-xs rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
         >
-          <Save className="w-3 h-3" /> {saving ? t('common.saving') : t('common.save')}
+          <Save className="w-3 h-3" /> {saveMut.isPending ? t('common.saving') : t('common.save')}
         </button>
         {(msg.key || msg.raw) && (
           <span className={`flex items-center gap-1 text-xs ${ok ? 'text-green' : 'text-red'}`}>

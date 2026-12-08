@@ -5,6 +5,7 @@ import { Calendar, CheckCircle2, Clock, Copy, Eye } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { fetchPost, fetchRelatedPosts, fetchPrevNext, fetchPostComments, fetchSite } from '../services/api';
+import LoadError from '../components/ui/LoadError';
 import ArticleSkeleton from '../components/skeleton/ArticleSkeleton';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
@@ -114,10 +115,12 @@ export default function Article() {
   const { t } = useI18n();
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { data: post, isLoading } = useQuery({
+  const { data: post, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['post', slug],
     queryFn: () => fetchPost(slug ?? ''),
     enabled: !!slug,
+    // 文章不存在属于"确定失败"，重试没有意义，直接展示错误态。
+    retry: false,
   });
   const { data: nav } = useQuery({
     queryKey: ['post-nav', slug],
@@ -145,6 +148,20 @@ export default function Article() {
           { label: '...' },
         ]} />
         <ArticleSkeleton />
+      </div>
+    );
+  }
+
+  // 失败与"文章不存在"分开处理：前者可重试，后者是确定结果。
+  if (isError) {
+    return (
+      <div>
+        <Breadcrumb items={[
+          { label: '~/blog', path: '/' },
+          { label: 'posts', path: '/' },
+          { label: slug ?? '...' },
+        ]} />
+        <LoadError error={error} onRetry={() => refetch()} what={slug ?? undefined} />
       </div>
     );
   }

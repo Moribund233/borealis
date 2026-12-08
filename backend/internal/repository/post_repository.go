@@ -429,7 +429,11 @@ func (r *PostRepository) IncrementViews(id string) error {
 		UpdateColumn("views", gorm.Expr("views + 1")).Error
 }
 
-// SyncFTSIndex 用文章当前内容覆盖其 FTS 条目（INSERT OR REPLACE，按 post_id 去重）。
+// SyncFTSIndex 用文章当前内容覆盖其 FTS 条目。
+//
+// 必须"先删后插"：post_fts 是 FTS5 虚表，post_id 是 UNINDEXED 列、没有唯一约束，
+// 因此 `INSERT OR REPLACE` 对它**不起去重作用**——每次同步都会追加一行。文章每保存
+// 一次索引就多一份，JOIN 之后搜索结果成倍重复（实测一篇文章积累到 13 行）。
 //
 // 先按主键取文章，因此 id 不存在时返回 gorm.ErrRecordNotFound 而不是"无操作"。
 // 不筛发布状态：草稿同样会被写入索引，公开搜索是否命中由查询侧的 status 条件决定。
@@ -438,10 +442,16 @@ func (r *PostRepository) SyncFTSIndex(id string) error {
 	if err != nil {
 		return err
 	}
-	return r.db.Exec(
-		`INSERT OR REPLACE INTO post_fts(post_id, title, excerpt, content) VALUES (?, ?, ?, ?)`,
-		post.ID, post.Title, post.Excerpt, post.Content,
-	).Error
+
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`DELETE FROM post_fts WHERE post_id = ?`, post.ID).Error; err != nil {
+			return err
+		}
+		return tx.Exec(
+			`INSERT INTO post_fts(post_id, title, excerpt, content) VALUES (?, ?, ?, ?)`,
+			post.ID, post.Title, post.Excerpt, post.Content,
+		).Error
+	})
 }
 
 // DeleteFTSIndex 删除指定文章的索引条目。
@@ -459,20 +469,22 @@ func (r *PostRepository) RebuildFTSIndex() error {
 	return r.db.Exec(`DELETE FROM post_fts`).Error
 }
 
-// InitFTSIndex 从 posts 表填充 FTS 索引，已存在的条目保持不变。
+// InitFTSIndex 重建 FTS 索引：先清空，再从 posts 全量重灌。
 //
-// 全表扫描、不筛选 status，草稿也会进入索引；对已索引的文章使用
-// INSERT OR IGNORE，因此本方法可以重复调用，但不会更新已有条目的内容——
-// 文章正文变更后需要走 SyncFTSIndex 刷新。
+// 这里必须整表重建而不能用 `INSERT OR IGNORE` 增量填充：post_fts 是 FTS5 虚表，
+// post_id 没有唯一约束，`OR IGNORE` / `OR REPLACE` 都不会去重。早期实现用
+// INSERT OR IGNORE 增量插入，每次进程启动都会把全部文章再插一遍，索引里积累了
+// 大量重复行（实测 5 篇文章膨胀到 41 行），JOIN 后搜索结果是成倍的重复卡片。
+//
+// 全表扫描、不筛选 status，草稿也会进入索引；公开搜索是否命中由查询侧按
+// posts.status 过滤。重建期间索引不完整，并发搜索可能返回部分结果。
 func (r *PostRepository) InitFTSIndex() error {
-	var count int64
-	if err := r.db.Model(&model.Post{}).Count(&count).Error; err != nil {
-		return err
-	}
-	if count == 0 {
-		return nil
-	}
-	return r.db.Exec(
-		`INSERT OR IGNORE INTO post_fts(post_id, title, excerpt, content) SELECT id, title, excerpt, content FROM posts`,
-	).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`DELETE FROM post_fts`).Error; err != nil {
+			return err
+		}
+		return tx.Exec(
+			`INSERT INTO post_fts(post_id, title, excerpt, content) SELECT id, title, excerpt, content FROM posts`,
+		).Error
+	})
 }

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Upload, Trash2, Image as ImageIcon, File, Film, Music, Archive,
 } from 'lucide-react';
@@ -8,6 +9,7 @@ import {
 import type { AdminAssetItem, AdminAssetRefs } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
+import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 const MIME_ICON: Record<string, React.ReactNode> = {
@@ -32,10 +34,13 @@ function mimeCategory(mime: string): string {
 
 export default function AssetManager() {
   const { t } = useI18n();
+  const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const {
-    data, loading, page, setPage, totalPages, reload,
-  } = useListQuery<AdminAssetItem>(({ page, page_size }) => fetchAdminAssets(page, page_size));
+    data, loading, isError, error, refetch, page, setPage, totalPages,
+  } = useListQuery<AdminAssetItem>('admin-assets', ({ page, page_size }) => fetchAdminAssets(page, page_size));
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-assets'] });
 
   const [uploading, setUploading] = useState(false);
   // 删除确认：先拉取引用列表，再让用户决定是否删除。
@@ -48,7 +53,7 @@ export default function AssetManager() {
     setUploading(true);
     try {
       await uploadAdminAssets(Array.from(files));
-      reload();
+      invalidate();
     } catch (err) {
       alert(err instanceof Error ? err.message : t('asset.uploadFailed'));
     } finally {
@@ -72,12 +77,12 @@ export default function AssetManager() {
     await deleteAdminAsset(deleteTarget.id);
     setDeleteTarget(null);
     setDeleteRefs(null);
-    reload();
+    invalidate();
   };
 
   const handleToggleKind = async (asset: AdminAssetItem) => {
     await updateAdminAssetKind(asset.id, asset.kind === 'wallpaper' ? 'general' : 'wallpaper');
-    reload();
+    invalidate();
   };
 
   const refName = (kind: string) => {
@@ -108,13 +113,15 @@ export default function AssetManager() {
             disabled={uploading}
             className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
           >
-            <Upload className="w-3 h-3" /> Upload
+            <Upload className="w-3 h-3" /> {t('asset.upload')}
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-        {loading ? (
+        {isError ? (
+          <div className="col-span-full"><LoadError error={error} onRetry={() => refetch()} what="assets" /></div>
+        ) : loading ? (
           <div className="col-span-full text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>
         ) : data?.list.length === 0 ? (
           <div className="col-span-full text-center py-12 text-text-dim text-sm">{t('empty.assets')}</div>
