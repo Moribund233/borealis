@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
-  Database, Download, Trash2, Plus, RefreshCw,
+  Database, Download, Trash2, Plus, RefreshCw, RotateCcw,
 } from 'lucide-react';
 import {
-  fetchAdminBackups, createAdminBackup, deleteAdminBackup, exportAdminJSON,
+  fetchAdminBackups, createAdminBackup, deleteAdminBackup, exportAdminJSON, restoreAdminBackup,
 } from '../../services/adminApi';
 import type { AdminBackupItem } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
@@ -13,6 +13,10 @@ export default function BackupList() {
   const [backups, setBackups] = useState<AdminBackupItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const [restoreOk, setRestoreOk] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,6 +43,25 @@ export default function BackupList() {
   const handleDelete = async (fileName: string) => {
     await deleteAdminBackup(fileName);
     load();
+  };
+
+  const handleRestore = async () => {
+    if (!restoreTarget || restoring) return;
+    setRestoring(true);
+    setRestoreMsg('');
+    setRestoreOk(true);
+    try {
+      const res = await restoreAdminBackup(restoreTarget);
+      setRestoreMsg(t('backup.restored', { name: res.restoredFrom, safety: res.safetyBackup }));
+      setRestoreOk(true);
+      setRestoreTarget(null);
+      load();
+    } catch (err) {
+      setRestoreMsg(err instanceof Error ? err.message : t('backup.restoreFailed'));
+      setRestoreOk(false);
+    } finally {
+      setRestoring(false);
+    }
   };
 
   const formatSize = (bytes: number) => {
@@ -69,16 +92,16 @@ export default function BackupList() {
           className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer disabled:opacity-50"
         >
           {creating ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
-          {creating ? 'Creating...' : 'Create Backup'}
+          {creating ? t('backup.creating') : t('backup.create')}
         </button>
         <button
           onClick={exportAdminJSON}
           className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-purple/30 bg-purple/10 text-purple hover:bg-purple/20 transition-all font-mono cursor-pointer"
         >
-          <Download className="w-3 h-3" /> Export JSON
+          <Download className="w-3 h-3" /> {t('backup.exportJson')}
         </button>
         <div className="text-[11px] text-text-dim ml-auto">
-          <span className="text-green">{backups.length}</span> backups
+          {t('backup.count', { count: backups.length })}
         </div>
       </div>
 
@@ -116,6 +139,13 @@ export default function BackupList() {
                     <td className="px-3.5 py-3 align-middle text-right">
                       <div className="flex gap-1 justify-end">
                         <button
+                          onClick={() => setRestoreTarget(b.fileName)}
+                          className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-purple hover:text-purple transition-all font-mono cursor-pointer"
+                          title={t('backup.restore')}
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                        </button>
+                        <button
                           onClick={() => window.open(`/api/admin/backups/${b.fileName}`, '_blank')}
                           className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"
                         >
@@ -136,6 +166,34 @@ export default function BackupList() {
           </table>
         </div>
       </div>
+
+      {restoreTarget && (
+        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={e => { if (e.target === e.currentTarget) setRestoreTarget(null); }}>
+          <div className="w-full max-w-md bg-surface-2 border border-border rounded-lg p-5 font-mono text-xs" role="dialog" aria-label={t('backup.restore')}
+            style={{ background: 'rgb(var(--surface-2))' }}>
+            <div className="text-sm font-bold text-text mb-3 flex items-center gap-2">
+              <RotateCcw className="w-4 h-4 text-purple" /> {t('backup.restore')}
+            </div>
+            <p className="text-text-dim leading-relaxed mb-2">
+              {t('backup.restoreConfirm', { name: restoreTarget })}
+            </p>
+            <div className="flex justify-end gap-2 mt-4">
+              <button onClick={() => setRestoreTarget(null)}
+                className="px-3 py-1.5 rounded border border-border text-text-dim hover:border-cyan hover:text-cyan cursor-pointer">
+                {t('common.cancel')}
+              </button>
+              <button onClick={handleRestore} disabled={restoring}
+                className="px-3 py-1.5 rounded border border-purple/40 bg-purple/10 text-purple hover:bg-purple/20 cursor-pointer disabled:opacity-50">
+                {restoring ? t('common.loading') : t('backup.restore')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {restoreMsg && (
+        <div className={`text-[11px] mt-2 ${restoreOk ? 'text-green' : 'text-red'}`}>{restoreMsg}</div>
+      )}
     </div>
   );
 }

@@ -9,13 +9,14 @@ import {
   featureAdminPost, unfeatureAdminPost,
   pinAdminPost, unpinAdminPost,
 } from '../../services/adminApi';
-import type { AdminPostListItem, AdminPostPagination } from '../../services/adminApi';
+import type { AdminPostListItem, AdminPostPagination, BatchAction } from '../../services/adminApi';
+import { batchAdminPosts } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
 
-const STATUS_CFG: Record<string, { label: string; cls: string }> = {
-  published:  { label: 'published', cls: 'text-green border-green/20 bg-green/10' },
-  draft:      { label: 'draft',     cls: 'text-yellow border-yellow/20 bg-yellow/10' },
-  scheduled:  { label: 'scheduled', cls: 'text-cyan border-cyan/20 bg-cyan/10' },
+const STATUS_CFG: Record<string, { labelKey: Parameters<ReturnType<typeof useI18n>['t']>[0]; cls: string }> = {
+  published:  { labelKey: 'option.published', cls: 'text-green border-green/20 bg-green/10' },
+  draft:      { labelKey: 'option.draft',     cls: 'text-yellow border-yellow/20 bg-yellow/10' },
+  scheduled:  { labelKey: 'option.scheduled', cls: 'text-cyan border-cyan/20 bg-cyan/10' },
 };
 
 export default function PostList() {
@@ -29,6 +30,9 @@ export default function PostList() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [batchMsg, setBatchMsg] = useState('');
+  const [batchBusy, setBatchBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,6 +78,37 @@ export default function PostList() {
     load();
   };
 
+  const toggleSelect = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    const ids = data?.list.map(p => p.id) ?? [];
+    const allSelected = ids.length > 0 && ids.every(id => selected.has(id));
+    setSelected(allSelected ? new Set() : new Set(ids));
+  };
+
+  const handleBatch = async (action: BatchAction) => {
+    if (selected.size === 0 || batchBusy) return;
+    if (action === 'delete' && !window.confirm(t('batch.confirmDelete', { count: selected.size }))) return;
+    setBatchBusy(true);
+    setBatchMsg('');
+    try {
+      const res = await batchAdminPosts(action, Array.from(selected));
+      setBatchMsg(t('batch.result', { succeeded: res.succeeded, total: res.total, failed: res.failed }));
+      setSelected(new Set());
+      load();
+    } catch (err) {
+      setBatchMsg(err instanceof Error ? err.message : t('editor.saveFailed'));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
   const totalPages = data ? Math.ceil(data.total / data.size) : 1;
 
   return (
@@ -94,7 +129,7 @@ export default function PostList() {
           onClick={() => navTo('new')}
           className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-all font-mono cursor-pointer"
         >
-          <Plus className="w-3 h-3" /> New Post
+          <Plus className="w-3 h-3" /> {t('editor.newPost')}
         </button>
       </div>
 
@@ -126,11 +161,44 @@ export default function PostList() {
         </div>
 
         <div className="text-[11px] text-text-dim ml-auto">
-          <span className="text-green">{data?.total ?? 0}</span> posts
-          {' · '}
-          <span className="text-yellow">{page}/{totalPages}</span> pages
+          {t('common.showing', { shown: data?.list.length ?? 0, total: data?.total ?? 0 })} ·{' '}
+          <span className="text-yellow">{page}/{totalPages}</span>
         </div>
       </div>
+
+      {/* Batch toolbar */}
+      {selected.size > 0 && (
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-cyan/[0.06] border border-cyan/30 rounded-lg flex-wrap text-[11px] font-mono">
+          <span className="text-cyan font-bold">{t('batch.selected', { count: selected.size })}</span>
+          <span className="text-text-dim">{t('batch.actionLabel')}</span>
+          {([
+            ['publish', 'batch.publish'], ['unpublish', 'batch.unpublish'],
+            ['feature', 'batch.feature'], ['unfeature', 'batch.unfeature'],
+            ['pin', 'batch.pin'], ['unpin', 'batch.unpin'], ['delete', 'batch.delete'],
+          ] as [BatchAction, Parameters<typeof t>[0]][]).map(([action, key]) => (
+            <button
+              key={action}
+              onClick={() => handleBatch(action)}
+              disabled={batchBusy}
+              className={`px-2 py-1 rounded border transition-all cursor-pointer disabled:opacity-50 ${
+                action === 'delete'
+                  ? 'border-red/40 text-red hover:bg-red/10'
+                  : 'border-border text-text-dim hover:border-cyan hover:text-cyan'
+              }`}
+            >
+              {t(key)}
+            </button>
+          ))}
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-text-dim hover:text-cyan cursor-pointer">
+            {t('batch.clear')}
+          </button>
+        </div>
+      )}
+
+      {/* 批量结果独立展示：选择清空后工具栏会消失，消息必须留在页面上 */}
+      {batchMsg && (
+        <div className="text-[11px] font-mono text-green px-1">{batchMsg}</div>
+      )}
 
       {/* Table */}
       <div className="bg-surface-2 border border-border rounded-lg overflow-hidden">
@@ -138,7 +206,10 @@ export default function PostList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-8" />
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-8">
+                  <input type="checkbox" checked={!!data?.list.length && data.list.every(p => selected.has(p.id))} onChange={toggleSelectAll}
+                    className="accent-cyan cursor-pointer w-3 h-3" aria-label="select all" />
+                </th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.title')}</th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.status')}</th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-20">{t('label.views')}</th>
@@ -157,9 +228,13 @@ export default function PostList() {
                   return (
                     <tr key={post.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
                       <td className="px-3.5 py-3 align-middle">
-                        <div className="flex gap-0.5">
-                          {post.featured && <Star className="w-3 h-3 text-yellow fill-yellow" />}
-                          {post.topped && <Pin className="w-3 h-3 text-cyan" />}
+                        <div className="flex flex-col gap-1 items-start">
+                          <input type="checkbox" checked={selected.has(post.id)} onChange={() => toggleSelect(post.id)}
+                            className="accent-cyan cursor-pointer w-3 h-3" aria-label={`select ${post.title}`} />
+                          <div className="flex gap-0.5">
+                            {post.featured && <Star className="w-3 h-3 text-yellow fill-yellow" />}
+                            {post.topped && <Pin className="w-3 h-3 text-cyan" />}
+                          </div>
                         </div>
                       </td>
                       <td className="px-3.5 py-3 align-middle">
@@ -184,7 +259,7 @@ export default function PostList() {
                       <td className="px-3.5 py-3 align-middle">
                         <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border ${sc.cls}`}>
                           {post.status === 'published' ? <Check className="w-2.5 h-2.5" /> : <X className="w-2.5 h-2.5" />}
-                          {sc.label}
+                          {t(sc.labelKey)}
                         </span>
                       </td>
                       <td className="px-3.5 py-3 align-middle text-sm text-text-dim">
@@ -200,7 +275,7 @@ export default function PostList() {
                           <button
                             onClick={() => togglePin(post)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"
-                            title={post.topped ? 'Unpin' : 'Pin'}
+                            title={post.topped ? t('batch.unpin') : t('batch.pin')}
                           >
                             <Pin className="w-3 h-3" />
                           </button>
@@ -212,16 +287,16 @@ export default function PostList() {
                           <button
                             onClick={() => togglePublish(post)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"
-                            title={post.status === 'published' ? 'Unpublish' : 'Publish'}
+                            title={post.status === 'published' ? t('batch.unpublish') : t('batch.publish')}
                           >
-                            {post.status === 'published' ? 'unpublish' : 'publish'}
+                            {post.status === 'published' ? t('batch.unpublish') : t('batch.publish')}
                           </button>
                           <button
                             onClick={() => toggleFeature(post)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-cyan hover:text-cyan transition-all font-mono cursor-pointer"
-                            title={post.featured ? 'Unfeature' : 'Feature'}
+                            title={post.featured ? t('batch.unfeature') : t('batch.feature')}
                           >
-                            {post.featured ? 'unfeature' : 'feature'}
+                            {post.featured ? t('batch.unfeature') : t('batch.feature')}
                           </button>
                           <button
                             onClick={() => handleDelete(post.id)}
@@ -243,8 +318,7 @@ export default function PostList() {
         {data && (
           <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
             <div>
-              Showing <span className="text-cyan">{data.list.length}</span> of{' '}
-              <span className="text-green">{data.total}</span> posts
+              {t('common.showing', { shown: data.list.length, total: data.total })}
             </div>
             <div className="flex gap-1">
               <button
@@ -252,7 +326,7 @@ export default function PostList() {
                 disabled={page <= 1}
                 className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
-                <ChevronLeft className="w-3 h-3" /> Prev
+                <ChevronLeft className="w-3 h-3" /> {t('action.prev')}
               </button>
               {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
                 const start = Math.max(1, Math.min(page - 2, totalPages - 4));
@@ -277,7 +351,7 @@ export default function PostList() {
                 disabled={page >= totalPages}
                 className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
-                Next <ChevronRight className="w-3 h-3" />
+                {t('action.next')} <ChevronRight className="w-3 h-3" />
               </button>
             </div>
           </div>

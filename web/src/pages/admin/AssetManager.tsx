@@ -3,16 +3,16 @@ import {
   Upload, Trash2, Image as ImageIcon, File, Film, Music, Archive,
 } from 'lucide-react';
 import {
-  fetchAdminAssets, uploadAdminAssets, deleteAdminAsset,
+  fetchAdminAssets, uploadAdminAssets, deleteAdminAsset, fetchAdminAssetRefs, updateAdminAssetKind,
 } from '../../services/adminApi';
-import type { AdminAssetPagination } from '../../services/adminApi';
+import type { AdminAssetPagination, AdminAssetItem, AdminAssetRefs } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 const MIME_ICON: Record<string, React.ReactNode> = {
-  'image': <ImageIcon className="w-8 h-8 text-cyan" />,
-  'video': <Film className="w-8 h-8 text-purple" />,
-  'audio': <Music className="w-8 h-8 text-green" />,
-  'application': <Archive className="w-8 h-8 text-yellow" />,
+  image: <ImageIcon className="w-8 h-8 text-cyan" />,
+  video: <Film className="w-8 h-8 text-purple" />,
+  audio: <Music className="w-8 h-8 text-green" />,
+  application: <Archive className="w-8 h-8 text-yellow" />,
 };
 
 function formatSize(bytes: number): string {
@@ -35,6 +35,9 @@ export default function AssetManager() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [page, setPage] = useState(1);
+  // 删除确认：先拉取引用列表，再让用户决定是否删除。
+  const [deleteTarget, setDeleteTarget] = useState<AdminAssetItem | null>(null);
+  const [deleteRefs, setDeleteRefs] = useState<AdminAssetRefs | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,9 +66,34 @@ export default function AssetManager() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteAdminAsset(id);
+  const confirmDeleteDialog = async (asset: AdminAssetItem) => {
+    setDeleteTarget(asset);
+    setDeleteRefs(null);
+    try {
+      setDeleteRefs(await fetchAdminAssetRefs(asset.id));
+    } catch {
+      setDeleteRefs({ asset_id: asset.id, url: asset.url, total: 0, list: [] });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteAdminAsset(deleteTarget.id);
+    setDeleteTarget(null);
+    setDeleteRefs(null);
     load();
+  };
+
+  const handleToggleKind = async (asset: AdminAssetItem) => {
+    await updateAdminAssetKind(asset.id, asset.kind === 'wallpaper' ? 'general' : 'wallpaper');
+    load();
+  };
+
+  const refName = (kind: string) => {
+    if (kind === 'post') return t('asset.refPost');
+    if (kind === 'project') return t('asset.refProject');
+    if (kind === 'site') return t('asset.refSite');
+    return kind;
   };
 
   const totalPages = data ? Math.ceil(data.total / data.size) : 1;
@@ -85,13 +113,7 @@ export default function AssetManager() {
         </div>
         <div className="flex items-center gap-3">
           {uploading && <span className="text-xs text-cyan">{t('asset.uploading')}</span>}
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            onChange={handleUpload}
-            className="hidden"
-          />
+          <input ref={fileRef} type="file" multiple onChange={handleUpload} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
@@ -120,16 +142,15 @@ export default function AssetManager() {
                     MIME_ICON[cat] || <File className="w-8 h-8 text-text-dim" />
                   )}
                   <button
-                    onClick={() => handleDelete(asset.id)}
+                    onClick={() => confirmDeleteDialog(asset)}
                     className="absolute top-1.5 right-1.5 p-1 rounded bg-black/50 text-text-bright/80 hover:text-red opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                    title={t('action.delete')}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
                 <div className="px-2.5 py-2">
-                  <div className="text-[11px] text-text truncate" title={asset.file_name}>
-                    {asset.file_name}
-                  </div>
+                  <div className="text-[11px] text-text truncate" title={asset.file_name}>{asset.file_name}</div>
                   <div className="flex items-center justify-between text-[10px] text-text-dim mt-1">
                     <span>{formatSize(asset.size)}</span>
                     <button
@@ -140,6 +161,16 @@ export default function AssetManager() {
                       copy
                     </button>
                   </div>
+                  <button
+                    onClick={() => handleToggleKind(asset)}
+                    className={`mt-1.5 w-full px-1.5 py-1 text-[10px] rounded border font-mono transition-colors cursor-pointer ${
+                      asset.kind === 'wallpaper'
+                        ? 'border-purple/40 bg-purple/10 text-purple hover:bg-purple/20'
+                        : 'border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan'
+                    }`}
+                  >
+                    {asset.kind === 'wallpaper' ? t('asset.makeGeneral') : t('asset.makeWallpaper')}
+                  </button>
                 </div>
               </div>
             );
@@ -150,21 +181,60 @@ export default function AssetManager() {
       {data && totalPages > 1 && (
         <div className="flex items-center justify-between text-[11px] text-text-dim">
           <span>
-            Showing <span className="text-cyan">{data.list.length}</span> of{' '}
-            <span className="text-green">{data.total}</span> assets
+            {t('common.showing', { shown: data.list.length, total: data.total })}
           </span>
           <div className="flex gap-1">
-            <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all"
-            >{t('action.prev')}</button>
+            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
+              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all">
+              {t('action.prev')}
+            </button>
             <span className="px-2 py-1 text-text-dim">{page}/{totalPages}</span>
-            <button
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all"
-            >{t('action.next')}</button>
+            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
+              className="px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan text-[11px] font-mono disabled:opacity-30 cursor-pointer transition-all">
+              {t('action.next')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 删除确认：展示资源引用，避免误删被文章/项目引用的图片 */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={e => { if (e.target === e.currentTarget) setDeleteTarget(null); }}>
+          <div className="w-full max-w-md bg-surface-2 border border-border rounded-lg p-5 font-mono text-xs" role="dialog" aria-label={t('action.delete')}
+            style={{ background: 'rgb(var(--surface-2))' }}>
+            <div className="text-sm font-bold text-text mb-3">{t('action.delete')}: {deleteTarget.file_name}</div>
+            {deleteRefs === null ? (
+              <div className="text-text-dim py-4">{t('common.loading')}</div>
+            ) : (
+              <>
+                <div className={`mb-3 ${deleteRefs.total > 0 ? 'text-yellow' : 'text-green'}`}>
+                  {deleteRefs.total > 0
+                    ? t('asset.refs', { count: deleteRefs.total })
+                    : t('asset.noRefs')}
+                </div>
+                {deleteRefs.total > 0 && (
+                  <ul className="mb-4 max-h-40 overflow-y-auto space-y-1 border border-border rounded p-2">
+                    {deleteRefs.list.map((ref, i) => (
+                      <li key={`${ref.kind}-${ref.id}-${i}`} className="flex gap-2 text-text-dim">
+                        <span className="text-purple shrink-0">{refName(ref.kind)}</span>
+                        <span className="truncate">{ref.title || ref.id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            <div className="flex justify-end gap-2 mt-2">
+              <button onClick={() => setDeleteTarget(null)}
+                className="px-3 py-1.5 rounded border border-border text-text-dim hover:border-cyan hover:text-cyan cursor-pointer">
+                {t('common.cancel')}
+              </button>
+              <button onClick={handleDelete} disabled={deleteRefs === null}
+                className="px-3 py-1.5 rounded border border-red/40 bg-red/10 text-red hover:bg-red/20 cursor-pointer disabled:opacity-50">
+                {t('action.delete')}
+              </button>
+            </div>
           </div>
         </div>
       )}

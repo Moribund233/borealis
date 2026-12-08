@@ -4,7 +4,7 @@ import {
 import type { ReactNode } from 'react';
 import type { AppearanceState, ResolvedTheme, ThemeMode, Wallpaper } from './types';
 import {
-  loadAppearance, resolveTheme, saveAppearance, systemPrefersDark, themeColorFor,
+  loadAppearance, paneMetrics, resolveTheme, saveAppearance, systemPrefersDark, themeColorFor,
 } from './storage';
 
 interface AppearanceContextValue {
@@ -46,6 +46,18 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     saveAppearance(state);
   }, [state]);
+
+  // 把透明参数写进 CSS 变量，供壁纸层与终端窗体共用同一套取值。
+  useEffect(() => {
+    const root = document.documentElement;
+    const { paneAlpha, scrimAlpha, blurPx, cardAlpha, cardAlphaAlt } =
+      paneMetrics(state.scrimOpacity, !!state.wallpaperId);
+    root.style.setProperty('--pane-alpha', String(paneAlpha));
+    root.style.setProperty('--scrim-alpha', String(scrimAlpha));
+    root.style.setProperty('--wp-blur', `${blurPx}px`);
+    root.style.setProperty('--card-alpha-2', String(cardAlpha));
+    root.style.setProperty('--card-alpha-3', String(cardAlphaAlt));
+  }, [state.scrimOpacity, state.wallpaperId]);
 
   const setThemeMode = useCallback((themeMode: ThemeMode) => {
     setState(prev => ({ ...prev, themeMode }));

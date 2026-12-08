@@ -35,6 +35,15 @@
   --selection-color: #0c121e;
   --cursor-glow: rgba(0, 140, 170, 0.12);
   --boot-bar: #d7dee9;
+
+  /* 终端窗体透明度：由外观面板的滑块写入，壁纸层再按需淡出 */
+  --pane-alpha: 1;
+  --scrim-alpha: 1;
+  --wp-blur: 0px;
+  /* 浅色主题下壁纸压得更狠一点，避免深色壁纸把亮色界面压灰 */
+  --scrim-mult: 2.2;
+  /* 壁纸亮度：亮色主题保持原亮度，避免暗字失去对比度 */
+  --wp-bright: 1;
 }
 
 /* 深色主题：沿用改造前的原站配色，切换后视觉保持一致 */
@@ -65,6 +74,10 @@
   --selection-color: #ffffff;
   --cursor-glow: rgba(0, 212, 255, 0.15);
   --boot-bar: #111111;
+  /* 深色主题本身够暗，遮罩按滑块原值走 */
+  --scrim-mult: 1;
+  /* 亮部（雪地、天空）会把浅色文字压掉，深色主题下压一档亮度 */
+  --wp-bright: 0.72;
 }
 
 @layer base {
@@ -108,6 +121,24 @@
 }
 
 @layer utilities {
+  /* 终端窗体：半透明底 + 网格/光晕。透明程度由 --pane-alpha 控制，
+     网格与光晕画在窗体自身上，这样不会被壁纸的模糊效果糊掉。
+     --surface-2-a / --surface-3-a 是面板色的基座透明度因子，由外观状态写入；
+     内部所有引用 surface-2/3 的组件（含 hover 变体）都会一起跟随。 */
+  .terminal-pane {
+    /* 面板色的基座透明度只在窗体内生效：portal 到 body 的弹层不继承，
+       不会出现"确认删除"对话框也半透明的情况。 */
+    --surface-2-a: var(--card-alpha-2, 1);
+    --surface-3-a: var(--card-alpha-3, 1);
+    background-color: rgb(var(--surface) / var(--pane-alpha));
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      radial-gradient(ellipse at 20% 0%, var(--glow-purple), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, var(--glow-cyan), transparent 50%);
+    background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+  }
+
   .article-body {
     overflow-wrap: break-word;
     word-break: break-word;

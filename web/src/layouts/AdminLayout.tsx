@@ -127,7 +127,7 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
   };
   const label = t(labels[section] || 'admin.section.default');
   return (
-    <div className="flex items-center gap-3 px-3 py-0 text-xs text-text-dim border-b border-border bg-surface-2">
+    <div className="flex h-full items-center gap-3 px-3 py-0 text-xs text-text-dim border-b border-border bg-surface-2">
       <button onClick={onMenuClick} className="md:hidden text-text-dim hover:text-cyan px-0.5" title={t('action.toggleSidebar')}>
         <Menu className="w-4 h-4" />
       </button>
@@ -173,8 +173,8 @@ function AdminStatusbar() {
   }, []);
 
   return (
-    <div className="flex items-center px-3 py-0 text-[11px] text-text-dim border-t border-border bg-surface-2 gap-4">
-      <span className="bg-cyan text-surface px-2.5 py-0.5 h-full flex items-center font-bold text-[10px] tracking-wider -my-0.5 shrink-0">
+    <div className="flex h-full items-center px-3 py-0 text-[11px] text-text-dim border-t border-border bg-surface-2 gap-4">
+      <span className="bg-cyan text-surface px-2.5 py-0.5 h-full flex items-center font-bold text-[10px] tracking-wider shrink-0">
         {t('admin.statusbar.admin')}
       </span>
       <span className="text-green max-sm:hidden"><GitBranch className="w-3 h-3 inline" /> main</span>
@@ -208,7 +208,7 @@ export default function AdminLayout() {
         <AdminTitlebar section={section} onMenuClick={() => setSidebarOpen(true)} />
       </div>
 
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-[220px_1fr] overflow-hidden">
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-[220px_1fr] overflow-hidden terminal-pane">
         <Sidebar currentPath={location.pathname} token={token} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="overflow-y-auto p-7 md:p-9">
           <Outlet />

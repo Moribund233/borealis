@@ -3,6 +3,10 @@
 // 保留 /10 /30 等透明度修饰符：rgb(var(--x) / <alpha-value>)。
 const channel = (name) => `rgb(var(${name}) / <alpha-value>)`;
 
+// 面板色多挂一个基座透明度因子：终端窗体内部把它调低即可整体变半透明，
+// 使用同一 token 的 hover/分组变体也会自动跟随，不会出现规则互相覆盖。
+const softChannel = (name) => `rgb(var(${name}) / calc(var(${name}-a, 1) * <alpha-value>))`;
+
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   theme: {
@@ -10,8 +14,8 @@ module.exports = {
       colors: {
         surface: {
           DEFAULT: channel('--surface'),
-          2: channel('--surface-2'),
-          3: channel('--surface-3'),
+          2: softChannel('--surface-2'),
+          3: softChannel('--surface-3'),
         },
         border: channel('--border'),
         text: {

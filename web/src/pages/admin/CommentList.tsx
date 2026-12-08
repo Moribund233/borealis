@@ -4,7 +4,7 @@ import {
   Check, Trash2,
 } from 'lucide-react';
 import {
-  fetchAdminComments, approveAdminComment, deleteAdminComment,
+  fetchAdminComments, approveAdminComment, rejectAdminComment, deleteAdminComment,
 } from '../../services/adminApi';
 import type { AdminCommentPagination } from '../../services/adminApi';
 import { useI18n } from '../../i18n/LocaleProvider';
@@ -18,7 +18,7 @@ export default function CommentList() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAdminComments({ page, page_size: 20 });
+      const res = await fetchAdminComments({ page, pageSize: 20 });
       setData(res);
     } finally {
       setLoading(false);
@@ -29,6 +29,11 @@ export default function CommentList() {
 
   const handleApprove = async (id: string) => {
     await approveAdminComment(id);
+    load();
+  };
+
+  const handleReject = async (id: string) => {
+    await rejectAdminComment(id);
     load();
   };
 
@@ -60,7 +65,7 @@ export default function CommentList() {
             <thead>
               <tr className="bg-surface-3 border-b border-border">
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.author')}</th>
-                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.content').replace(' (Markdown)','')}</th>
+                <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal">{t('label.contentShort')}</th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-40">{t('nav.articles')}</th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-24">{t('label.status')}</th>
                 <th className="text-left px-3.5 py-2.5 text-[10px] text-text-dim uppercase tracking-wider font-normal w-28">{t('label.date')}</th>
@@ -76,37 +81,45 @@ export default function CommentList() {
                 data?.list.map(comment => (
                   <tr key={comment.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
                     <td className="px-3.5 py-3 align-middle">
-                      <div className="text-sm text-text">{comment.author_name}</div>
-                      <div className="text-[11px] text-text-dim">{comment.author_email}</div>
+                      <div className="text-sm text-text">{comment.author}</div>
+                      <div className="text-[11px] text-text-dim">{comment.email}</div>
                     </td>
                     <td className="px-3.5 py-3 align-middle text-sm text-text-dim max-w-xs truncate">
                       {comment.content}
                     </td>
                     <td className="px-3.5 py-3 align-middle text-sm text-text-dim truncate max-w-[160px]">
-                      {comment.post_title}
+                      {comment.postTitle}
                     </td>
                     <td className="px-3.5 py-3 align-middle">
-                      {comment.approved ? (
+                      {comment.isApproved ? (
                         <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border text-green border-green/20 bg-green/10">
-                          <Check className="w-2.5 h-2.5" /> approved
+                          <Check className="w-2.5 h-2.5" /> {t('status.approved')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border text-yellow border-yellow/20 bg-yellow/10">
-                          pending
+                          {t('status.pending')}
                         </span>
                       )}
                     </td>
                     <td className="px-3.5 py-3 align-middle text-sm text-text-dim">
-                      {comment.created_at}
+                      {comment.createdAt}
                     </td>
                     <td className="px-3.5 py-3 align-middle text-right">
                       <div className="flex gap-1 justify-end">
-                        {!comment.approved && (
+                        {!comment.isApproved && (
                           <button
                             onClick={() => handleApprove(comment.id)}
                             className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-green hover:text-green transition-all font-mono cursor-pointer"
                           >
-                            approve
+                            {t('action.approve')}
+                          </button>
+                        )}
+                        {comment.isApproved && (
+                          <button
+                            onClick={() => handleReject(comment.id)}
+                            className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-yellow hover:text-yellow transition-all font-mono cursor-pointer"
+                          >
+                            {t('action.reject')}
                           </button>
                         )}
                         <button
@@ -127,8 +140,7 @@ export default function CommentList() {
         {data && (
           <div className="flex items-center justify-between px-3.5 py-3 border-t border-border text-[11px] text-text-dim">
             <div>
-              Showing <span className="text-cyan">{data.list.length}</span> of{' '}
-              <span className="text-green">{data.total}</span> comments
+              {t('comment.showing', { shown: data.list.length, total: data.total })}
             </div>
             <div className="flex gap-1">
               <button
@@ -136,7 +148,7 @@ export default function CommentList() {
                 disabled={page <= 1}
                 className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
-                <ChevronLeft className="w-3 h-3" /> Prev
+                <ChevronLeft className="w-3 h-3" /> {t('action.prev')}
               </button>
               {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
                 const start = Math.max(1, Math.min(page - 2, totalPages - 4));
@@ -161,7 +173,7 @@ export default function CommentList() {
                 disabled={page >= totalPages}
                 className="flex items-center gap-1 px-2 py-1 rounded border border-border bg-transparent text-text-dim hover:border-cyan hover:text-cyan transition-all text-[11px] font-mono disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
-                Next <ChevronRight className="w-3 h-3" />
+                {t('action.next')} <ChevronRight className="w-3 h-3" />
               </button>
             </div>
           </div>

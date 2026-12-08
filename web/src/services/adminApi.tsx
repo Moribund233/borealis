@@ -190,6 +190,27 @@ export async function updateAdminPost(id: string, req: UpdatePostRequest): Promi
   return apiPut<AdminPostDetail>(`/admin/posts/${id}`, req);
 }
 
+// 批量操作：逐条执行，不追求原子性；返回汇总与逐条明细供前端展示部分成功。
+export type BatchAction = 'publish' | 'unpublish' | 'feature' | 'unfeature' | 'pin' | 'unpin' | 'delete';
+
+export interface AdminBatchItemResult {
+  id: string;
+  ok: boolean;
+  error?: string;
+}
+
+export interface AdminBatchResult {
+  action: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  results: AdminBatchItemResult[];
+}
+
+export async function batchAdminPosts(action: BatchAction, ids: string[]): Promise<AdminBatchResult> {
+  return apiPost<AdminBatchResult>('/admin/posts/batch', { action, ids });
+}
+
 // ===== Projects =====
 
 export interface AdminProjectLink {
@@ -299,14 +320,17 @@ export async function unfeatureAdminProject(id: string): Promise<void> {
 
 // ===== Comments =====
 
+// 注意：后端 AdminCommentItem 的 JSON 字段是 camelCase（与其它 admin DTO 的
+// snake_case 不一致），这里必须按契约声明，否则整页字段都会读成 undefined。
 export interface AdminCommentItem {
   id: string;
-  post_title: string;
-  author_name: string;
-  author_email: string;
+  postId: string;
+  postTitle?: string;
+  author: string;
+  email: string;
   content: string;
-  approved: boolean;
-  created_at: string;
+  isApproved: boolean;
+  createdAt: string;
 }
 
 export interface AdminCommentPagination {
@@ -320,21 +344,26 @@ export interface AdminCommentQuery {
   approved?: boolean;
   search?: string;
   page?: number;
-  page_size?: number;
+  pageSize?: number;
 }
 
 export async function fetchAdminComments(query: AdminCommentQuery = {}): Promise<AdminCommentPagination> {
   const params = new URLSearchParams();
-  if (query.approved !== undefined) params.set('approved', query.approved ? '1' : '0');
+  // 后端按字符串 "true"/"false" 解析 approved，传 1/0 会被当空值（不过滤）。
+  if (query.approved !== undefined) params.set('approved', query.approved ? 'true' : 'false');
   if (query.search) params.set('search', query.search);
   if (query.page) params.set('page', String(query.page));
-  if (query.page_size) params.set('page_size', String(query.page_size));
+  if (query.pageSize) params.set('pageSize', String(query.pageSize));
   const qs = params.toString();
   return apiGet<AdminCommentPagination>(`/admin/comments${qs ? '?' + qs : ''}`);
 }
 
 export async function approveAdminComment(id: string): Promise<void> {
   await apiPost(`/admin/comments/${id}/approve`);
+}
+
+export async function rejectAdminComment(id: string): Promise<void> {
+  await apiPost(`/admin/comments/${id}/reject`);
 }
 
 export async function deleteAdminComment(id: string): Promise<void> {
@@ -414,6 +443,16 @@ export async function createAdminBackup(): Promise<AdminBackupItem> {
 
 export async function deleteAdminBackup(fileName: string): Promise<void> {
   await apiDelete(`/admin/backups/${fileName}`);
+}
+
+export interface BackupRestoreResult {
+  restoredFrom: string;
+  safetyBackup: string;
+  restoredTables: string[];
+}
+
+export async function restoreAdminBackup(fileName: string): Promise<BackupRestoreResult> {
+  return apiPost<BackupRestoreResult>(`/admin/backups/${encodeURIComponent(fileName)}/restore`);
 }
 
 export async function exportAdminJSON(): Promise<void> {
@@ -549,6 +588,7 @@ export interface AdminAssetItem {
   size: number;
   uploaded_by: string;
   created_at: string;
+  kind: 'general' | 'wallpaper' | string;
 }
 
 export interface AdminAssetPagination {
@@ -579,6 +619,27 @@ export async function uploadAdminAssets(files: File[]): Promise<AdminAssetItem[]
 
 export async function deleteAdminAsset(id: string): Promise<void> {
   await apiDelete(`/admin/assets/${id}`);
+}
+
+export interface AdminAssetRef {
+  kind: 'post' | 'project' | 'site' | string;
+  id: string;
+  title: string;
+}
+
+export interface AdminAssetRefs {
+  asset_id: string;
+  url: string;
+  total: number;
+  list: AdminAssetRef[];
+}
+
+export async function fetchAdminAssetRefs(id: string): Promise<AdminAssetRefs> {
+  return apiGet<AdminAssetRefs>(`/admin/assets/${id}/refs`);
+}
+
+export async function updateAdminAssetKind(id: string, kind: 'general' | 'wallpaper'): Promise<void> {
+  await apiPut(`/admin/assets/${id}`, { kind });
 }
 
 // ===== Navigation =====
