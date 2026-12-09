@@ -46,15 +46,11 @@ type AdminSiteConfig struct {
 	TopRepos     []TopRepo         `json:"topRepos"`
 }
 
-// AdminNavItem 管理员导航项。
-type AdminNavItem struct {
-	Label string `json:"label"`
-	Path  string `json:"path"`
-	Badge string `json:"badge,omitempty"`
-}
-
-// AdminNavigation 管理员导航配置。
+// AdminNavigation 管理员可编辑的导航配置。
+//
+// 与公开侧同构，只描述"哪些入口被隐藏"：导航项本身的 path/文案/图标/顺序由
+// 前端路由表定义，后台不再维护条目列表，也就不会出现后端写死一个前端不存在的
+// 路由、或 label 与 i18n 打架的情况。
 type AdminNavigation struct {
-	Explorer []AdminNavItem `json:"explorer"`
-	Links    []AdminNavItem `json:"links"`
+	Hidden []string `json:"hidden"`
 }

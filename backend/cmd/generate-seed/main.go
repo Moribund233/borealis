@@ -302,23 +302,12 @@ func main() {
 		{"label": "RSS", "url": "/rss.xml"},
 		{"label": "Mail", "url": "mailto:hello@example.com"},
 	})
-	// 导航只写真实存在的页面，且不带写死的 badge：默认值里那套
-	// snippets/、talks/、path "#" 的条目是没有后端的死链。
-	//
-	// label 是给人看的中文文案。此前这里是 "posts/"、"about.md" 这类文件名写法，
-	// 属于终端资源管理器主题；改版后主导航是顶部胶囊，不再展示文件路径。
-	// 顺序与设计稿一致：首页 / 文章 / 项目 / 归档 / 关于，RSS 归到 links 分组。
-	navJSON, _ := json.Marshal(map[string][]map[string]string{
-		"explorer": {
-			{"label": "首页", "path": "/"},
-			{"label": "文章", "path": "/posts"},
-			{"label": "项目", "path": "/projects"},
-			{"label": "归档", "path": "/archive"},
-			{"label": "关于", "path": "/about"},
-		},
-		"links": {
-			{"label": "RSS", "path": "/rss.xml"},
-		},
+	// 导航只存"哪些入口被隐藏"，不再下发入口列表本身：path、文案、图标与顺序
+	// 都由前端路由表（layouts/siteRoutes.ts）定义，后端描述前端路由必然过时。
+	// id 是与前端 SITE_ROUTES 约定的稳定标识，改名会让已存的隐藏项失效。
+	// 默认全部可见，与"没有配置"时的行为一致。
+	navJSON, _ := json.Marshal(map[string][]string{
+		"hidden": {},
 	})
 	techStackJSON, _ := json.Marshal([]map[string]any{
 		{"name": "TypeScript", "level": 95},
@@ -371,10 +360,18 @@ func main() {
 	// 站点文案对齐新设计稿：标题不再是终端路径 "~/dev/blog"，简介取设计稿的
 	// meta description。path / boot_lines 属于旧终端主题的装饰数据，已随视觉
 	// 改版从接口约定中移除，这里不再生成。
+	// Hero 大标题与代码块完全由配置驱动（前端不再写死），换行经 sqlText 的
+	// char(10) 拼接生成，避免被逐行执行的 seed loader 压成空格。
+	heroLine1 := `console.log("Hi, I'm {name}.")`
+	heroLine2 := "const me = {\n  role: \"{role}\",\n  focus: [\"distributed systems\", \"DX\", \"AI infra\"],\n  coffee: Infinity,\n};"
+
 	configs := []struct{ key, value, group string }{
 		{"title", "Borealis", "site"},
 		{"description", "Nexus Chen 的个人博客：架构、性能，以及偶尔的诗。", "site"},
 		{"version", "v2.4.1", "site"},
+		{"hero_line1", heroLine1, "site"},
+		{"hero_line2", heroLine2, "site"},
+		{"hero_sub", "", "site"},
 		{"weather", string(weatherJSON), "site"},
 		{"daily_quote", string(dailyQuoteJSON), "site"},
 		{"author_name", "Nexus Chen", "author"},

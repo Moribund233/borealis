@@ -3017,7 +3017,7 @@
         "tags": [
           "public"
         ],
-        "summary": "导航项与友链，按分组返回",
+        "summary": "导航状态（被隐藏的入口 id 列表）",
         "operationId": "getNavigation",
         "responses": {
           "200": {
@@ -3025,7 +3025,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvelopemapstringListNavItem"
+                  "$ref": "#/components/schemas/EnvelopeNavigationState"
                 }
               }
             }
@@ -4086,34 +4086,11 @@
         },
         "type": "object"
       },
-      "DtoAdminNavItem": {
-        "properties": {
-          "badge": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "DtoAdminNavigation": {
         "properties": {
-          "explorer": {
+          "hidden": {
             "items": {
-              "$ref": "#/components/schemas/DtoAdminNavItem"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/DtoAdminNavItem"
+              "type": "string"
             },
             "type": [
               "array",
@@ -5216,16 +5193,16 @@
         },
         "type": "object"
       },
-      "DtoNavItem": {
+      "DtoNavigationState": {
         "properties": {
-          "badge": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -6496,6 +6473,23 @@
         },
         "type": "object"
       },
+      "EnvelopeNavigationState": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoNavigationState",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnvelopePostDetail": {
         "properties": {
           "code": {
@@ -6641,29 +6635,6 @@
           "data": {
             "$ref": "#/components/schemas/DtoStats",
             "description": "业务数据"
-          },
-          "message": {
-            "description": "提示信息",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "EnvelopemapstringListNavItem": {
-        "properties": {
-          "code": {
-            "description": "业务状态码，0 表示成功",
-            "type": "integer"
-          },
-          "data": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/DtoNavItem"
-              },
-              "type": "array"
-            },
-            "description": "业务数据",
-            "type": "object"
           },
           "message": {
             "description": "提示信息",

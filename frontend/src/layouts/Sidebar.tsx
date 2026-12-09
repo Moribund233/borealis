@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ChevronDown, Diamond, X } from 'lucide-react';
+import { Calendar, Tag, X } from 'lucide-react';
 import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
-import type { NavItem, Category, ArchiveYear } from '../types';
-import { useI18n, useNavLabel } from '../i18n/LocaleProvider';
+import type { Category, ArchiveYear } from '../types';
+import { useI18n } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/locales';
+import { SITE_ROUTES, visibleRoutes } from './siteRoutes';
+import type { SiteRoute } from './siteRoutes';
 import SearchBar from './SearchBar';
 
 interface SidebarProps {
@@ -50,9 +52,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
+  // 入口本身来自 SITE_ROUTES；后端只告诉哪些被隐藏了。
   const { data: nav } = useQuery({ queryKey: ['navigation'], queryFn: fetchNavigation });
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
   const { data: archive } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive });
+
+  const hidden = nav?.hidden ?? [];
 
   const archiveLinks = archive?.slice(0, 3).map((y: ArchiveYear) => ({
     label: String(y.year),
@@ -63,9 +68,9 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
     <>
       <SearchBar />
       <SectionTitle i18nKey="nav.explorer" />
-      <div className="pl-4">
-        {(nav?.explorer ?? []).map((item: NavItem) => (
-          <NavTreeItem key={item.path || item.label} item={item} onNavigate={onNavigate} />
+      <div>
+        {visibleRoutes(SITE_ROUTES.explorer, hidden).map(item => (
+          <RouteItem key={item.id} route={item} onNavigate={onNavigate} />
         ))}
       </div>
 
@@ -74,7 +79,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
         {(categories ?? []).map((cat: Category) => (
           <TreeItem
             key={cat.label}
-            icon={<Diamond className="w-4 h-4" style={{ color: cat.color }} />}
+            icon={<Tag className="w-4 h-4" style={{ color: cat.color }} />}
             label={cat.label}
             badge={String(cat.count)}
             isNew={cat.isNew}
@@ -96,9 +101,11 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
 
       <div className="mt-3">
         <SectionTitle i18nKey="nav.links" />
-        {(nav?.links ?? []).map((item: NavItem) => (
-          <NavTreeItem key={item.path || item.label} item={item} onNavigate={onNavigate} />
-        ))}
+        <div>
+          {visibleRoutes(SITE_ROUTES.links, hidden).map(item => (
+            <RouteItem key={item.id} route={item} onNavigate={onNavigate} />
+          ))}
+        </div>
       </div>
     </>
   );
@@ -108,21 +115,27 @@ function SectionTitle({ i18nKey }: { i18nKey: MessageKey }) {
   const { t } = useI18n();
   return (
     <div className="flex items-center gap-1.5 px-4 py-1.5 text-text-dim uppercase tracking-wider label-meta">
-      <ChevronDown className="w-3 h-3" />
+      {/* 分组标题用 "#" 而不是倒三角：终端主题里 "#" 是分节记号，
+          而倒三角会让人以为这里可以折叠——这些分组并没有折叠行为。 */}
+      <span className="text-cyan select-none">#</span>
       {t(i18nKey)}
     </div>
   );
 }
 
-function NavTreeItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
-  const label = useNavLabel(item.label, item.path);
+/** 由前端路由表驱动的入口项：图标、文案、顺序都来自 SITE_ROUTES。 */
+function RouteItem({ route, onNavigate }: { route: SiteRoute; onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const Icon = route.icon;
   return (
-    <TreeItem
-      label={label}
-      path={item.path}
-      badge={item.badge}
-      onNavigate={onNavigate}
-    />
+    <Link
+      to={route.path}
+      onClick={onNavigate}
+      className="flex items-center gap-2 px-4 py-1.5 pl-6 text-[13px] font-sans text-text hover:bg-cyan/5 transition-colors duration-150 group no-underline"
+    >
+      <Icon className="w-4 h-4 text-text-dim" />
+      <span className="flex-1">{t(route.labelKey)}</span>
+    </Link>
   );
 }
 
@@ -131,49 +144,22 @@ interface TreeItemProps {
   label: string;
   badge?: string | null;
   isNew?: boolean;
-  path?: string;
-  onNavigate?: () => void;
 }
 
-function TreeItem({ icon, label, badge, isNew, path, onNavigate }: TreeItemProps) {
-  const content = (
-    <>
+function TreeItem({ icon, label, badge, isNew }: TreeItemProps) {
+  return (
+    <div className="flex items-center gap-2 px-4 py-1.5 pl-6 text-[13px] font-sans text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group">
       {typeof icon === 'string' ? <span className="text-sm">{icon}</span> : icon}
       <span className="flex-1">{label}</span>
       {badge && (
         <span
           className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-            isNew
-              ? 'bg-green/15 text-green'
-              : 'bg-surface-3 text-text-dim'
+            isNew ? 'bg-green/15 text-green' : 'bg-surface-3 text-text-dim'
           }`}
         >
           {badge}
         </span>
       )}
-    </>
-  );
-
-  const className =
-    // 界面文案走 font-sans：等宽栈会把中文压进 12px 的等宽格子里，笔画糊成一团。
-    // 提到 13px 并允许中文用比例字体，是可读性最关键的一步。
-    'flex items-center gap-2 px-4 py-1.5 pl-6 text-[13px] font-sans text-text cursor-pointer hover:bg-cyan/5 transition-colors duration-150 group no-underline';
-
-  if (path && path !== '#') {
-    return (
-      <Link
-        to={path}
-        onClick={onNavigate}
-        className={className}
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <div className={className}>
-      {content}
     </div>
   );
 }

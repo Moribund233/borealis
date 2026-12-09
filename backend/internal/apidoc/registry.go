@@ -58,8 +58,8 @@ func Routes() []Route {
 		},
 		{
 			Method: "GET", Path: "/api/navigation", OperationID: "getNavigation",
-			Summary: "导航项与友链，按分组返回", Tags: []string{tagPublic},
-			Response: Envelope[map[string][]dto.NavItem]{},
+			Summary: "导航状态（被隐藏的入口 id 列表）", Tags: []string{tagPublic},
+			Response: Envelope[dto.NavigationState]{},
 		},
 		{
 			Method: "GET", Path: "/api/stats", OperationID: "getStats",

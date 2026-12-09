@@ -2,20 +2,25 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
-  Save, Check, X, ArrowLeft, Plus, Trash2, GripVertical,
+  Save, Check, X, ArrowLeft, Eye, EyeOff,
 } from 'lucide-react';
-import {
-  fetchAdminNavigation, updateAdminNavigation,
-} from '../../services/adminApi';
-import type { AdminNavigation, AdminNavItem } from '../../types/admin';
+import { fetchAdminNavigation, updateAdminNavigation } from '../../services/adminApi';
+import type { AdminNavigation } from '../../types/admin';
+import { ALL_ROUTES } from '../../layouts/siteRoutes';
+import type { MessageKey } from '../../i18n/locales';
 import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
-import type { MessageKey } from '../../i18n/locales';
 
+/**
+ * 导航编辑器：只控制"哪些入口显示"。
+ *
+ * 入口列表来自前端路由表 ALL_ROUTES——path、文案、图标、顺序都是前端的事，
+ * 后台不再维护条目列表（那样会生出后端写死一个不存在的路由、label 与 i18n
+ * 打架的问题）。这里存的仅仅是隐藏集合。
+ */
 export default function NavEditor() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const navTo = (path: string) => navigate(path);
   const qc = useQueryClient();
 
   const {
@@ -23,12 +28,12 @@ export default function NavEditor() {
   } = useQuery({ queryKey: ['admin-navigation'], queryFn: fetchAdminNavigation });
 
   // 本地副本：整体覆盖写，编辑期间不能直接改 query 缓存。
-  const [nav, setNav] = useState<AdminNavigation | null>(null);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<{ key?: MessageKey; raw?: string }>({});
   const [msgOk, setMsgOk] = useState(false);
 
   useEffect(() => {
-    if (loaded) setNav(loaded);
+    setHidden(new Set(loaded?.hidden ?? []));
   }, [loaded]);
 
   const saveMut = useMutation({
@@ -45,27 +50,18 @@ export default function NavEditor() {
     },
   });
 
-  const updateItem = (section: keyof AdminNavigation, idx: number, field: keyof AdminNavItem, value: string) => {
-    if (!nav) return;
-    const items = [...nav[section]];
-    items[idx] = { ...items[idx], [field]: value };
-    setNav({ ...nav, [section]: items });
-  };
-
-  const addItem = (section: keyof AdminNavigation) => {
-    if (!nav) return;
-    setNav({ ...nav, [section]: [...nav[section], { label: '', path: '', badge: '' }] });
-  };
-
-  const removeItem = (section: keyof AdminNavigation, idx: number) => {
-    if (!nav) return;
-    setNav({ ...nav, [section]: nav[section].filter((_, i) => i !== idx) });
+  const toggle = (id: string) => {
+    setHidden(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const handleSave = () => {
-    if (!nav) return;
     setMsg({});
-    saveMut.mutate(nav);
+    saveMut.mutate({ hidden: [...hidden] });
   };
 
   if (isError) {
@@ -75,21 +71,13 @@ export default function NavEditor() {
   if (isLoading) {
     return <div className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</div>;
   }
-  if (!nav) {
-    return <div className="text-center py-12 text-text-dim text-sm">{t('navEditor.loadFailed')}</div>;
-  }
-
-  const sections: { key: keyof AdminNavigation; labelKey: MessageKey }[] = [
-    { key: 'explorer', labelKey: 'navEditor.explorer' },
-    { key: 'links', labelKey: 'navEditor.links' },
-  ];
 
   return (
     <div className="w-full max-w-none space-y-6 fade-in">
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <button onClick={() => navTo('/admin')} className="text-text-dim hover:text-text p-1 cursor-pointer">
+            <button onClick={() => navigate('/admin')} className="text-text-dim hover:text-text p-1 cursor-pointer">
               <ArrowLeft className="w-4 h-4" />
             </button>
             <h1 className="text-[26px] font-bold bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent">
@@ -121,37 +109,41 @@ export default function NavEditor() {
         </div>
       </div>
 
-      {sections.map(({ key, labelKey }) => (
-        <div key={key} className="bg-surface-2 border border-border rounded-lg p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-text">
-              {t(labelKey)} <span className="text-text-dim text-[11px] font-normal">({nav[key].length} {t('navEditor.items')})</span>
-            </h2>
-            <button onClick={() => addItem(key)} className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 font-mono cursor-pointer">
-              <Plus className="w-3 h-3" /> {t('common.add')}
-            </button>
-          </div>
-          <div className="space-y-2">
-            {nav[key].length === 0 && (
-              <div className="text-center py-6 text-text-dim text-xs">{t('navEditor.empty')}</div>
-            )}
-            {nav[key].map((item, idx) => (
-              <div key={idx} className="flex items-center gap-2 p-2 bg-surface-3 rounded border border-border">
-                <GripVertical className="w-3 h-3 text-text-dim cursor-grab" />
-                <input className="flex-1 bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
-                  placeholder={t('navEditor.label')} value={item.label} onChange={e => updateItem(key, idx, 'label', e.target.value)} />
-                <input className="flex-[2] bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text font-mono outline-none focus:border-cyan"
-                  placeholder="/path" value={item.path} onChange={e => updateItem(key, idx, 'path', e.target.value)} />
-                <input className="w-20 bg-surface-2 border border-border rounded px-2.5 py-1.5 text-xs text-text-dim font-mono outline-none focus:border-cyan"
-                  placeholder={t('navEditor.badge')} value={item.badge || ''} onChange={e => updateItem(key, idx, 'badge', e.target.value)} />
-                <button onClick={() => removeItem(key, idx)} className="text-text-dim hover:text-red p-1 cursor-pointer">
-                  <Trash2 className="w-3 h-3" />
+      <p className="text-xs text-text-dim leading-relaxed max-w-2xl">
+        {t('navEditor.hint')}
+      </p>
+
+      <div className="bg-surface-2 border border-border rounded-lg p-5">
+        <div className="space-y-2">
+          {ALL_ROUTES.map(route => {
+            const isHidden = hidden.has(route.id);
+            const Icon = route.icon;
+            return (
+              <div
+                key={route.id}
+                className="flex items-center gap-3 p-2.5 bg-surface-3 rounded border border-border"
+              >
+                <Icon className={`w-4 h-4 ${isHidden ? 'text-text-dim' : 'text-cyan'}`} />
+                <span className={`flex-1 text-[13px] ${isHidden ? 'text-text-dim line-through' : 'text-text'}`}>
+                  {t(route.labelKey)}
+                </span>
+                <code className="text-[11px] text-text-dim font-mono">{route.path}</code>
+                <button
+                  onClick={() => toggle(route.id)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded text-[11px] border transition-colors cursor-pointer ${
+                    isHidden
+                      ? 'border-border text-text-dim hover:border-cyan hover:text-cyan'
+                      : 'border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20'
+                  }`}
+                >
+                  {isHidden ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  {isHidden ? t('navEditor.hidden') : t('navEditor.visible')}
                 </button>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      ))}
+      </div>
     </div>
   );
 }

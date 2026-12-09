@@ -30,7 +30,7 @@ type SiteCache struct {
 	now          func() time.Time
 	siteInfo     *dto.SiteInfo
 	siteInfoAt   time.Time
-	navigation   map[string][]dto.NavItem
+	navigation   *dto.NavigationState
 	navAt        time.Time
 	postList     map[string]*dto.PostPagination
 	postListAt   map[string]time.Time
@@ -101,45 +101,34 @@ func (c *SiteCache) SetSiteInfo(info *dto.SiteInfo) {
 	c.siteInfoAt = c.now()
 }
 
-// GetNavigation 从缓存读取导航分组；未写入、已清除或已过期时 ok 为 false。
+// GetNavigation 从缓存读取导航状态；未写入、已清除或已过期时 ok 为 false。
 //
-// 返回值是深拷贝（外层 map 与每个分组内的切片都复制过），调用方可以自由修改
-// 而不影响缓存。
-func (c *SiteCache) GetNavigation() (map[string][]dto.NavItem, bool) {
+// 返回值是值的拷贝（Hidden 切片也复制过），调用方可以自由修改而不影响缓存。
+func (c *SiteCache) GetNavigation() (dto.NavigationState, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	if c.navigation == nil || !c.fresh(c.navAt) {
-		return nil, false
+		return dto.NavigationState{}, false
 	}
-	copyNav := make(map[string][]dto.NavItem, len(c.navigation))
-	for k, v := range c.navigation {
-		items := make([]dto.NavItem, len(v))
-		copy(items, v)
-		copyNav[k] = items
-	}
-	return copyNav, true
+	hidden := make([]string, len(c.navigation.Hidden))
+	copy(hidden, c.navigation.Hidden)
+	return dto.NavigationState{Hidden: hidden}, true
 }
 
-// SetNavigation 写入导航缓存；传 nil 表示清除该条目，下次读取返回 ok=false。
+// SetNavigation 写入导航状态缓存；传 nil 表示清除该条目，下次读取返回 ok=false。
 //
-// 写入时会深拷贝一份，调用方之后修改自己手里的 map 不会影响缓存内容。本方法不
-// 负责校验导航内容是否合法，空 map 也会被当成有效值存进去（读取侧会返回 ok=true
-// 与空 map）。
-func (c *SiteCache) SetNavigation(navigation map[string][]dto.NavItem) {
+// 写入时会拷贝 Hidden 切片，调用方之后修改自己手里的值不会影响缓存内容。
+func (c *SiteCache) SetNavigation(state *dto.NavigationState) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if navigation == nil {
+	if state == nil {
 		c.navigation = nil
 		c.navAt = time.Time{}
 		return
 	}
-	copyNav := make(map[string][]dto.NavItem, len(navigation))
-	for k, v := range navigation {
-		items := make([]dto.NavItem, len(v))
-		copy(items, v)
-		copyNav[k] = items
-	}
-	c.navigation = copyNav
+	hidden := make([]string, len(state.Hidden))
+	copy(hidden, state.Hidden)
+	c.navigation = &dto.NavigationState{Hidden: hidden}
 	c.navAt = c.now()
 }
 

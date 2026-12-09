@@ -102,12 +102,12 @@ export type BackupRestoreResult = Strict<S['DtoBackupRestoreResult']>;
 export type AdminSiteAuthor = S['DtoAdminSiteAuthor'];
 export type AdminSiteStats = S['DtoAdminSiteStats'];
 export type AdminSiteSocial = S['DtoAdminSiteSocial'];
-export type AdminNavItem = Strict<S['DtoAdminNavItem']>;
 export type AdminNavigation = Strict<S['DtoAdminNavigation']>;
 
-export type AdminSiteConfig = Omit<S['DtoAdminSiteConfig'], 'author' | 'social'> & {
+export type AdminSiteConfig = Omit<S['DtoAdminSiteConfig'], 'author' | 'social' | 'hero'> & {
   author: AdminSiteAuthor;
   social: AdminSiteSocial[];
+  hero: NonNullable<S['DtoAdminSiteConfig']['hero']>;
 };
 
 export type AdminSEOSettings = Strict<S['DtoAdminSEOSettings']>;

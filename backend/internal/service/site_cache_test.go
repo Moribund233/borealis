@@ -30,25 +30,23 @@ func TestSiteCache_GetSetNavigation(t *testing.T) {
 	_, ok := cache.GetNavigation()
 	assert.False(t, ok)
 
-	nav := map[string][]dto.NavItem{
-		"explorer": {{Label: "posts/", Path: "/"}},
-	}
+	nav := &dto.NavigationState{Hidden: []string{"projects"}}
 	cache.SetNavigation(nav)
 
 	got, ok := cache.GetNavigation()
 	assert.True(t, ok)
-	assert.Len(t, got["explorer"], 1)
+	assert.Equal(t, []string{"projects"}, got.Hidden)
 
 	// 修改原对象不应影响缓存
-	nav["explorer"][0].Label = "changed"
+	nav.Hidden[0] = "changed"
 	got, _ = cache.GetNavigation()
-	assert.Equal(t, "posts/", got["explorer"][0].Label)
+	assert.Equal(t, "projects", got.Hidden[0])
 }
 
 func TestSiteCache_Invalidate(t *testing.T) {
 	cache := NewSiteCache()
 	cache.SetSiteInfo(&dto.SiteInfo{Title: "Test"})
-	cache.SetNavigation(map[string][]dto.NavItem{"links": {{Label: "x", Path: "#"}}})
+	cache.SetNavigation(&dto.NavigationState{Hidden: []string{"links"}})
 
 	cache.Invalidate()
 

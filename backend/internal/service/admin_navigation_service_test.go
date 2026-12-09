@@ -19,8 +19,9 @@ func TestAdminNavigationService_GetNavigation(t *testing.T) {
 
 	nav, err := svc.GetNavigation()
 	require.NoError(t, err)
-	assert.Len(t, nav.Explorer, 5)
-	assert.Len(t, nav.Links, 1)
+	// 后台读到的也是"隐藏状态"，不是入口列表；没有配置时为空列表而非 nil。
+	assert.NotNil(t, nav.Hidden, "应返回空切片而不是 nil，省得前端判空")
+	assert.Empty(t, nav.Hidden)
 }
 
 func TestAdminNavigationService_UpdateNavigation(t *testing.T) {
@@ -36,21 +37,14 @@ func TestAdminNavigationService_UpdateNavigation(t *testing.T) {
 	_ = publicSvc.GetNavigation()
 
 	require.NoError(t, svc.UpdateNavigation(dto.AdminNavigation{
-		Explorer: []dto.AdminNavItem{
-			{Label: "home/", Path: "/", Badge: "NEW"},
-		},
-		Links: []dto.AdminNavItem{
-			{Label: "about.md", Path: "/about"},
-		},
+		Hidden: []string{"archive"},
 	}))
 
-	// 验证缓存已刷新
+	// 验证缓存已失效
 	_, ok := cache.GetNavigation()
 	assert.False(t, ok)
 
 	nav := publicSvc.GetNavigation()
-	require.Len(t, nav["explorer"], 1)
-	assert.Equal(t, "home/", nav["explorer"][0].Label)
-	require.Len(t, nav["links"], 1)
-	assert.Equal(t, "/about", nav["links"][0].Path)
+	require.Len(t, nav.Hidden, 1)
+	assert.Equal(t, "archive", nav.Hidden[0])
 }

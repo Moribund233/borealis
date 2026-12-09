@@ -89,15 +89,14 @@ func TestSiteService_GetNavigation(t *testing.T) {
 	cache := NewSiteCache()
 	svc := NewSiteService(cfgRepo, tagRepo, categoryRepo, cache)
 
+	// 导航只承载"隐藏状态"，没有配置时是空的，不再下发一份入口列表。
 	nav := svc.GetNavigation()
-	require.NotNil(t, nav)
-	assert.Len(t, nav["explorer"], 5)
-	assert.Len(t, nav["links"], 1)
+	assert.Empty(t, nav.Hidden)
 
 	// 验证缓存
 	cached, ok := cache.GetNavigation()
 	require.True(t, ok)
-	assert.Len(t, cached["explorer"], 5)
+	assert.Empty(t, cached.Hidden)
 }
 
 func TestSiteService_GetNavigation_Custom(t *testing.T) {
@@ -110,10 +109,10 @@ func TestSiteService_GetNavigation_Custom(t *testing.T) {
 	svc := NewSiteService(cfgRepo, tagRepo, categoryRepo, nil)
 
 	require.NoError(t, cfgRepo.BatchSave([]model.SiteConfig{
-		{Key: "navigation", Value: `{"explorer":[{"label":"home","path":"/"}],"links":[]}`, Group: "site"},
+		{Key: "navigation", Value: `{"hidden":["projects"]}`, Group: "site"},
 	}))
 
 	nav := svc.GetNavigation()
-	require.Len(t, nav["explorer"], 1)
-	assert.Equal(t, "home", nav["explorer"][0].Label)
+	require.Len(t, nav.Hidden, 1)
+	assert.Equal(t, "projects", nav.Hidden[0])
 }

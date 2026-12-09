@@ -221,19 +221,22 @@ func (s *SiteService) ListCategories() ([]dto.Category, error) {
 	return items, nil
 }
 
-// GetNavigation 返回按分组组织的导航配置，优先命中缓存。
+// GetNavigation 返回公开侧导航的**状态**（哪些入口被隐藏），优先命中缓存。
 //
-// 这个方法不返回 error：读配置失败、navigation 为空、解析失败都静默回落到内置
-// 默认导航，以保证任何情况下前端都能渲染出菜单。解析成功但内容为空 map 时同样
-// 使用默认值，因此"清空导航"无法通过这个字段实现。
-func (s *SiteService) GetNavigation() map[string][]dto.NavItem {
+// 这个方法不返回 error 也不返回导航项：入口列表由前端路由表定义，后端读配置
+// 失败、字段缺失或 JSON 损坏时，一律回落到"什么都没隐藏"，前端仍能渲染出完整
+// 菜单。这样后端坏掉最多是隐藏设置失效，而不是整条侧栏消失。
+func (s *SiteService) GetNavigation() dto.NavigationState {
 	if nav, ok := s.cache.GetNavigation(); ok {
 		return nav
 	}
 
+	state := dto.NavigationState{Hidden: []string{}}
+
 	configs, err := s.cfgRepo.FindAll()
 	if err != nil {
-		return defaultNavigation()
+		// 读库失败：不缓存，下次请求再试。
+		return state
 	}
 
 	m := make(map[string]string, len(configs))
@@ -241,45 +244,17 @@ func (s *SiteService) GetNavigation() map[string][]dto.NavItem {
 		m[c.Key] = c.Value
 	}
 
-	nav := defaultNavigation()
 	if m["navigation"] != "" {
-		var parsed map[string][]dto.NavItem
-		if err := json.Unmarshal([]byte(m["navigation"]), &parsed); err == nil {
-			if len(parsed) > 0 {
-				nav = parsed
-			}
+		var parsed dto.NavigationState
+		// 解析失败同样静默降级为"没有隐藏项"：旧版本存的是导航项数组，
+		// 结构已经不兼容，让升级后的站点直接回到全部可见，比报错更安全。
+		if err := json.Unmarshal([]byte(m["navigation"]), &parsed); err == nil && parsed.Hidden != nil {
+			state.Hidden = parsed.Hidden
 		}
 	}
 
-	s.cache.SetNavigation(nav)
-	return nav
-}
-
-// defaultNavigation 返回内置的兜底导航。
-//
-// 这份数据只用于"数据库里还没存导航配置"的初始状态，因此它只列出真实存在的前台
-// 页面：首页在 "/"，文章列表在 "/posts"，项目列表在 "/projects"，归档在 "/archive"，
-// 关于页在 "/about"，RSS 在 "/rss.xml"。此前这里放了 snippets/、talks/ 两个后端
-// 根本没有功能域的目录，以及指向 "#" 的 about.md / contact.sh，点下去全是死链；
-// Badge 里的 "42"/"12"/"NEW" 也是凭空写死的假数字，会被当成真实统计展示，一并去掉。
-//
-// Label 用中文：导航在界面上是给人看的胶囊按钮，不是文件树条目。此前写成
-// "posts/"、"about.md" 是旧终端主题的资源管理器样式，改版后不再适用。
-//
-// 返回的是新构造的 map 与切片，调用方可以自由修改，不会互相污染。
-func defaultNavigation() map[string][]dto.NavItem {
-	return map[string][]dto.NavItem{
-		"explorer": {
-			{Label: "首页", Path: "/"},
-			{Label: "文章", Path: "/posts"},
-			{Label: "项目", Path: "/projects"},
-			{Label: "归档", Path: "/archive"},
-			{Label: "关于", Path: "/about"},
-		},
-		"links": {
-			{Label: "RSS", Path: "/rss.xml"},
-		},
-	}
+	s.cache.SetNavigation(&state)
+	return state
 }
 
 // defaultSocialLinks 按作者邮箱生成默认社交链接。

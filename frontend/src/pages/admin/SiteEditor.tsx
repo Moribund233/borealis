@@ -54,6 +54,11 @@ export default function SiteConfig() {
     setConfig({ ...config, author: { ...config.author, [key]: value } });
   };
 
+  const updateHero = <K extends 'line1' | 'line2'>(key: K, value: string) => {
+    if (!config) return;
+    setConfig({ ...config, hero: { ...config.hero, [key]: value } });
+  };
+
   const updateSocial = (idx: number, field: 'label' | 'url', value: string) => {
     if (!config) return;
     const social = [...config.social];
@@ -149,6 +154,25 @@ export default function SiteConfig() {
 
         {/* Path 区块已移除：后端 AdminSiteConfig 没有 path 字段，
             终端路径只是前端展示用的本地拼装值（见 types/index.ts 的 SitePath）。 */}
+
+        {/* Hero：大标题与代码块，{name}/{role} 占位符渲染时替换为作者信息 */}
+        <div className="bg-surface-2 border border-border rounded-lg p-5">
+          <h2 className="text-sm font-bold text-text mb-4">{t('label.hero')}</h2>
+          <div className="space-y-3">
+            <div>
+              <label className="text-[11px] text-text-dim block mb-1">{t('label.heroLine1')}</label>
+              <input className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
+                value={config.hero.line1 ?? ''} onChange={e => updateHero('line1', e.target.value)} />
+            </div>
+            <div>
+              <label className="text-[11px] text-text-dim block mb-1">
+                {t('label.heroLine2')} <span className="opacity-70">({'{name}'} / {'{role}'})</span>
+              </label>
+              <textarea rows={4} className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan resize-y"
+                value={config.hero.line2 ?? ''} onChange={e => updateHero('line2', e.target.value)} />
+            </div>
+          </div>
+        </div>
 
         {/* Author */}
         <div className="bg-surface-2 border border-border rounded-lg p-5">

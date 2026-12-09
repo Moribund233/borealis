@@ -2,7 +2,7 @@ import type { operations } from '../types/api.generated';
 import type {
   PostPagination, Post, PostNavigation,
   ProjectPagination, Project, ArchiveYear, SiteInfo,
-  Navigation, Category, ContributionCalendar,
+  NavigationState, Category, ContributionCalendar,
   CommentListResult, CommentItem, SiteStats, Tag,
   RealStats, SearchResult,
 } from '../types';
@@ -109,8 +109,8 @@ export async function fetchSite(): Promise<SiteInfo> {
   return site;
 }
 
-export async function fetchNavigation(): Promise<Navigation> {
-  return publicGet<Navigation>('/navigation');
+export async function fetchNavigation(): Promise<NavigationState> {
+  return publicGet<NavigationState>('/navigation');
 }
 
 export async function fetchStats(): Promise<SiteStats> {

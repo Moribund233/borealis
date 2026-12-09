@@ -178,12 +178,9 @@ const zh = {
   'dash.stat.featured': '个精选',
 
   // 导航编辑器
-  'navEditor.explorer': '资源管理器',
-  'navEditor.links': '快捷链接',
-  'navEditor.items': '项',
-  'navEditor.empty': '暂无条目，点击「添加」新建。',
-  'navEditor.label': '标签',
-  'navEditor.badge': '徽标',
+  'navEditor.hint': '入口的路由、图标与顺序由前端定义，这里只控制是否在侧栏显示。',
+  'navEditor.visible': '显示中',
+  'navEditor.hidden': '已隐藏',
   'navEditor.saved': '导航已保存',
   'navEditor.saveFailed': '保存失败',
   'navEditor.loadFailed': '加载导航失败。',
@@ -269,6 +266,9 @@ const zh = {
   'label.version': '版本',
   'label.path': '路径',
   'label.author': '作者',
+  'label.hero': '首页标题区',
+  'label.heroLine1': '大标题（支持 {name} / {role} 占位符）',
+  'label.heroLine2': '代码块（支持 {name} / {role} 占位符）',
   'label.bio': '简介',
   'label.socialLinks': '社交链接',
   'label.label': '标签',
@@ -497,12 +497,10 @@ const en: Record<keyof typeof zh, string> = {
   'dash.stat.fromAllPosts': 'Across all posts',
   'dash.stat.draftsWithoutCover': 'drafts without cover',
   'dash.stat.featured': 'featured',
-  'navEditor.explorer': 'Explorer',
-  'navEditor.links': 'Quick Links',
-  'navEditor.items': 'items',
-  'navEditor.empty': 'No items yet. Click "Add" to create one.',
-  'navEditor.label': 'Label',
-  'navEditor.badge': 'Badge',
+  // Navigation editor
+  'navEditor.hint': 'Routes, icons and ordering are defined by the frontend. This page only controls sidebar visibility.',
+  'navEditor.visible': 'Visible',
+  'navEditor.hidden': 'Hidden',
   'navEditor.saved': 'Navigation saved',
   'navEditor.saveFailed': 'Save failed',
   'navEditor.loadFailed': 'Failed to load navigation.',
@@ -581,6 +579,9 @@ const en: Record<keyof typeof zh, string> = {
   'label.version': 'Version',
   'label.path': 'Path',
   'label.author': 'Author',
+  'label.hero': 'Hero',
+  'label.heroLine1': 'Headline (supports {name} / {role})',
+  'label.heroLine2': 'Code block (supports {name} / {role})',
   'label.bio': 'Bio',
   'label.socialLinks': 'Social Links',
   'label.label': 'Label',
@@ -650,13 +651,3 @@ const en: Record<keyof typeof zh, string> = {
 export type MessageKey = keyof typeof zh;
 
 export const dictionaries: Record<Locale, Record<MessageKey, string>> = { zh, en };
-
-/** 已知前台页面 path → 内建标签 key，抵消后端写死的导航 label。 */
-export const PATH_LABELS: Record<string, MessageKey> = {
-  '/': 'nav.home',
-  '/posts': 'nav.articles',
-  '/projects': 'nav.projects',
-  '/archive': 'nav.archive',
-  '/about': 'nav.about',
-  '/rss.xml': 'nav.rss',
-};

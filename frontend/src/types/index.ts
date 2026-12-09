@@ -39,8 +39,8 @@ export type SiteGhStats = Strict<S['DtoGhStats']>;
 export type SiteLanguage = Strict<S['DtoLanguage']>;
 export type SiteTopRepo = Strict<S['DtoTopRepo']>;
 
-export type NavItem = Strict<S['DtoNavItem']>;
-export type Navigation = Strict<S['EnvelopemapstringListNavItem']['data']>;
+// 导航只承载"哪些入口被隐藏"的状态；入口列表见 layouts/siteRoutes.ts。
+export type NavigationState = Strict<S['DtoNavigationState']>;
 export type Category = Strict<S['DtoCategory']>;
 
 // 实时统计与搜索：终端 neofetch 与侧边栏搜索框使用

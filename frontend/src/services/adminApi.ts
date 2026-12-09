@@ -249,7 +249,7 @@ export async function exportAdminJSON(): Promise<void> {
 /**
  * 读取站点配置。
  *
- * 契约里 author / social 都是可空字段（库里没有对应 key 时后端就返回空），
+ * 契约里 author / social / hero 都是可空字段（库里没有对应 key 时后端就返回空），
  * 而编辑页是整体覆盖写，必须持有完整结构，因此这里统一补空。
  */
 export async function fetchAdminSiteConfig(): Promise<AdminSiteConfig> {
@@ -258,6 +258,7 @@ export async function fetchAdminSiteConfig(): Promise<AdminSiteConfig> {
     ...raw,
     author: raw.author ?? {},
     social: raw.social ?? [],
+    hero: raw.hero ?? {},
   };
 }
 
@@ -359,4 +360,4 @@ export const ADMIN_SIDEBAR = {
 
 // 页面历史上从 services/adminApi 直接 import 类型，这里统一转出，
 // 让调用点的 import 路径保持稳定。
-export type { AdminCategory, AdminNavItem, AdminNavigation, AdminProfile } from '../types/admin';
+export type { AdminCategory, AdminNavigation, AdminProfile } from '../types/admin';

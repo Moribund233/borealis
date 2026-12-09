@@ -19,7 +19,7 @@ export default function SearchBar() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('search.open')}
-        className="flex items-center gap-2 mx-3 mb-3 px-3 py-2 bg-surface-3 border border-border rounded text-xs text-text-dim hover:border-cyan hover:text-text transition-colors"
+        className="flex items-center gap-2 w-[calc(100%-1.5rem)] mx-3 mb-3 px-3 py-2 bg-surface-3 border border-border rounded text-xs text-text-dim hover:border-cyan hover:text-text transition-colors"
       >
         <Search className="w-4 h-4 shrink-0" />
         <span className="flex-1 text-left truncate">{t('search.placeholder')}</span>

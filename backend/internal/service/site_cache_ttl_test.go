@@ -48,7 +48,7 @@ func TestSiteCache_SiteInfoExpiresAfterTTL(t *testing.T) {
 func TestSiteCache_NavigationExpiresAfterTTL(t *testing.T) {
 	cache, clock := newCacheWithClock(time.Minute)
 
-	cache.SetNavigation(map[string][]dto.NavItem{"explorer": {{Label: "posts/", Path: "/"}}})
+	cache.SetNavigation(&dto.NavigationState{Hidden: []string{"projects"}})
 	_, ok := cache.GetNavigation()
 	require.True(t, ok)
 

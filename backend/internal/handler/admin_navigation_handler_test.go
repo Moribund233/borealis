@@ -64,8 +64,9 @@ func TestAdminNavigationHandler_GetNavigation(t *testing.T) {
 	data, _ := json.Marshal(resp.Data)
 	var nav dto.AdminNavigation
 	require.NoError(t, json.Unmarshal(data, &nav))
-	assert.Len(t, nav.Explorer, 5)
-	assert.Len(t, nav.Links, 1)
+	// 没有配置时返回空列表，不是 nil——前端因此不必判空。
+	assert.NotNil(t, nav.Hidden)
+	assert.Empty(t, nav.Hidden)
 }
 
 func TestAdminNavigationHandler_UpdateNavigation(t *testing.T) {
@@ -73,12 +74,7 @@ func TestAdminNavigationHandler_UpdateNavigation(t *testing.T) {
 	token := adminLogin(t, r)
 
 	body := dto.AdminNavigation{
-		Explorer: []dto.AdminNavItem{
-			{Label: "home/", Path: "/"},
-		},
-		Links: []dto.AdminNavItem{
-			{Label: "rss.xml", Path: "/rss.xml"},
-		},
+		Hidden: []string{"projects", "rss"},
 	}
 
 	rec := performAdminRequest(r, http.MethodPut, "/api/admin/navigation", token, body)
@@ -93,8 +89,5 @@ func TestAdminNavigationHandler_UpdateNavigation(t *testing.T) {
 	data, _ := json.Marshal(resp.Data)
 	var nav dto.AdminNavigation
 	require.NoError(t, json.Unmarshal(data, &nav))
-	require.Len(t, nav.Explorer, 1)
-	assert.Equal(t, "home/", nav.Explorer[0].Label)
-	require.Len(t, nav.Links, 1)
-	assert.Equal(t, "/rss.xml", nav.Links[0].Path)
+	assert.Equal(t, []string{"projects", "rss"}, nav.Hidden)
 }

@@ -236,7 +236,7 @@ export interface paths {
     get: operations["getContribution"];
   };
   "/api/navigation": {
-    /** 导航项与友链，按分组返回 */
+    /** 导航状态（被隐藏的入口 id 列表） */
     get: operations["getNavigation"];
   };
   "/api/posts": {
@@ -476,14 +476,8 @@ export interface components {
       role?: string;
       username?: string;
     };
-    DtoAdminNavItem: {
-      badge?: string;
-      label?: string;
-      path?: string;
-    };
     DtoAdminNavigation: {
-      explorer?: components["schemas"]["DtoAdminNavItem"][] | null;
-      links?: components["schemas"]["DtoAdminNavItem"][] | null;
+      hidden?: string[] | null;
     };
     DtoAdminPostDetail: {
       category_id?: string;
@@ -819,10 +813,8 @@ export interface components {
       name?: string;
       pct?: number;
     };
-    DtoNavItem: {
-      badge?: string;
-      label?: string;
-      path?: string;
+    DtoNavigationState: {
+      hidden?: string[] | null;
     };
     DtoPostDetail: {
       content?: string;
@@ -1303,6 +1295,14 @@ export interface components {
       /** @description 提示信息 */
       message?: string;
     };
+    EnvelopeNavigationState: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoNavigationState"];
+      /** @description 提示信息 */
+      message?: string;
+    };
     EnvelopePostDetail: {
       /** @description 业务状态码，0 表示成功 */
       code?: number;
@@ -1372,16 +1372,6 @@ export interface components {
       code?: number;
       /** @description 业务数据 */
       data?: components["schemas"]["DtoStats"];
-      /** @description 提示信息 */
-      message?: string;
-    };
-    EnvelopemapstringListNavItem: {
-      /** @description 业务状态码，0 表示成功 */
-      code?: number;
-      /** @description 业务数据 */
-      data?: {
-        [key: string]: components["schemas"]["DtoNavItem"][];
-      };
       /** @description 提示信息 */
       message?: string;
     };
@@ -2818,13 +2808,13 @@ export interface operations {
       };
     };
   };
-  /** 导航项与友链，按分组返回 */
+  /** 导航状态（被隐藏的入口 id 列表） */
   getNavigation: {
     responses: {
       /** @description OK */
       200: {
         content: {
-          "application/json": components["schemas"]["EnvelopemapstringListNavItem"];
+          "application/json": components["schemas"]["EnvelopeNavigationState"];
         };
       };
     };

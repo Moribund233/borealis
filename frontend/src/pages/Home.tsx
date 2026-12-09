@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { FileText, Flame, Package, Rocket, Tag as TagIcon } from 'lucide-react';
@@ -19,6 +20,27 @@ const fadeUp = {
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.4 } },
 };
+
+/**
+ * 给代码块做通用语法着色：文案仍全部来自配置，这里只按 token 类型分色，
+ * 不写死任何具体内容。识别三类：关键字（const）、字符串（"..."）、数字与常量。
+ * 用 split 保留分隔符，逐段判断，避免用 dangerouslySetInnerHTML。
+ */
+function colorizeCode(text: string): ReactNode[] {
+  const parts = text.split(/("[^"]*"|'[^']*'|`[^`]*`|\b(?:const|let|var|return|new|import|from|true|false)\b|\bInfinity\b|\b\d+\b)/g);
+  return parts.map((part, i) => {
+    if (/^["'`]/.test(part)) {
+      return <span key={i} className="text-green">{part}</span>;
+    }
+    if (/^(const|let|var|return|new|import|from|true|false)$/.test(part)) {
+      return <span key={i} className="text-purple">{part}</span>;
+    }
+    if (/^(Infinity|\d+)$/.test(part)) {
+      return <span key={i} className="text-cyan">{part}</span>;
+    }
+    return part;
+  });
+}
 
 export default function Home() {
   const { t } = useI18n();
@@ -53,21 +75,21 @@ export default function Home() {
         ~/blog <span className="text-cyan">›</span> posts <span className="text-cyan">›</span> <span className="text-cyan">index</span>
       </motion.div>
 
-      {/* Hero */}
+      {/* Hero：文案完全来自后台配置（site.hero），前端不留硬编码兜底。
+          配置里的 {name} / {role} 占位符在渲染时替换成作者信息；
+          line2 是多行代码块，保留换行显示。 */}
       <motion.div variants={fadeUp} className="mb-10">
         <h1 className="font-mono text-[28px] sm:text-[32px] md:text-[42px] font-bold leading-tight mb-3 break-words bg-gradient-to-r from-cyan via-purple to-pink bg-clip-text text-transparent">
-          console.log("Hi, I'm {site?.author.name ?? 'Nexus'}.")
+          {(site?.hero.line1 ?? '')
+            .replace('{name}', site?.author.name ?? '')
+            .replace('{role}', site?.author.role ?? '')}
         </h1>
-        <div className="text-xs sm:text-sm text-text-dim font-mono break-all sm:break-words">
-          <span className="text-purple">const</span> me = {'{'}
-          <br />
-          &nbsp;&nbsp;role: <span className="text-green">&quot;{site?.author.role ?? 'Full-Stack Engineer'}&quot;</span>,
-          <br />
-          &nbsp;&nbsp;focus: [<span className="text-green">&quot;distributed systems&quot;</span>, <span className="text-green">&quot;DX&quot;</span>, <span className="text-green">&quot;AI infra&quot;</span>],
-          <br />
-          &nbsp;&nbsp;coffee: <span className="text-cyan">Infinity</span>,
-          <br />
-          {'};'}
+        <div className="text-xs sm:text-sm text-text-dim font-mono break-all sm:break-words whitespace-pre-line">
+          {colorizeCode(
+            (site?.hero.line2 ?? '')
+              .replace('{name}', site?.author.name ?? '')
+              .replace('{role}', site?.author.role ?? ''),
+          )}
           <span className="inline-block w-2.5 h-[18px] bg-cyan align-middle ml-0.5 animate-blink" />
         </div>
       </motion.div>
@@ -98,7 +120,7 @@ export default function Home() {
           variants={fadeUp}
           className="relative bg-gradient-to-br from-purple/8 to-cyan/8 border border-purple/20 rounded-lg p-5 mb-6 overflow-hidden"
         >
-          <span className="absolute top-2 right-3 text-[9px] text-purple tracking-wider font-bold">
+          <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[9px] tracking-wider font-bold font-mono bg-purple/15 text-purple border border-purple/30">
             FEATURED
           </span>
           <h3 className="font-sans text-xl font-bold text-text mb-2 break-words flex items-center gap-2">

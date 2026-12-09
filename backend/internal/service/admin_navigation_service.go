@@ -10,6 +10,10 @@ import (
 )
 
 // AdminNavigationService 处理管理员导航配置业务逻辑。
+//
+// 这里管理的只是"哪些入口被隐藏"的状态：入口列表（path/文案/图标/顺序）由前端
+// 路由表定义，后端不再存条目，也就不存在后端写死路由、label 与 i18n 打架、
+// 条目顺序与前端不一致这类问题。
 type AdminNavigationService struct {
 	cfgRepo *repository.SiteConfigRepository
 	cache   *SiteCache
@@ -23,11 +27,11 @@ func NewAdminNavigationService(cfgRepo *repository.SiteConfigRepository, cache *
 	}
 }
 
-// GetNavigation 返回后台编辑用的导航配置。
+// GetNavigation 返回后台编辑用的导航状态。
 //
-// 与公开侧的 GetNavigation 有一处关键差异：配置存在但 JSON 解析失败时这里直接
-// 报错，而不是回落到默认值——后台需要让编辑者看到配置确实坏了，不能悄悄覆盖。
-// 只有 key 完全不存在时才返回默认导航。
+// 与公开侧的差异：配置存在但 JSON 解析失败时这里直接报错，而不是回落到默认值——
+// 后台需要让编辑者看到配置确实坏了，不能悄悄覆盖。只有 key 完全不存在时才返回
+// 空状态（即"什么都没隐藏"）。
 func (s *AdminNavigationService) GetNavigation() (*dto.AdminNavigation, error) {
 	configs, err := s.cfgRepo.FindAll()
 	if err != nil {
@@ -40,43 +44,27 @@ func (s *AdminNavigationService) GetNavigation() (*dto.AdminNavigation, error) {
 	}
 
 	if m["navigation"] == "" {
-		return defaultAdminNavigation(), nil
+		return &dto.AdminNavigation{Hidden: []string{}}, nil
 	}
 
 	var parsed dto.AdminNavigation
 	if err := json.Unmarshal([]byte(m["navigation"]), &parsed); err != nil {
 		return nil, fmt.Errorf("failed to parse navigation config: %w", err)
 	}
+	// 保证前端拿到的是数组而不是 null，省得每处渲染都要判空。
+	if parsed.Hidden == nil {
+		parsed.Hidden = []string{}
+	}
 	return &parsed, nil
 }
 
-// defaultAdminNavigation 是后台侧栏的兜底配置，只列出真实存在的前台页面。
-//
-// Badge 此前写死了 "42"/"12"/"NEW" 三个假数字，会被当成真实文章/项目数量展示；
-// snippets/、talks/ 没有对应的后端能力，about.md、contact.sh 指向 "#"，都是死链，
-// 一并去掉。与公开侧 defaultNavigation 保持同一份入口（含中文 label），避免前台
-// 后台两套导航对不上。
-//
-// 只在 site_config 里完全没有 navigation 这一项时使用；每次返回新分配的结构体。
-func defaultAdminNavigation() *dto.AdminNavigation {
-	return &dto.AdminNavigation{
-		Explorer: []dto.AdminNavItem{
-			{Label: "首页", Path: "/"},
-			{Label: "项目", Path: "/projects"},
-			{Label: "归档", Path: "/archive"},
-		},
-		Links: []dto.AdminNavItem{
-			{Label: "关于", Path: "/about"},
-			{Label: "RSS", Path: "/rss.xml"},
-		},
-	}
-}
-
-// UpdateNavigation 把导航配置序列化后以 key "navigation" 覆盖写入，并失效站点缓存。
+// UpdateNavigation 把导航状态序列化后以 key "navigation" 覆盖写入，并失效站点缓存。
 //
 // 只失效站点信息与导航（Invalidate），不动文章/项目列表缓存——导航变化不影响它们。
-// 未传的分组会被写成空，不与旧值合并。
 func (s *AdminNavigationService) UpdateNavigation(req dto.AdminNavigation) error {
+	if req.Hidden == nil {
+		req.Hidden = []string{}
+	}
 	navJSON, err := json.Marshal(req)
 	if err != nil {
 		return fmt.Errorf("failed to marshal navigation: %w", err)

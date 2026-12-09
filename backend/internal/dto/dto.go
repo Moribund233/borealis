@@ -95,11 +95,18 @@ type Category struct {
 	IsNew     bool  `json:"isNew"`
 }
 
-// NavItem 导航项 DTO。
-type NavItem struct {
-	Label string `json:"label"`
-	Path  string `json:"path"`
-	Badge string `json:"badge,omitempty"`
+// NavigationState 公开侧导航的**状态**，不是导航项本身。
+//
+// 导航项（path / 文案 / 图标 / 顺序）全部由前端定义：页面本来就是前端实现的，
+// 让后端描述前端路由只会让两边各写一份、长期对不上；而且后端给的 label 无法
+// 参与 i18n，也没有图标与顺序的概念。后端在这里只负责存"哪些入口被隐藏了"
+// 这类状态，前端拿自己的路由表与之合并后渲染。
+//
+// Hidden 里放的是前端路由表的稳定标识（见前端 siteRoutes 的 id），未知 id
+// 一律忽略，因此后端可以先于前端升级而不至于把侧栏搞坏。
+type NavigationState struct {
+	// Hidden 是被管理员隐藏的入口 id 列表。
+	Hidden []string `json:"hidden"`
 }
 
 // SiteInfo 站点信息 DTO。
