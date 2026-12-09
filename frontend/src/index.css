@@ -52,7 +52,6 @@
   /* 终端窗体透明度：由外观面板的滑块写入，壁纸层再按需淡出 */
   --pane-alpha: 1;
   --scrim-alpha: 1;
-  --wp-blur: 0px;
   /* 浅色主题下壁纸压得更狠一点，避免深色壁纸把亮色界面压灰 */
   --scrim-mult: 2.2;
   /* 壁纸亮度：亮色主题保持原亮度，避免暗字失去对比度 */
@@ -204,6 +203,18 @@
       radial-gradient(ellipse at 20% 0%, var(--glow-purple), transparent 50%),
       radial-gradient(ellipse at 80% 100%, var(--glow-cyan), transparent 50%);
     background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+  }
+
+  /*
+   * 内容底板：页面正文（首页 hero、精选、文章全文等）不直接压在极淡的
+   * .terminal-pane 上，而是铺一层和卡片同款的半透明面板色。
+   *
+   * 这样壁纸的主要信息量交给控件去"裁切"，取色区域集中、对比度可控，
+   * 也就不必靠给整张壁纸加模糊来保证可读性。透明度同样走 --surface-2-a，
+   * 跟随外观面板的滑块一起变化。
+   */
+  .content-surface {
+    background-color: rgb(var(--surface-2) / var(--surface-2-a, 1));
   }
 
   .article-body {

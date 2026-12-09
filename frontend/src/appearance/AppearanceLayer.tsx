@@ -2,8 +2,8 @@ import { useAppearance } from './AppearanceProvider';
 
 /**
  * 全站统一的背景遮罩层（z-0）。
- * 自上而下：壁纸图（按透明设置轻度模糊）→ 压暗遮罩 → CRT 扫描线。
- * 网格线与双色光晕画在终端窗体（.terminal-pane）自身上，避免被壁纸模糊糊掉。
+ * 自上而下：壁纸图（保持清晰，只压亮度）→ 轻压暗遮罩 → CRT 扫描线。
+ * 可读性由内容底板 .content-surface 与各控件的半透明背景保证，而非模糊壁纸。
  * 颜色全部来自 CSS 变量，由 <html> 的 dark class 切换；壁纸偏好只存本地。
  */
 export default function AppearanceLayer() {
@@ -17,8 +17,9 @@ export default function AppearanceLayer() {
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
             backgroundImage: `url("${encodeURI(wallpaperUrl)}")`,
-            // 轻微放大，避免模糊后边缘透出底色；压一点亮度，亮部不会盖住文字
-            filter: 'blur(var(--wp-blur, 0px)) brightness(var(--wp-bright, 1))',
+            // 只压亮度：亮部（雪地、天空）才不会顶掉上面的浅色文字。
+            // 不做模糊——壁纸是背景里唯一的信息量，糊掉就失去选它的意义。
+            filter: 'brightness(var(--wp-bright, 1))',
             transform: 'scale(1.02)',
           }}
         />
