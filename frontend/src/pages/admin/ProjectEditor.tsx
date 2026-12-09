@@ -8,6 +8,7 @@ import {
   fetchAdminTags, fetchAdminCategories,
 } from '../../services/adminApi';
 import type { AdminTagItem, AdminCategory, AdminProjectLink } from '../../types/admin';
+import ThemeSelect from '../../components/ui/ThemeSelect';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 /** 项目表单的字段集合：与 DtoCreateProjectRequest / DtoUpdateProjectRequest 对应。 */
@@ -219,10 +220,11 @@ export default function ProjectEditor() {
             <div>
               <label className="text-[11px] text-text-dim block mb-1">{t('label.stars')}</label>
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
                 className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
                 value={form.stars}
-                onChange={e => update('stars', Number(e.target.value))}
+                onChange={e => update('stars', Number(e.target.value) || 0)}
               />
             </div>
           </div>
@@ -309,16 +311,15 @@ export default function ProjectEditor() {
               </div>
               <div>
                 <label className="text-[11px] text-text-dim block mb-1">{t('label.category')}</label>
-                <select
-                  className="w-full bg-surface-3 border border-border rounded px-2.5 py-2 text-xs text-text font-mono outline-none focus:border-cyan"
+                <ThemeSelect
                   value={form.categoryId}
-                  onChange={e => update('categoryId', e.target.value)}
-                >
-                  <option value="">{t('label.none')}</option>
-                  {categories.map(c => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
+                  onChange={categoryId => update('categoryId', categoryId)}
+                  ariaLabel={t('label.category')}
+                  options={[
+                    { value: '', label: t('label.none') },
+                    ...categories.map(c => ({ value: c.id, label: c.label })),
+                  ]}
+                />
               </div>
               <label className="flex items-center gap-2 cursor-pointer text-xs text-text-dim">
                 <input type="checkbox" checked={form.featured} onChange={e => update('featured', e.target.checked)} className="accent-cyan" />

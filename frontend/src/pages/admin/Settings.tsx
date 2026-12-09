@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Globe, ToggleLeft, Save, Check, X,
+  Globe, ToggleLeft, Save, Check, X, Image as ImageIcon,
 } from 'lucide-react';
 import {
   fetchSystemSettings, updateSystemSettings,
 } from '../../services/adminApi';
 import type { AdminSystemSettings } from '../../types/admin';
 import LoadError from '../../components/ui/LoadError';
+import ThemeSelect from '../../components/ui/ThemeSelect';
 import { useI18n } from '../../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/locales';
 
@@ -16,6 +17,7 @@ const DEFAULTS: AdminSystemSettings = {
   rss: true,
   comments: true,
   backup: false,
+  wallpaper: { enabled: false, source: 'bing', count: 5 },
 };
 
 export default function Settings() {
@@ -32,7 +34,14 @@ export default function Settings() {
 
   // 配置拉回来后回填表单；后续编辑不再被覆盖。
   useEffect(() => {
-    if (loaded) setSettings(loaded);
+    if (!loaded) return;
+    // 老配置可能没有 wallpaper 字段（后端 JSON 反序列化会得到零值），补一份默认值。
+    setSettings({
+      ...loaded,
+      wallpaper: loaded.wallpaper?.source
+        ? loaded.wallpaper
+        : { enabled: false, source: 'bing', count: 5 },
+    });
   }, [loaded]);
 
   const saveMut = useMutation({
@@ -139,6 +148,66 @@ export default function Settings() {
               <span className="text-sm text-text group-hover:text-text-bright transition-colors">{t(labelKey)}</span>
             </label>
           ))}
+        </div>
+      </div>
+
+      {/* 壁纸图源 */}
+      <div className="bg-surface-2 border border-border rounded-lg p-5">
+        <h2 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
+          <ImageIcon className="w-4 h-4 text-yellow" /> {t('settings.wallpaperSource')}
+        </h2>
+        <div className="space-y-4">
+          <label className="flex items-center gap-3 cursor-pointer group">
+            <div
+              onClick={() => setSettings(s => ({
+                ...s,
+                wallpaper: { ...s.wallpaper, enabled: !s.wallpaper.enabled },
+              }))}
+              className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer ${
+                settings.wallpaper.enabled ? 'bg-cyan/40' : 'bg-surface-3'
+              }`}
+            >
+              <div
+                className={`absolute top-0.5 w-4 h-4 rounded-full bg-text transition-all ${
+                  settings.wallpaper.enabled ? 'left-[18px]' : 'left-0.5'
+                }`}
+              />
+            </div>
+            <span className="text-sm text-text group-hover:text-text-bright transition-colors">{t('settings.wallpaperEnable')}</span>
+          </label>
+          <p className="text-[11px] text-text-dim -mt-2">{t('settings.wallpaperEnableHint')}</p>
+
+          <div>
+            <label className="text-[11px] text-text-dim block mb-1">{t('settings.wallpaperSourceLabel')}</label>
+            <ThemeSelect
+              value={settings.wallpaper.source || 'bing'}
+              onChange={source => setSettings(s => ({
+                ...s,
+                wallpaper: { ...s.wallpaper, source },
+              }))}
+              ariaLabel={t('settings.wallpaperSourceLabel')}
+              options={[
+                { value: 'bing', label: t('settings.wallpaperSourceBing') },
+                { value: 'picsum', label: t('settings.wallpaperSourcePicsum') },
+                { value: 'none', label: t('settings.wallpaperSourceNone') },
+              ]}
+            />
+          </div>
+
+          <div>
+            <label className="text-[11px] text-text-dim block mb-1">{t('settings.wallpaperCount')}</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={settings.wallpaper.count || 5}
+              onChange={e => setSettings(s => ({
+                ...s,
+                wallpaper: { ...s.wallpaper, count: Math.max(1, Math.min(8, Number(e.target.value) || 1)) },
+              }))}
+              className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan transition-colors"
+            />
+            <p className="text-[11px] text-text-dim mt-1">{t('settings.wallpaperCountHint')}</p>
+          </div>
         </div>
       </div>
       </div>

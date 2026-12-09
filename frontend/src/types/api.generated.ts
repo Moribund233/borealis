@@ -633,6 +633,7 @@ export interface components {
       comments?: boolean;
       rss?: boolean;
       seo?: components["schemas"]["DtoAdminSEOSettings"];
+      wallpaper?: components["schemas"]["DtoAdminWallpaperSourceSettings"];
     };
     DtoAdminTagDetail: {
       class_name?: string;
@@ -668,6 +669,11 @@ export interface components {
       last_login_at?: string;
       role?: string;
       username?: string;
+    };
+    DtoAdminWallpaperSourceSettings: {
+      count?: number;
+      enabled?: boolean;
+      source?: string;
     };
     DtoArchiveEntry: {
       date?: string;

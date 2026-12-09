@@ -9,6 +9,7 @@ import {
   fetchAdminTags, fetchAdminCategories,
 } from '../../services/adminApi';
 import type { AdminTagItem, AdminCategory } from '../../types/admin';
+import ThemeSelect from '../../components/ui/ThemeSelect';
 import { useI18n } from '../../i18n/LocaleProvider';
 
 /** 文章表单的字段集合：与 DtoCreatePostRequest / DtoUpdatePostRequest 一一对应。 */
@@ -261,15 +262,16 @@ export default function PostEditor() {
             <h3 className="text-xs font-bold text-text mb-3 flex items-center gap-2">
               <Globe className="w-3 h-3 text-cyan" /> Status
             </h3>
-            <select
-              className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
+            <ThemeSelect
               value={form.status}
-              onChange={e => update('status', e.target.value)}
-            >
-              <option value="draft">{t('option.draft')}</option>
-              <option value="published">{t('option.published')}</option>
-              <option value="scheduled">{t('option.scheduled')}</option>
-            </select>
+              onChange={status => update('status', status)}
+              ariaLabel="Status"
+              options={[
+                { value: 'draft', label: t('option.draft') },
+                { value: 'published', label: t('option.published') },
+                { value: 'scheduled', label: t('option.scheduled') },
+              ]}
+            />
             <div className="mt-3 space-y-2">
               <label className="flex items-center gap-2 cursor-pointer text-xs text-text-dim">
                 <input type="checkbox" checked={form.featured} onChange={e => update('featured', e.target.checked)} className="accent-cyan" />
@@ -305,16 +307,15 @@ export default function PostEditor() {
               </div>
               <div>
                 <label className="text-[11px] text-text-dim block mb-1">{t('label.category')}</label>
-                <select
-                  className="w-full bg-surface-3 border border-border rounded px-3 py-2 text-sm text-text font-mono outline-none focus:border-cyan"
+                <ThemeSelect
                   value={form.categoryId}
-                  onChange={e => update('categoryId', e.target.value)}
-                >
-                  <option value="">{t('label.none')}</option>
-                  {categories.map(c => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
+                  onChange={categoryId => update('categoryId', categoryId)}
+                  ariaLabel={t('label.category')}
+                  options={[
+                    { value: '', label: t('label.none') },
+                    ...categories.map(c => ({ value: c.id, label: c.label })),
+                  ]}
+                />
               </div>
             </div>
           </div>
