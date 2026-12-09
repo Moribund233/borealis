@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Code, Coffee, Globe, Headphones, Mail, MapPin, Rss } from 'lucide-react';
 import { fetchContribution } from '../../services/api';
 import type { SiteInfo, ContributionCalendar } from '../../types';
 import { useI18n } from '../../i18n/LocaleProvider';
 import { PanelSection } from './PanelSection';
+import RssModal from './RssModal';
 
 const SOCIAL_ICONS: Record<string, typeof Globe> = {
   github: Code,
@@ -15,6 +17,7 @@ const SOCIAL_ICONS: Record<string, typeof Globe> = {
 export default function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; onOpenTerminal?: () => void }) {
   const { t } = useI18n();
   const { data: contrib } = useQuery({ queryKey: ['contribution'], queryFn: fetchContribution });
+  const [rssOpen, setRssOpen] = useState(false);
   const author = site?.author;
   const stats = site?.stats;
 
@@ -80,10 +83,13 @@ export default function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; o
         <div className="flex gap-2 flex-wrap">
           {(site?.social ?? []).map(s => {
             const Icon = SOCIAL_ICONS[s.label.toLowerCase()] ?? Globe;
+            // RSS 走站内订阅浮层，而不是直接跳到浏览器原生 XML 视图。
+            const isRss = s.label.toLowerCase() === 'rss';
             return (
               <a
                 key={s.label}
                 href={s.url}
+                onClick={isRss ? e => { e.preventDefault(); setRssOpen(true); } : undefined}
                 className="flex flex-1 min-w-[70px] items-center justify-center gap-1 py-2 bg-surface-3 border border-border rounded text-[11px] text-text-dim hover:text-cyan hover:border-cyan transition-all hover:-translate-y-0.5 no-underline"
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -96,12 +102,14 @@ export default function HomePanel({ site, onOpenTerminal }: { site?: SiteInfo; o
 
       <PanelSection title="label.currently">
         <div className="text-xs text-text-dim leading-relaxed break-words">
-          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" /> {t('rightPanel.reading')}<span className="text-yellow">{author?.reading ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5" /> {t('rightPanel.listening')}<span className="text-green">{author?.listening ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5" /> {t('rightPanel.status')}<span className="text-cyan">{author?.status ?? ''}</span></div>
-          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {t('rightPanel.location')}<span className="text-purple">{author?.location ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5 shrink-0" /><span className="shrink-0 whitespace-nowrap">{t('rightPanel.reading')}</span><span className="text-yellow min-w-0">{author?.reading ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Headphones className="w-3.5 h-3.5 shrink-0" /><span className="shrink-0 whitespace-nowrap">{t('rightPanel.listening')}</span><span className="text-green min-w-0">{author?.listening ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><Coffee className="w-3.5 h-3.5 shrink-0" /><span className="shrink-0 whitespace-nowrap">{t('rightPanel.status')}</span><span className="text-cyan min-w-0">{author?.status ?? ''}</span></div>
+          <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="shrink-0 whitespace-nowrap">{t('rightPanel.location')}</span><span className="text-purple min-w-0">{author?.location ?? ''}</span></div>
         </div>
       </PanelSection>
+
+      <RssModal isOpen={rssOpen} onClose={() => setRssOpen(false)} />
     </div>
   );
 }

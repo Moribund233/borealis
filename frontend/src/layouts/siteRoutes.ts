@@ -1,5 +1,5 @@
 import {
-  Archive, FolderGit2, Home, Info, Layers, Rss,
+  Archive, FolderGit2, Home, Info, Layers,
 } from 'lucide-react';
 import type { MessageKey } from '../i18n/locales';
 
@@ -31,7 +31,6 @@ export const SITE_ROUTES: { explorer: SiteRoute[]; links: SiteRoute[] } = {
   ],
   links: [
     { id: 'about', path: '/about', labelKey: 'nav.about', icon: Info },
-    { id: 'rss', path: '/rss.xml', labelKey: 'nav.rss', icon: Rss },
   ],
 };
 

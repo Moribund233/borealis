@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, BatteryFull, Check, Clock as ClockIcon, GitBranch, Zap } from 'lucide-react';
 import AppearanceToggle from '../appearance/AppearanceToggle';
 import LocaleToggle from '../i18n/LocaleToggle';
+import ClockPanel from '../components/clock/ClockPanel';
 import { useI18n } from '../i18n/LocaleProvider';
 
 export default function Statusbar() {
@@ -31,7 +32,11 @@ export default function Statusbar() {
 }
 
 function Clock() {
+  const { t } = useI18n();
   const [time, setTime] = useState(new Date());
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState({ top: 0, right: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const id = setInterval(() => setTime(new Date()), 1000);
@@ -42,5 +47,27 @@ function Clock() {
   const m = String(time.getMinutes()).padStart(2, '0');
   const s = String(time.getSeconds()).padStart(2, '0');
 
-  return <span className="flex items-center gap-1"><ClockIcon className="w-3 h-3" /> {h}:{m}:{s}</span>;
+  const toggle = () => {
+    if (!open && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setAnchor({ top: r.top, right: r.right });
+    }
+    setOpen(v => !v);
+  };
+
+  return (
+    <div data-clock-toggle className="relative">
+      <button
+        ref={btnRef}
+        onClick={toggle}
+        className="flex items-center gap-1 hover:text-cyan transition-colors"
+        title={t('clock.title')}
+        aria-label={t('clock.title')}
+        aria-expanded={open}
+      >
+        <ClockIcon className="w-3 h-3" /> {h}:{m}:{s}
+      </button>
+      {open && <ClockPanel anchor={anchor} onClose={() => setOpen(false)} />}
+    </div>
+  );
 }
