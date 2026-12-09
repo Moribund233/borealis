@@ -33,3 +33,6 @@ Thumbs.db
 *.log
 .env.local
 .env.*.local
+# 部署变量（含密钥），只提交示例
+/.env
+!/.env.example

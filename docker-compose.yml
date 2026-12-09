@@ -1,17 +1,55 @@
+# =============================================================================
+# Borealis 生产编排：后端 app + OpenResty 网关
+#
+# 拓扑：
+#   gateway（对外端口）─┬─ 静态站点 ── 前端构建产物（镜像内 /var/www/borealis-web）
+#                       ├─ /api/     ── borealis:8080
+#                       ├─ /uploads/ ── borealis:8080
+#                       └─ /rss.xml  ── borealis:8080
+#
+# 前端构建在网关镜像里完成（docker/gateway/Dockerfile 多阶段），宿主机只需
+# Docker，不必装 Node/pnpm；发版时 docker compose build 一条命令即可。
+#
+# 部署前必须设置的变量（建议放同目录 .env）：
+#   JWT_SECRET               JWT 密钥，release 模式会拒绝仓库里的占位值
+#   DEFAULT_ADMIN_PASSWORD   首次启动创建管理员用的密码
+#   BASE_URL                 对外访问地址，用于 RSS 与分享链接
+#   GATEWAY_PORT             网关发布端口（默认 8527）
+# =============================================================================
+
 services:
-  borealis:
+  # Go 后端：只提供 API，静态站点由网关负责。
+  app:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: borealis
-    expose:
-      - "8080"
+    container_name: borealis-app
+    # 容器配置用 .env.docker（release 模式、/app 绝对路径、AUTO_SEED=false）。
+    # 不要指向 backend/.env：那份是本地开发配置（debug + 相对路径 + 自动 seed），
+    # 在容器里会让数据库落到错误的目录，还会把调试模式带进生产。
     env_file:
-      - ./backend/.env
+      - ./backend/.env.docker
+    environment:
+      # 这三项必须在部署时覆盖，仓库里不放真实值。
+      JWT_SECRET: ${JWT_SECRET:?必需设置 JWT 密钥}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:?必需设置管理员初始密码}
+      # 订阅源、分享链接使用的对外地址。
+      BASE_URL: ${BASE_URL:-http://localhost:8527}
+      # 网关所在网段：后端据此采信 X-Forwarded-For 取真实客户端 IP（限流/日志）。
+      # compose 默认桥接网络是 172.16.0.0/12 内的某一段，这里放宽到该区间。
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
     volumes:
       - borealis_data:/app/data
       - borealis_uploads:/app/data/uploads:rw
+    expose:
+      - "8080"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     deploy:
       resources:
         limits:
@@ -20,27 +58,35 @@ services:
         reservations:
           cpus: '0.1'
           memory: 64M
+    networks:
+      - borealis_net
+
+  # OpenResty 网关：静态站点 + 反向代理，前端产物已打进镜像。
+  gateway:
+    build:
+      # 上下文是仓库根：要取 frontend/ 构建产物，Dockerfile 在 docker/gateway。
+      context: .
+      dockerfile: docker/gateway/Dockerfile
+    container_name: borealis-gateway
+    ports:
+      - "${GATEWAY_PORT:-8527}:80"
+    volumes:
+      # 配置只读挂载，改完 nginx.conf 执行 docker compose restart gateway 即可生效。
+      - ./openresty/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      # 走网关自己的 /health（已反代到后端），探活整条链路。
+      # 用 127.0.0.1 而不是 localhost：容器内 /etc/hosts 里 localhost 优先解析到
+      # ::1，指定 IPv4 字面量可以不受 nginx 监听地址配置的影响。
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
       interval: 30s
       timeout: 3s
       retries: 3
       start_period: 5s
-    networks:
-      - borealis_net
-
-  openresty:
-    image: openresty/openresty:alpine
-    container_name: borealis-openresty
-    ports:
-      - "8527:80"
-    volumes:
-      - ./openresty/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
-      - ./frontend/dist:/usr/share/nginx/html:ro
-    depends_on:
-      borealis:
-        condition: service_healthy
-    restart: unless-stopped
     deploy:
       resources:
         limits:

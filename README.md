@@ -69,6 +69,38 @@ pnpm build   # outputs frontend/dist
 Point `VITE_API_BASE_URL` at a different API origin if the frontend and backend
 are not served from the same host; it defaults to `/api` (same-origin).
 
+## Deployment
+
+The stack is two containers:
+
+```
+gateway (openresty, publishes GATEWAY_PORT)
+  ├─ static site   ← frontend build baked into the image (/var/www/borealis-web)
+  ├─ /api/         → app:8080
+  ├─ /uploads/     → app:8080
+  └─ /rss.xml      → app:8080
+app (Go API + SQLite, internal only)
+```
+
+The frontend is compiled inside the gateway image (multi-stage build), so the
+host only needs Docker — no Node or pnpm required.
+
+```bash
+cp .env.example .env   # fill in JWT_SECRET and DEFAULT_ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Then open `http://localhost:8527` (or whatever `GATEWAY_PORT` is set to).
+
+Notes:
+
+- `JWT_SECRET` and `DEFAULT_ADMIN_PASSWORD` are required; compose refuses to
+  start without them rather than falling back to the placeholder values.
+- `BASE_URL` must be the address users actually visit — it is used to build the
+  links inside the RSS feed.
+- Data lives in the `borealis_data` and `borealis_uploads` volumes.
+- After editing `openresty/nginx.conf`, run `docker compose restart gateway`.
+
 ## API
 
 The backend exposes:

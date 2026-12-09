@@ -1,0 +1,38 @@
+# 网关镜像的构建上下文是仓库根（要取 frontend/ 产物），
+# 因此需要在这里收敛掉无关内容，否则构建上下文会把整个仓库（含 .git、
+# node_modules、数据库、上传文件）都发给 docker daemon。
+#
+# 后端镜像有自己的 backend/.dockerignore，不受本文件影响。
+
+# Git / 编辑器
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+.codegraph
+.dsh
+
+# 前端依赖与产物：容器内会重新安装与构建
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/.vite
+
+# 后端：网关镜像不需要，且后端有独立构建上下文
+backend
+
+# 运行时数据与产物
+backend/data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.exe
+*.log
+
+# 文档与杂项
+docs
+prototype
+README.md
+LICENSE
