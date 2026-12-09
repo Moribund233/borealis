@@ -11,17 +11,22 @@ import (
 
 // AdminSettingsService 处理系统设置业务逻辑。
 type AdminSettingsService struct {
-	cfgRepo  *repository.SiteConfigRepository
-	provider *SystemSettingsService
+	cfgRepo     *repository.SiteConfigRepository
+	provider    *SystemSettingsService
+	wallpaperSvc *WallpaperSourceService
 }
 
 // NewAdminSettingsService 绑定依赖并返回 AdminSettingsService 实例，自身不发起 IO。
 //
 // provider 与公开侧共用同一个 SystemSettingsService 实例：后台保存后由这里
-// 让缓存失效，公开侧下一次读取即可看到新值。传入 nil 时本服务仍可用（只是不会
-// 影响公开侧缓存），方便只测后台读写的场景。
-func NewAdminSettingsService(cfgRepo *repository.SiteConfigRepository, provider *SystemSettingsService) *AdminSettingsService {
-	return &AdminSettingsService{cfgRepo: cfgRepo, provider: provider}
+// 让缓存失效，公开侧下一次读取即可看到新值。wallpaperSvc 同样在保存后失效，
+// 让新配置的图源立即生效。两者传 nil 时本服务仍可用，方便只测后台读写。
+func NewAdminSettingsService(cfgRepo *repository.SiteConfigRepository, provider *SystemSettingsService, wallpaperSvc ...*WallpaperSourceService) *AdminSettingsService {
+	s := &AdminSettingsService{cfgRepo: cfgRepo, provider: provider}
+	if len(wallpaperSvc) > 0 {
+		s.wallpaperSvc = wallpaperSvc[0]
+	}
+	return s
 }
 
 // GetSettings 返回后台系统设置；system_settings 这一行为空或不存在时返回默认值。
@@ -63,6 +68,9 @@ func (s *AdminSettingsService) UpdateSettings(req dto.AdminSystemSettings) error
 	if s.provider != nil {
 		s.provider.Invalidate()
 	}
+	if s.wallpaperSvc != nil {
+		s.wallpaperSvc.Invalidate()
+	}
 	return nil
 }
 
@@ -98,5 +106,10 @@ func defaultSystemSettings() *dto.AdminSystemSettings {
 		RSS:      true,
 		Comments: true,
 		Backup:   false,
+		Wallpaper: dto.AdminWallpaperSourceSettings{
+			Enabled: false,
+			Source:  "bing",
+			Count:   5,
+		},
 	}
 }

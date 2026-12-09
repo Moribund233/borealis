@@ -16,11 +16,16 @@ import (
 // storage_type 这些后台信息——公开接口的响应面越小越好。
 type WallpaperHandler struct {
 	assetService *service.AdminAssetService
+	source       *service.WallpaperSourceService
 }
 
 // NewWallpaperHandler 绑定依赖并返回 WallpaperHandler 实例，自身不发起 IO。
-func NewWallpaperHandler(assetService *service.AdminAssetService) *WallpaperHandler {
-	return &WallpaperHandler{assetService: assetService}
+func NewWallpaperHandler(assetService *service.AdminAssetService, source ...*service.WallpaperSourceService) *WallpaperHandler {
+	h := &WallpaperHandler{assetService: assetService}
+	if len(source) > 0 {
+		h.source = source[0]
+	}
+	return h
 }
 
 // List 返回全部壁纸候选（GET /api/wallpapers）。
@@ -46,6 +51,16 @@ func (h *WallpaperHandler) List(c *gin.Context) {
 			URL:  asset.URL,
 			Name: asset.FileName,
 		})
+	}
+
+	// 外部图源作为补充：拉取失败只记录日志、降级为"仅本地壁纸"，不让整个列表 500。
+	if h.source != nil {
+		external, err := h.source.List()
+		if err != nil {
+			c.Error(err)
+		} else {
+			items = append(items, external...)
+		}
 	}
 
 	response.OK(c, items)

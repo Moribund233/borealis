@@ -4607,6 +4607,9 @@
           },
           "seo": {
             "$ref": "#/components/schemas/DtoAdminSEOSettings"
+          },
+          "wallpaper": {
+            "$ref": "#/components/schemas/DtoAdminWallpaperSourceSettings"
           }
         },
         "type": "object"
@@ -4709,6 +4712,20 @@
             "type": "string"
           },
           "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminWallpaperSourceSettings": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "source": {
             "type": "string"
           }
         },

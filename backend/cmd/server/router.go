@@ -70,6 +70,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 
 	siteCache := service.NewSiteCacheWithTTL(time.Duration(cfg.CacheTTLSeconds) * time.Second)
 	systemSettingsService := service.NewSystemSettingsService(cfgRepo)
+	wallpaperSourceService := service.NewWallpaperSourceService(systemSettingsService)
 
 	postService := service.NewPostService(postRepo, siteCache)
 	projectService := service.NewProjectService(projectRepo, siteCache)
@@ -96,7 +97,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	adminAssetService := service.NewAdminAssetService(assetRepo, db, cfg.UploadDir, cfg.MaxUploadSize, "/uploads")
 	adminSiteService := service.NewAdminSiteService(cfgRepo, siteCache)
 	adminNavService := service.NewAdminNavigationService(cfgRepo, siteCache)
-	adminSettingsService := service.NewAdminSettingsService(cfgRepo, systemSettingsService)
+	adminSettingsService := service.NewAdminSettingsService(cfgRepo, systemSettingsService, wallpaperSourceService)
 	adminCommentService := service.NewAdminCommentService(commentRepo, postRepo)
 	adminBackupService := service.NewAdminBackupService(
 		db, filepath.Join(filepath.Dir(cfg.DBPath), "backups"),
@@ -104,7 +105,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	)
 
 	apiHandler := handler.NewAPIHandler(postService, projectService, siteService, archiveService, rssService, systemSettingsService)
-	wallpaperHandler := handler.NewWallpaperHandler(adminAssetService)
+	wallpaperHandler := handler.NewWallpaperHandler(adminAssetService, wallpaperSourceService)
 	adminAuthHandler := handler.NewAdminAuthHandler(adminAuthService)
 	adminUserHandler := handler.NewAdminUserHandler(adminUserService)
 	adminDashboardHandler := handler.NewAdminDashboardHandler(adminDashboardService)
