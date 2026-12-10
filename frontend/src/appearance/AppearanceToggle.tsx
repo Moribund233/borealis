@@ -6,13 +6,13 @@ import { useI18n } from '../i18n/LocaleProvider';
 export default function AppearanceToggle() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState({ top: 0, right: 0 });
+  const [anchor, setAnchor] = useState({ top: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
 
   const toggle = () => {
     if (!open && btnRef.current) {
       const r = btnRef.current.getBoundingClientRect();
-      setAnchor({ top: r.top, right: r.right });
+      setAnchor({ top: r.top });
     }
     setOpen(v => !v);
   };

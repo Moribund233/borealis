@@ -34,7 +34,7 @@ export default function PageTransition({ children }: { children: React.ReactNode
           // flex-1 + min-h-0：在 main 的 flex 列里拿到确定高度，
           // 页面根节点就能把高度链一路传下去的视口（见 LabApp）。
           ? 'flex-1 min-h-0 h-full flex flex-col rounded-lg border border-border p-3'
-          : 'content-surface rounded-lg border border-border p-4 sm:p-5'
+          : 'content-surface rounded-lg border border-border p-4 sm:p-5 min-h-full'
       }
     >
       {children}

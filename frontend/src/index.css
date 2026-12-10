@@ -167,6 +167,16 @@
     background: var(--scroll-thumb-hover);
   }
 
+  /* 窄屏滚动条会挤占本就紧张的内容宽度，隐藏但保留滚动能力。 */
+  @media (max-width: 639px) {
+    * {
+      scrollbar-width: none;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
   ::selection {
     background: var(--selection-bg);
     color: var(--selection-color);

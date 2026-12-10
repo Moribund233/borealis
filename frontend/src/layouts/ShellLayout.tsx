@@ -48,7 +48,7 @@ export default function ShellLayout() {
 
       <AppearanceLayer />
 
-      <div className="relative z-10 grid grid-rows-[36px_1fr_28px] h-screen w-full max-w-full overflow-hidden">
+      <div className="relative z-10 grid grid-cols-1 grid-rows-[36px_1fr_28px] h-screen w-full max-w-full overflow-hidden">
         <Titlebar
           onMenuClick={() => setSidebarOpen(true)}
           onPanelClick={() => setPanelOpen(true)}

@@ -19,7 +19,7 @@ const THEME_OPTIONS: { mode: ThemeMode; labelKey: MessageKey; icon: typeof Sun }
 
 interface AppearancePanelProps {
   /** 触发器在视口中的位置，用于把面板定位到按钮上方。 */
-  anchor: { top: number; right: number };
+  anchor: { top: number };
   onClose: () => void;
 }
 
@@ -59,7 +59,7 @@ export default function AppearancePanel({ anchor, onClose }: AppearancePanelProp
     <div
       ref={panelRef}
       className="fixed w-[300px] max-w-[calc(100vw-24px)] bg-surface-2 border border-border rounded-lg shadow-pop z-[9997] overflow-hidden font-mono text-xs"
-      style={{ bottom: Math.max(8, window.innerHeight - anchor.top + 8), right: Math.max(8, window.innerWidth - anchor.right) }}
+      style={{ bottom: Math.max(8, window.innerHeight - anchor.top + 8), right: 20 }}
       role="dialog"
       aria-label={t('appearance.title')}
     >

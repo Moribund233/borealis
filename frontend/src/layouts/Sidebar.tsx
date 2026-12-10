@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Tag, X } from 'lucide-react';
-import { fetchNavigation, fetchCategories, fetchArchive, fetchSite } from '../services/api';
+import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
 import type { Category, ArchiveYear } from '../types';
 import { useI18n } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/locales';
@@ -56,8 +56,6 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const { data: nav } = useQuery({ queryKey: ['navigation'], queryFn: fetchNavigation });
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
   const { data: archive } = useQuery({ queryKey: ['archive'], queryFn: fetchArchive });
-  const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
-  const author = site?.author;
 
   const hidden = nav?.hidden ?? [];
 
@@ -68,22 +66,6 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <>
-      <div className="flex items-center gap-2.5 px-4 pb-3 mb-2 border-b border-border">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan to-purple p-0.5 shrink-0">
-          <div className="w-full h-full rounded-full bg-surface-2 flex items-center justify-center overflow-hidden">
-            {author?.avatar ? (
-              <img src={author.avatar} alt="avatar" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-sm font-bold text-cyan">{(author?.name ?? '?').charAt(0)}</span>
-            )}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[13px] font-bold text-text font-sans truncate">{author?.name ?? '...'}</div>
-          <div className="text-[10px] text-text-dim font-mono truncate">@{author?.handle ?? ''}</div>
-        </div>
-      </div>
-
       <SearchBar />
       <SectionTitle i18nKey="nav.explorer" />
       <div>

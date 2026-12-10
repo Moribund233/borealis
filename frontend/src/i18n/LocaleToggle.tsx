@@ -10,7 +10,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { zh: '简体中文', en: 'Englis
 export default function LocaleToggle() {
   const { locale, setLocale } = useI18n();
   const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState({ top: 0, right: 0 });
+  const [anchor, setAnchor] = useState({ top: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -34,7 +34,7 @@ export default function LocaleToggle() {
   const toggle = () => {
     if (!open && btnRef.current) {
       const r = btnRef.current.getBoundingClientRect();
-      setAnchor({ top: r.top, right: r.right });
+      setAnchor({ top: r.top });
     }
     setOpen(v => !v);
   };
@@ -55,7 +55,7 @@ export default function LocaleToggle() {
         <div
           ref={panelRef}
           className="fixed w-[160px] bg-surface-2 border border-border rounded-lg shadow-pop z-[9997] overflow-hidden font-mono text-xs"
-          style={{ bottom: Math.max(8, window.innerHeight - anchor.top + 8), right: Math.max(8, window.innerWidth - anchor.right) }}
+          style={{ bottom: Math.max(8, window.innerHeight - anchor.top + 8), right: 20 }}
           role="dialog"
           aria-label="Language"
         >
