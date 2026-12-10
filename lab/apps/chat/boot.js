@@ -19,6 +19,9 @@
         mod = await WebAssembly.instantiate(await resp.arrayBuffer(), go.importObject);
       }
       go.run(mod.instance);
+
+      // 通知宿主撤掉加载遮罩：与模板/其它应用一致，失败路径在下方也会上报。
+      window.borealisLab.ready(true);
     } catch (e) {
       const s = document.getElementById('status');
       if (s) { s.textContent = '启动失败: ' + e.message; s.className = 'text-red'; }
