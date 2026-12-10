@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -59,16 +60,22 @@ func NewLabHandler(labService *service.LabService, appsDir, builtinDir string) *
 	return &LabHandler{labService: labService, appsDir: appsDir, builtinDir: builtinDir}
 }
 
-// ListApps 返回前台可见的应用列表（GET /api/lab/apps）。
+// ListApps 返回前台可见的一页应用（GET /api/lab/apps）。
 //
 // 只包含已启用的应用；未启用的一律不出现，连「存在但隐藏」这个事实都不暴露。
+// q 模糊匹配 slug/名称，slug 精确匹配；page/size 非法时由 service 归一化。
 func (h *LabHandler) ListApps(c *gin.Context) {
-	apps, err := h.labService.ListApps()
+	q := c.Query("q")
+	slug := c.Query("slug")
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	size, _ := strconv.Atoi(c.DefaultQuery("size", "12"))
+
+	result, err := h.labService.ListApps(q, slug, page, size)
 	if err != nil {
 		handleInternalError(c, err, "failed to list lab apps")
 		return
 	}
-	response.OK(c, apps)
+	response.OK(c, result)
 }
 
 // ServeApp 把某个应用的静态产物直接投递给浏览器（GET /lab/:slug/*filepath）。

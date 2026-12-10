@@ -19,6 +19,8 @@ func NewLabAppRepository(db *gorm.DB) *LabAppRepository {
 type LabAppListQuery struct {
 	// Search 同时匹配 slug 与名称。
 	Search string
+	// Slug 精确匹配，供前台按已知 slug 取条目（如应用宿主页反查入口文件）。
+	Slug string
 	// Enabled 为 nil 表示不按启用状态筛选（区分「不筛选」与「筛选未启用」）。
 	Enabled *bool
 	Page    int
@@ -39,6 +41,9 @@ func (r *LabAppRepository) FindPage(q LabAppListQuery) ([]model.LabApp, int64, e
 		like := "%" + q.Search + "%"
 		query = query.Where("slug LIKE ? OR name LIKE ?", like, like)
 	}
+	if q.Slug != "" {
+		query = query.Where("slug = ?", q.Slug)
+	}
 	if q.Enabled != nil {
 		query = query.Where("enabled = ?", *q.Enabled)
 	}
@@ -50,16 +55,6 @@ func (r *LabAppRepository) FindPage(q LabAppListQuery) ([]model.LabApp, int64, e
 	offset := (q.Page - 1) * q.PageSize
 	err := query.Order("created_at DESC").Order("id").Offset(offset).Limit(q.PageSize).Find(&apps).Error
 	return apps, total, err
-}
-
-// FindEnabled 返回全部已启用的应用，按创建时间倒序，供前台列表使用。
-//
-// 不分页：实验室的应用数量预期是个位数到几十个，前台列表还要整体渲染，
-// 分页只会让前端多写一个翻页控件而不带来实际收益。
-func (r *LabAppRepository) FindEnabled() ([]model.LabApp, error) {
-	var apps []model.LabApp
-	err := r.db.Where("enabled = ?", true).Order("created_at DESC").Find(&apps).Error
-	return apps, err
 }
 
 // FindByID 按主键查一条记录，查不到时原样返回 gorm.ErrRecordNotFound。

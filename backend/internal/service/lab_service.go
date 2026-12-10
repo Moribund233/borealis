@@ -27,12 +27,24 @@ func NewLabService(repo *repository.LabAppRepository) *LabService {
 	return &LabService{repo: repo}
 }
 
-// ListApps 返回前台可见的应用列表。
+// ListApps 返回前台可见的一页应用。
 //
-// 只返回 enabled=true 的条目；无数据时返回空切片而不是 nil，
-// 让前端可以直接渲染而不必先判空。
-func (s *LabService) ListApps() ([]dto.LabAppItem, error) {
-	apps, err := s.repo.FindEnabled()
+// 只返回 enabled=true 的条目，未启用的连存在性都不暴露。search 模糊匹配 slug
+// 与名称，slug 为精确匹配（应用宿主页用它反查入口文件），两者可同时给出。
+// page/pageSize 先归一化，返回的 Page/Size 是最终生效值；Total 是筛选后、
+// 分页前的总数。无数据时 List 是空切片而不是 nil。
+func (s *LabService) ListApps(search, slug string, page, pageSize int) (*dto.LabAppPagination, error) {
+	pq := dto.PaginationQuery{Page: page, PageSize: pageSize}
+	pq.Normalize()
+
+	enabled := true
+	apps, total, err := s.repo.FindPage(repository.LabAppListQuery{
+		Search:   search,
+		Slug:     slug,
+		Enabled:  &enabled,
+		Page:     pq.Page,
+		PageSize: pq.PageSize,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +53,12 @@ func (s *LabService) ListApps() ([]dto.LabAppItem, error) {
 	for i := range apps {
 		items = append(items, toLabAppItem(&apps[i]))
 	}
-	return items, nil
+	return &dto.LabAppPagination{
+		List:  items,
+		Total: total,
+		Page:  pq.Page,
+		Size:  pq.PageSize,
+	}, nil
 }
 
 // GetEnabledApp 按 slug 取一个**已启用**的应用。

@@ -89,6 +89,14 @@ type ProjectListQuery struct {
 	Size     int    `form:"size" maximum:"100" default:"10"`
 }
 
+// LabAppListQuery 对应 handler/lab_handler.go 的 ListApps。
+type LabAppListQuery struct {
+	Q    string `form:"q" description:"按 slug 或名称模糊搜索"`
+	Slug string `form:"slug" description:"按 slug 精确匹配，供应用宿主页反查入口文件"`
+	Page int    `form:"page" minimum:"1" default:"1"`
+	Size int    `form:"size" minimum:"1" maximum:"100" default:"12"`
+}
+
 // SearchQuery 对应 handler/search_handler.go 的 SearchPosts。
 type SearchQuery struct {
 	Query string `form:"q" description:"搜索关键词"`

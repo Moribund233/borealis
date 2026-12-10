@@ -3239,15 +3239,54 @@
         "tags": [
           "public"
         ],
-        "summary": "实验室应用列表，只返回已启用的应用",
+        "summary": "实验室应用分页列表，只返回已启用的应用",
         "operationId": "listLabApps",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "按 slug 或名称模糊搜索",
+            "schema": {
+              "description": "按 slug 或名称模糊搜索",
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "query",
+            "description": "按 slug 精确匹配，供应用宿主页反查入口文件",
+            "schema": {
+              "description": "按 slug 精确匹配，供应用宿主页反查入口文件",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvelopeListLabAppItem"
+                  "$ref": "#/components/schemas/EnvelopeLabAppPagination"
                 }
               }
             }
@@ -5551,6 +5590,30 @@
         },
         "type": "object"
       },
+      "DtoLabAppPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoLabAppItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "DtoLanguage": {
         "properties": {
           "color": {
@@ -6719,6 +6782,23 @@
         },
         "type": "object"
       },
+      "EnvelopeLabAppPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoLabAppPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnvelopeListAdminAssetItem": {
         "properties": {
           "code": {
@@ -6809,26 +6889,6 @@
             "description": "业务数据",
             "items": {
               "$ref": "#/components/schemas/DtoCategory"
-            },
-            "type": "array"
-          },
-          "message": {
-            "description": "提示信息",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "EnvelopeListLabAppItem": {
-        "properties": {
-          "code": {
-            "description": "业务状态码，0 表示成功",
-            "type": "integer"
-          },
-          "data": {
-            "description": "业务数据",
-            "items": {
-              "$ref": "#/components/schemas/DtoLabAppItem"
             },
             "type": "array"
           },

@@ -13,6 +13,16 @@ type LabAppItem struct {
 	EntryFile string `json:"entry_file"`
 }
 
+// LabAppPagination 实验室应用的公开分页列表。
+//
+// Total 是筛选后、分页前的总数，前端据此计算页数。
+type LabAppPagination struct {
+	List  []LabAppItem `json:"list"`
+	Total int64        `json:"total"`
+	Page  int          `json:"page"`
+	Size  int          `json:"size"`
+}
+
 // AdminLabAppItem 是后台应用列表/详情项，比公开条目多出运维字段。
 type AdminLabAppItem struct {
 	ID          string `json:"id"`

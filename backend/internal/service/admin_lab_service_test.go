@@ -243,9 +243,9 @@ func TestLabService_PublicListHidesDisabled(t *testing.T) {
 	require.NoError(t, err)
 
 	// 安装后默认停用：公开列表里不应出现。
-	apps, err := pubSvc.ListApps()
+	result, err := pubSvc.ListApps("", "", 1, 12)
 	require.NoError(t, err)
-	assert.Empty(t, apps, "未启用的应用不应出现在公开列表里")
+	assert.Empty(t, result.List, "未启用的应用不应出现在公开列表里")
 
 	// 未启用时按 slug 取详情也应拿不到（与不存在同样处理，避免被探测）。
 	got, err := pubSvc.GetEnabledApp("hidden-app")
@@ -257,10 +257,10 @@ func TestLabService_PublicListHidesDisabled(t *testing.T) {
 	_, err = adminSvc.Update(installed.ID, updateReq(enabled))
 	require.NoError(t, err)
 
-	apps, err = pubSvc.ListApps()
+	result, err = pubSvc.ListApps("", "", 1, 12)
 	require.NoError(t, err)
-	require.Len(t, apps, 1)
-	assert.Equal(t, "hidden-app", apps[0].Slug)
+	require.Len(t, result.List, 1)
+	assert.Equal(t, "hidden-app", result.List[0].Slug)
 
 	got, err = pubSvc.GetEnabledApp("hidden-app")
 	require.NoError(t, err)

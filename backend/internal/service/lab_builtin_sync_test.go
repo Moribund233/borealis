@@ -47,9 +47,9 @@ func TestSyncAppsFromDisk_RegistersDisabled(t *testing.T) {
 
 	// 公开侧不应看到未启用的应用。
 	pub := NewLabService(repo)
-	apps, err := pub.ListApps()
+	result, err := pub.ListApps("", "", 1, 12)
 	require.NoError(t, err)
-	assert.Empty(t, apps)
+	assert.Empty(t, result.List)
 }
 
 // TestSyncAppsFromDisk_IdempotentAndKeepsEdits 确认重复同步不会重置管理员的修改。

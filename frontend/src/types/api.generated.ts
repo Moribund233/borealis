@@ -248,7 +248,7 @@ export interface paths {
     get: operations["getContribution"];
   };
   "/api/lab/apps": {
-    /** 实验室应用列表，只返回已启用的应用 */
+    /** 实验室应用分页列表，只返回已启用的应用 */
     get: operations["listLabApps"];
   };
   "/api/navigation": {
@@ -864,6 +864,13 @@ export interface components {
       name?: string;
       slug?: string;
     };
+    DtoLabAppPagination: {
+      list?: components["schemas"]["DtoLabAppItem"][] | null;
+      page?: number;
+      size?: number;
+      /** Format: int64 */
+      total?: number;
+    };
     DtoLanguage: {
       color?: string;
       name?: string;
@@ -1303,6 +1310,14 @@ export interface components {
       /** @description 提示信息 */
       message?: string;
     };
+    EnvelopeLabAppPagination: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoLabAppPagination"];
+      /** @description 提示信息 */
+      message?: string;
+    };
     EnvelopeListAdminAssetItem: {
       /** @description 业务状态码，0 表示成功 */
       code?: number;
@@ -1340,14 +1355,6 @@ export interface components {
       code?: number;
       /** @description 业务数据 */
       data?: components["schemas"]["DtoCategory"][];
-      /** @description 提示信息 */
-      message?: string;
-    };
-    EnvelopeListLabAppItem: {
-      /** @description 业务状态码，0 表示成功 */
-      code?: number;
-      /** @description 业务数据 */
-      data?: components["schemas"]["DtoLabAppItem"][];
       /** @description 提示信息 */
       message?: string;
     };
@@ -3002,13 +3009,23 @@ export interface operations {
       };
     };
   };
-  /** 实验室应用列表，只返回已启用的应用 */
+  /** 实验室应用分页列表，只返回已启用的应用 */
   listLabApps: {
+    parameters: {
+      query?: {
+        /** @description 按 slug 或名称模糊搜索 */
+        q?: string;
+        /** @description 按 slug 精确匹配，供应用宿主页反查入口文件 */
+        slug?: string;
+        page?: number;
+        size?: number;
+      };
+    };
     responses: {
       /** @description OK */
       200: {
         content: {
-          "application/json": components["schemas"]["EnvelopeListLabAppItem"];
+          "application/json": components["schemas"]["EnvelopeLabAppPagination"];
         };
       };
     };

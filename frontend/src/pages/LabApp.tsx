@@ -153,12 +153,16 @@ export default function LabApp() {
   }, []);
 
   const {
-    data: apps, isLoading, isError, error, refetch,
-  } = useQuery({ queryKey: ['lab-apps'], queryFn: fetchLabApps });
+    data: appPage, isLoading, isError, error, refetch,
+  } = useQuery({
+    queryKey: ['lab-app', slug],
+    queryFn: () => fetchLabApps({ slug }),
+  });
 
+  // 按 slug 精确查询，列表里只有这一条；分页后不再依赖「目标恰好在第 1 页」。
   const app = useMemo(
-    () => (apps ?? []).find(a => a.slug === slug),
-    [apps, slug],
+    () => appPage?.list.find(a => a.slug === slug),
+    [appPage, slug],
   );
 
   const src = useMemo(() => {

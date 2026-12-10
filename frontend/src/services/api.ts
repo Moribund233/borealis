@@ -4,7 +4,7 @@ import type {
   ProjectPagination, Project, ArchiveYear, SiteInfo,
   NavigationState, Category, ContributionCalendar,
   CommentListResult, CommentItem, SiteStats, Tag,
-  RealStats, SearchResult, LabApp,
+  RealStats, SearchResult, LabAppPagination,
 } from '../types';
 import { API_BASE_URL, apiOrigin } from '../config/api';
 
@@ -24,6 +24,7 @@ export function resolveAssetUrl(url?: string | null): string {
 
 type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
 type ProjectQuery = NonNullable<operations['listProjects']['parameters']['query']>;
+type LabAppQuery = NonNullable<operations['listLabApps']['parameters']['query']>;
 type CreateCommentBody = NonNullable<NonNullable<operations['createComment']['requestBody']>['content']['application/json']>;
 
 async function publicGet<T>(path: string): Promise<T> {
@@ -163,9 +164,15 @@ export async function fetchContribution(): Promise<ContributionCalendar> {
  *
  * 返回的条目带 entry_file，前台据此拼 iframe 的 src：
  * `${apiOrigin()}/lab/${slug}/${entry_file}`。
+ * slug 精确匹配供应用宿主页反查入口文件，q 模糊搜索供列表页使用。
  */
-export async function fetchLabApps(): Promise<LabApp[]> {
-  return publicGet<LabApp[]>('/lab/apps');
+export async function fetchLabApps(params: LabAppQuery = {}): Promise<LabAppPagination> {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') qs.set(key, String(value));
+  });
+  const suffix = qs.toString();
+  return publicGet<LabAppPagination>(`/lab/apps${suffix ? `?${suffix}` : ''}`);
 }
 
 // ===== Comments =====

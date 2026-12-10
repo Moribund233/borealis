@@ -170,8 +170,9 @@ func Routes() []Route {
 		// ---- 实验室 ----
 		{
 			Method: "GET", Path: "/api/lab/apps", OperationID: "listLabApps",
-			Summary: "实验室应用列表，只返回已启用的应用", Tags: []string{tagPublic},
-			Response: Envelope[[]dto.LabAppItem]{},
+			Summary: "实验室应用分页列表，只返回已启用的应用", Tags: []string{tagPublic},
+			Requests: []any{&LabAppListQuery{}},
+			Response: Envelope[dto.LabAppPagination]{},
 		},
 
 		// ---- 登录（公开） ----

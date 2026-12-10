@@ -363,7 +363,10 @@ const zh = {
   'settings.wallpaperCountHint': '1-8 张；Bing 每日一图最多 8 张。',
 
   // 实验室
-  'lab.subtitle': '{count} 个 WebAssembly 应用',
+  'lab.subtitle': '在这里，WebAssembly 可以实现一切',
+  'lab.search.placeholder': '搜索应用名称或 slug…',
+  'lab.search.empty': '没有匹配的应用。',
+  'lab.pager.total': '共 {total} 个应用',
   'lab.empty': '实验室里还没有应用。',
   'lab.noDescription': '暂无简介',
   'lab.back': '返回实验室',
@@ -749,7 +752,10 @@ const en: Record<keyof typeof zh, string> = {
   'settings.wallpaperCountHint': '1-8 images; Bing daily supports up to 8.',
 
   // Lab
-  'lab.subtitle': '{count} WebAssembly app(s)',
+  'lab.subtitle': 'Here, WebAssembly can do anything',
+  'lab.search.placeholder': 'Search apps by name or slug…',
+  'lab.search.empty': 'No matching apps.',
+  'lab.pager.total': '{total} apps in total',
   'lab.empty': 'No apps in the lab yet.',
   'lab.noDescription': 'No description',
   'lab.back': 'Back to lab',
