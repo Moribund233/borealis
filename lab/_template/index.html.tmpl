@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{.Name}} — lab</title>
+
+  <!-- 样式层：主题变量 / 画布层 / 面板层 / 视图模式 / 通用组件 -->
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <!-- =========================================================================
+       结构分三层，与 app.css / lab.js 的分段一一对应
+       =========================================================================
+       画布层：宿主给一块空盒子（第二层），这里决定画布多大、怎么居中。
+               画布比例在 lab.js 的 CANVAS_W/CANVAS_H 定死。
+       面板层：宿主提供的**浮动面板区域**，放操作提示与自定义内容
+               （计分板 / 血量 / 状态……）。不需要面板就删掉整个 <aside>，
+               并把 lab.js 里 PANEL.enabled 改成 false。
+       ========================================================================= -->
+
+  <div id="stage">
+    <!-- ---- 画布层 ---- -->
+    <div id="canvas-area">
+      <div id="canvas-wrap">
+        <!-- 应用画面：Go 侧渲染到这里 -->
+        <div id="app">booting…</div>
+      </div>
+    </div>
+
+    <!-- ---- 面板层（可选）----
+         内容由 lab.js 的 PANEL 渲染；这里是两个空槽：
+         #panel-title 面板标题，#panel-body 操作提示 + 自定义内容。 -->
+    <aside id="panel">
+      <div id="panel-head">
+        <span id="panel-title">面板</span>
+      </div>
+      <div id="panel-body"></div>
+    </aside>
+  </div>
+
+  <!-- wasm_exec.js 由构建脚本从 GOROOT 复制到本目录，
+       必须与编译 boot.wasm 的 Go 版本完全一致。 -->
+  <script src="./wasm_exec.js"></script>
+  <!-- 宿主契约层：主题 / 画布规格 / 面板渲染 / 状态上报 -->
+  <script src="./lab.js"></script>
+  <!-- 业务入口：启动 wasm -->
+  <script src="./boot.js"></script>
+</body>
+</html>

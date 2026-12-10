@@ -50,6 +50,16 @@ type IDPath struct {
 	ID string `path:"id" description:"资源 ID"`
 }
 
+// LabAppUploadRequest 对应实验室应用的 zip 包上传（multipart/form-data）。
+//
+// slug 留空时由服务端从 name 派生；产物本身不参与契约，只有元信息会被记录。
+type LabAppUploadRequest struct {
+	File        *multipart.FileHeader `formData:"file" description:"应用 zip 包（入口文件通常为 index.html）"`
+	Slug        string                `formData:"slug" description:"URL 段与目录名，只允许小写字母、数字与连字符；留空时由 name 派生"`
+	Name        string                `formData:"name" description:"应用名称"`
+	Description string                `formData:"description" description:"一句话说明，可为空"`
+}
+
 // SlugPath 是公开面按 slug 访问的路径参数。
 type SlugPath struct {
 	Slug string `path:"slug" description:"资源 slug"`

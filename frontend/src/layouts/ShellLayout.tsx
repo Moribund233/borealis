@@ -57,7 +57,14 @@ export default function ShellLayout() {
         <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_300px] overflow-hidden w-full min-w-0 terminal-pane">
           <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-          <main className="overflow-y-auto overflow-x-hidden relative p-2 sm:p-2 md:p-3 min-w-0">
+          {/* 实验室应用页需要确定高度才能做出「固定容器 + 内部滚动」，
+              因此对它启用 flex 布局：h-full 才有可解析的父高度。
+              其它页面维持原来的滚动容器语义。 */}
+          <main className={
+            /^\/lab\/[^/]+$/.test(location.pathname)
+              ? 'overflow-hidden relative p-2 sm:p-2 md:p-3 min-w-0 flex flex-col'
+              : 'overflow-y-auto overflow-x-hidden relative p-2 sm:p-2 md:p-3 min-w-0'
+          }>
             <AnimatePresence mode="wait">
               <PageTransition key={location.pathname}>
                 <Outlet />

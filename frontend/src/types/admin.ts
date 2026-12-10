@@ -119,3 +119,22 @@ export type AdminProfile = Strict<S['DtoAdminProfileResponse']>;
 export type AdminUserItem = Strict<S['DtoAdminUserItem']>;
 export type CreateAdminUserRequest = S['DtoCreateAdminUserRequest'];
 export type UpdateAdminUserRequest = S['DtoUpdateAdminUserRequest'];
+
+// ===== 实验室 =====
+
+export type AdminLabAppItem = Strict<S['DtoAdminLabAppItem']>;
+export type AdminLabAppPagination = Strict<S['DtoAdminLabAppPagination']>;
+export type AdminLabAppQuery = NonNullable<operations['adminListLabApps']['parameters']['query']>;
+
+/**
+ * 修改应用元信息与启用状态。
+ *
+ * 全部字段可选是刻意的：后端用指针区分「不改」与「改成零值」，
+ * 因此只改名时不要把 enabled 一起带上，否则会把应用停用。
+ */
+export type UpdateLabAppRequest = {
+  name?: string;
+  description?: string;
+  entry_file?: string;
+  enabled?: boolean;
+};

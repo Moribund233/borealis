@@ -951,6 +951,228 @@
         ]
       }
     },
+    "/api/admin/lab/apps": {
+      "get": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "后台实验室应用列表，可按启用状态筛选",
+        "operationId": "adminListLabApps",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "enabled",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLabAppPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "上传 zip 包安装实验室应用，默认不启用（owner）",
+        "operationId": "ownerUploadLabApp",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FormDataLabAppUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLabAppItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab/apps/{id}": {
+      "put": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "修改应用名称/描述/入口或启用状态，未传字段保持不变",
+        "operationId": "adminUpdateLabApp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAdminLabAppUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLabAppItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "删除实验室应用及其磁盘目录（owner）",
+        "operationId": "ownerDeleteLabApp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/admin/login": {
       "post": {
         "tags": [
@@ -3012,6 +3234,27 @@
         }
       }
     },
+    "/api/lab/apps": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "实验室应用列表，只返回已启用的应用",
+        "operationId": "listLabApps",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListLabAppItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/navigation": {
       "get": {
         "tags": [
@@ -4043,6 +4286,98 @@
           "pending_comments": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminLabAppItem": {
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "entry_file": {
+            "type": "string"
+          },
+          "go_version": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "uploaded_by": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminLabAppPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminLabAppItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminLabAppUpdateRequest": {
+        "properties": {
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "entry_file": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "type": "object"
@@ -5196,6 +5531,26 @@
         },
         "type": "object"
       },
+      "DtoLabAppItem": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "entry_file": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DtoLanguage": {
         "properties": {
           "color": {
@@ -6024,6 +6379,40 @@
         },
         "type": "object"
       },
+      "EnvelopeAdminLabAppItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminLabAppItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeAdminLabAppPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminLabAppPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnvelopeAdminLoginResponse": {
         "properties": {
           "code": {
@@ -6430,6 +6819,26 @@
         },
         "type": "object"
       },
+      "EnvelopeListLabAppItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "description": "业务数据",
+            "items": {
+              "$ref": "#/components/schemas/DtoLabAppItem"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnvelopeListPostListItem": {
         "properties": {
           "code": {
@@ -6671,6 +7080,27 @@
           },
           "message": {
             "description": "错误信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FormDataLabAppUploadRequest": {
+        "properties": {
+          "description": {
+            "description": "一句话说明，可为空",
+            "type": "string"
+          },
+          "file": {
+            "$ref": "#/components/schemas/MultipartFileHeader",
+            "description": "应用 zip 包（入口文件通常为 index.html）"
+          },
+          "name": {
+            "description": "应用名称",
+            "type": "string"
+          },
+          "slug": {
+            "description": "URL 段与目录名，只允许小写字母、数字与连字符；留空时由 name 派生",
             "type": "string"
           }
         },

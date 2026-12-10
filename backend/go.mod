@@ -3,6 +3,7 @@ module github.com/molder/borealis
 go 1.26.4
 
 require (
+	github.com/coder/websocket v1.8.16
 	github.com/gin-contrib/cors v1.7.7
 	github.com/gin-gonic/gin v1.12.0
 	github.com/glebarez/sqlite v1.11.0

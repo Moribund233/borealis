@@ -1,0 +1,123 @@
+//go:build js && wasm
+
+// Package main 是实验室应用的骨架。
+//
+// `go run ./cmd/labtool new <name> [W:H]` 会把它复制成 apps/<name>，
+// 并把 {{.Name}} / {{.Ident}} / {{.CanvasW}} / {{.CanvasH}} 替换成实际值。
+//
+// # 文件分层（新增应用请沿用）
+//
+//	index.html     结构层：画布层 + 面板层三层结构
+//	app.css        样式层：主题变量 / 画布 / 面板 / 视图模式
+//	lab.js         契约层：主题、画布规格、面板渲染、与宿主通信
+//	boot.js        启动层：拉起 wasm、上报就绪
+//	main.go        逻辑层：本文件，业务状态与渲染
+//
+// 这几层的边界是硬的：换应用时 **只改 main.go 和 index.html 的结构 / 面板数据**，
+// app.css 与 lab.js 是通用契约，改了就别指望其它应用还一致。
+//
+// # 职责边界：应用管自己，宿主只给地方
+//
+//   - 画布尺寸/比例：应用（lab.js 的 CANVAS_W/CANVAS_H）
+//   - 面板内容（操作提示、计分板、HUD）：应用（lab.js 的 PANEL，或自行渲染）
+//   - 样式与文案翻译：应用
+//   - 第二层那块盒子的尺寸、面板开关按钮：宿主
+//
+// # 必须遵守的约定（构建脚本与后端都依赖）
+//
+//  1. **package main 且带 js/wasm 构建标签**。没有标签时本文件在宿主平台
+//     也会被编译，而 syscall/js 在宿主上不存在。
+//  2. **index.html 必须存在**：前台按 entry_file 加载入口页。
+//  3. **main() 永不返回**。Go 的 wasm 运行时一旦 main 返回就整体退出，
+//     wasm 实例随之失效；所有回调挂在 JS 事件上，因此结尾必须是 select {}。
+package main
+
+import (
+	"fmt"
+	"syscall/js"
+)
+
+// 应用名，供界面与调试使用。
+const appName = "{{.Name}}"
+
+var (
+	doc  js.Value
+	root js.Value
+)
+
+func main() {
+	doc = js.Global().Get("document")
+	if !doc.Truthy() {
+		select {}
+	}
+
+	root = doc.Call("getElementById", "app")
+	if !root.Truthy() {
+		// 页面结构不对时安静退出循环，不要 panic：一个挂载点的 DOM 缺失
+		// 不应该在控制台里刷一屏红色堆栈。
+		select {}
+	}
+
+	render()
+
+	// 跟随站点主题变化重新渲染。
+	// 宿主切主题时会 postMessage，lab.js 负责把 class 换掉；
+	// 这里只需要知道「变了」，具体配色由 CSS 变量承担。
+	js.Global().Call("addEventListener", "message", js.FuncOf(func(this js.Value, args []js.Value) any {
+		if len(args) == 0 {
+			return nil
+		}
+		data := args[0].Get("data")
+		if !data.Truthy() || data.Get("type").String() != "borealis:lab-theme" {
+			return nil
+		}
+		render()
+		return nil
+	}))
+
+	// 导出给 JS 调用的函数。
+	//
+	// 用 JS 标识符而不是应用名：应用名允许连字符（demo-app），
+	// 而 window["demo-appPing"] 虽然能设，却**无法用点号调用**，排查时非常费解。
+	js.Global().Set("{{.Ident}}Ping", js.FuncOf(func(this js.Value, args []js.Value) any {
+		return "pong from " + appName
+	}))
+
+	// main 必须阻塞：返回会让 Go 运行时退出，wasm 实例失效。
+	select {}
+}
+
+// render 绘制主界面。
+//
+// 每次主题变化都会重调一次：配色由 CSS 变量提供，因此这里只要把结构重建即可，
+// 不需要在 Go 侧判断自己是深色还是浅色。真正需要区分主题的场景（比如画 canvas）
+// 可以读 currentTheme()，再用 getComputedStyle 取具体色值。
+func render() {
+	// 清空后重建，避免同一块内容叠多层。
+	root.Set("innerHTML", "")
+
+	title := doc.Call("createElement", "div")
+	title.Set("className", "c-accent")
+	title.Set("textContent", appName)
+	title.Set("style", "font-weight:600;margin-bottom:6px")
+
+	hint := doc.Call("createElement", "div")
+	hint.Set("className", "c-dim")
+	hint.Set("textContent", fmt.Sprintf(
+		"已启动 · 当前主题: %s · 背景透明，已跟随前台主题", currentTheme()))
+
+	root.Call("appendChild", title)
+	root.Call("appendChild", hint)
+}
+
+// currentTheme 返回当前生效的主题（"dark" 或 "light"）。
+//
+// 用途举例：需要在 canvas 里手动画配色的应用，或者要按主题换一套图标。
+// 纯 CSS 能解决的地方不要用它——读 class 再 if/else 等于把主题逻辑写两遍。
+func currentTheme() string {
+	cl := doc.Get("documentElement").Get("classList")
+	if cl.Call("contains", "light").Bool() {
+		return "light"
+	}
+	return "dark"
+}

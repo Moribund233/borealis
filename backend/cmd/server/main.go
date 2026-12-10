@@ -14,7 +14,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/molder/borealis/internal/admininit"
 	"github.com/molder/borealis/internal/config"
+	"github.com/molder/borealis/internal/repository"
 	"github.com/molder/borealis/internal/seed"
+	"github.com/molder/borealis/internal/service"
 	"github.com/molder/borealis/pkg/database"
 	"github.com/molder/borealis/pkg/logger"
 )
@@ -60,6 +62,36 @@ func main() {
 	if err := os.MkdirAll(cfg.UploadDir, 0o755); err != nil {
 		slog.Error("failed to create upload directory", slog.String("error", err.Error()))
 		os.Exit(1)
+	}
+
+	// 确保实验室应用的可写目录存在。内置应用目录（只读挂载）不建：
+	// 它由 lab-builder 产出，容器里只读挂载，建目录只会报错。
+	if err := os.MkdirAll(cfg.LabAppsDir, 0o755); err != nil {
+		slog.Error("failed to create lab apps directory", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+
+	// 把磁盘上已有的应用登记进数据库。
+	//
+	// 两个目录都要扫，因为它们代表同一种事实——「目录里有产物，但数据库里可能
+	// 还没有记录」，而所有读取路径都以记录为准（启用状态存在记录里）：
+	//   - LabAppsDir    ：本地 `labtool build` 的输出（也等于后台上传的安装目录）；
+	//   - LabBuiltinAppsDir：lab-builder 容器产出的只读目录。
+	// 只扫内置目录的话，本地开发构建出来的应用会一直不出现，且没有任何报错。
+	labAppRepo := repository.NewLabAppRepository(db)
+	for _, dir := range []string{cfg.LabAppsDir, cfg.LabBuiltinAppsDir} {
+		if dir == "" {
+			continue
+		}
+		created, syncErr := service.SyncAppsFromDisk(labAppRepo, dir)
+		if syncErr != nil {
+			// 不阻止启动：某个目录扫描失败不影响站点其余部分。
+			slog.Warn("failed to sync lab apps", slog.String("dir", dir), slog.String("error", syncErr.Error()))
+			continue
+		}
+		// 无论新增几条都记一行：静默成功会让「为什么应用没出现」无从排查，
+		// 而这正是这个功能第一次上线时踩到的坑。
+		slog.Info("lab apps synced", slog.Int("created", created), slog.String("dir", dir))
 	}
 
 	r, err := buildRouter(cfg, db)

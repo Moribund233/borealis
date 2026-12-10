@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/molder/borealis/internal/config"
 	"github.com/molder/borealis/internal/handler"
+	"github.com/molder/borealis/internal/labrelay"
 	"github.com/molder/borealis/internal/middleware"
 	"github.com/molder/borealis/internal/model"
 	"github.com/molder/borealis/internal/repository"
@@ -67,6 +68,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	adminRepo := repository.NewAdminRepository(db)
 	assetRepo := repository.NewAssetRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
+	labAppRepo := repository.NewLabAppRepository(db)
 
 	siteCache := service.NewSiteCacheWithTTL(time.Duration(cfg.CacheTTLSeconds) * time.Second)
 	systemSettingsService := service.NewSystemSettingsService(cfgRepo)
@@ -103,6 +105,11 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 		db, filepath.Join(filepath.Dir(cfg.DBPath), "backups"),
 		postRepo, projectRepo, tagRepo, commentRepo, siteCache,
 	)
+	adminLabService := service.NewAdminLabService(labAppRepo, cfg.LabAppsDir)
+	labService := service.NewLabService(labAppRepo)
+	// 中继的房间表活在进程内存里，因此它必须是单例、且不能塞进 SiteCache
+	// 那类可失效的缓存——房间的存在与否由连接本身决定。
+	labRelayHub := labrelay.NewHub()
 
 	apiHandler := handler.NewAPIHandler(postService, projectService, siteService, archiveService, rssService, systemSettingsService)
 	wallpaperHandler := handler.NewWallpaperHandler(adminAssetService, wallpaperSourceService)
@@ -123,6 +130,8 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	searchHandler := handler.NewSearchHandler(searchService)
 	adminCommentHandler := handler.NewAdminCommentHandler(adminCommentService)
 	adminBackupHandler := handler.NewAdminBackupHandler(adminBackupService, systemSettingsService)
+	adminLabHandler := handler.NewAdminLabHandler(adminLabService, cfg.MaxUploadSize)
+	labHandler := handler.NewLabHandler(labService, cfg.LabAppsDir, cfg.LabBuiltinAppsDir)
 
 	// 公开路由
 	healthHandler := handler.NewHealthHandler(func() error {
@@ -159,6 +168,11 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 
 		// 壁纸候选：公开，访客在前台换壁纸时用（无需登录）
 		api.GET("/wallpapers", wallpaperHandler.List)
+
+		// 实验室应用列表：公开，只返回已启用的应用。
+		api.GET("/lab/apps", labHandler.ListApps)
+		// 实验室实时中继：匿名 WebSocket，房间随最后一个连接销毁。
+		api.GET("/lab/relay", labRelayHub.Handler())
 
 		// 管理员认证路由（公开）
 		adminAuth := api.Group("/admin")
@@ -224,6 +238,10 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 			admin.POST("/comments/:id/approve", adminCommentHandler.Approve)
 			admin.POST("/comments/:id/reject", adminCommentHandler.Reject)
 			admin.DELETE("/comments/:id", adminCommentHandler.Delete)
+
+			// 实验室应用的日常运维：列表与启停。上传/删除见下方 owner 分组。
+			admin.GET("/lab/apps", adminLabHandler.List)
+			admin.PUT("/lab/apps/:id", adminLabHandler.Update)
 		}
 
 		// owner 专属路由：管理员账号、站点级配置与数据处置。这些操作会整体覆盖
@@ -244,6 +262,12 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 			owner.GET("/navigation", adminNavHandler.GetNavigation)
 			owner.PUT("/navigation", adminNavHandler.UpdateNavigation)
 
+			// 实验室应用的上传与删除只对 owner 开放：上传的 wasm 会在站点域名下
+			// 执行任意代码，比改文章危险得多。启用/停用（PUT /lab/apps/:id）挂在
+			// 上面的 admin 分组，editor 也能操作日常的上下线。
+			owner.POST("/lab/apps", adminLabHandler.Upload)
+			owner.DELETE("/lab/apps/:id", adminLabHandler.Delete)
+
 			owner.GET("/settings", adminSettingsHandler.GetSettings)
 			owner.PUT("/settings", adminSettingsHandler.UpdateSettings)
 
@@ -259,6 +283,16 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	r.GET("/rss.xml", apiHandler.GetRSS)
 	r.GET("/api/assets/:file_key", assetHandler.Serve)
 	r.Static("/uploads", cfg.UploadDir)
+
+	// 实验室应用的静态产物。用 /labapp/ 而不是 /lab/ 前缀是有原因的：
+	// /lab 与 /lab/:slug 是**前端路由**（列表页与 iframe 宿主页），而应用产物是
+	// 磁盘上的真实文件。两者共用一个前缀时，网关无法区分「这是要 React 渲染的
+	// 页面」还是「这是要直接投递的 wasm」，最终必然把其中一种请求送错地方。
+	//
+	// 分开之后：/lab/* 全部交给 SPA，/labapp/* 全部交给后端静态投递，语义唯一。
+	//
+	// 注意：这条路由必须自己校验「应用存在且已启用」，r.Static 做不到。
+	r.GET("/labapp/:slug/*filepath", labHandler.ServeApp)
 
 	// 未匹配路由统一返回 404
 	r.NoRoute(handler.NotFound)

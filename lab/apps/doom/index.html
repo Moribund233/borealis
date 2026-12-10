@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>doom — lab</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- ---- 画布层：DOOM 画面 ---- -->
+    <div id="canvas-area">
+      <div id="canvas-wrap">
+        <div id="app">
+          <div class="frame">
+            <canvas id="view" width="320" height="200"></canvas>
+            <div class="scan"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- 面板层：操作提示 + HUD（由 lab.js 的 PANEL 渲染）---- -->
+    <aside id="panel">
+      <div id="panel-head">
+        <span id="panel-title">状态</span>
+      </div>
+      <div id="panel-body"></div>
+    </aside>
+  </div>
+
+  <script src="./wasm_exec.js"></script>
+  <script src="./lab.js"></script>
+  <script src="./boot.js"></script>
+</body>
+</html>

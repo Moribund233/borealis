@@ -77,6 +77,18 @@ export interface paths {
     /** 后台仪表盘统计与待办 */
     get: operations["getDashboard"];
   };
+  "/api/admin/lab/apps": {
+    /** 后台实验室应用列表，可按启用状态筛选 */
+    get: operations["adminListLabApps"];
+    /** 上传 zip 包安装实验室应用，默认不启用（owner） */
+    post: operations["ownerUploadLabApp"];
+  };
+  "/api/admin/lab/apps/{id}": {
+    /** 修改应用名称/描述/入口或启用状态，未传字段保持不变 */
+    put: operations["adminUpdateLabApp"];
+    /** 删除实验室应用及其磁盘目录（owner） */
+    delete: operations["ownerDeleteLabApp"];
+  };
   "/api/admin/login": {
     /** 管理员登录，返回 access/refresh token */
     post: operations["adminLogin"];
@@ -234,6 +246,10 @@ export interface paths {
   "/api/contribution": {
     /** 贡献日历 */
     get: operations["getContribution"];
+  };
+  "/api/lab/apps": {
+    /** 实验室应用列表，只返回已启用的应用 */
+    get: operations["listLabApps"];
   };
   "/api/navigation": {
     /** 导航状态（被隐藏的入口 id 列表） */
@@ -462,6 +478,33 @@ export interface components {
       drafts_without_cover?: number;
       /** Format: int64 */
       pending_comments?: number;
+    };
+    DtoAdminLabAppItem: {
+      created_at?: string;
+      description?: string;
+      enabled?: boolean;
+      entry_file?: string;
+      go_version?: string;
+      id?: string;
+      name?: string;
+      /** Format: int64 */
+      size?: number;
+      slug?: string;
+      updated_at?: string;
+      uploaded_by?: string;
+    };
+    DtoAdminLabAppPagination: {
+      list?: components["schemas"]["DtoAdminLabAppItem"][] | null;
+      page?: number;
+      size?: number;
+      /** Format: int64 */
+      total?: number;
+    };
+    DtoAdminLabAppUpdateRequest: {
+      description?: null | string;
+      enabled?: null | boolean;
+      entry_file?: null | string;
+      name?: null | string;
     };
     DtoAdminLoginRequest: {
       password: string;
@@ -814,6 +857,13 @@ export interface components {
       line2?: string;
       sub?: string;
     };
+    DtoLabAppItem: {
+      description?: string;
+      entry_file?: string;
+      id?: string;
+      name?: string;
+      slug?: string;
+    };
     DtoLanguage: {
       color?: string;
       name?: string;
@@ -1093,6 +1143,22 @@ export interface components {
       /** @description 提示信息 */
       message?: string;
     };
+    EnvelopeAdminLabAppItem: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoAdminLabAppItem"];
+      /** @description 提示信息 */
+      message?: string;
+    };
+    EnvelopeAdminLabAppPagination: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoAdminLabAppPagination"];
+      /** @description 提示信息 */
+      message?: string;
+    };
     EnvelopeAdminLoginResponse: {
       /** @description 业务状态码，0 表示成功 */
       code?: number;
@@ -1277,6 +1343,14 @@ export interface components {
       /** @description 提示信息 */
       message?: string;
     };
+    EnvelopeListLabAppItem: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoLabAppItem"][];
+      /** @description 提示信息 */
+      message?: string;
+    };
     EnvelopeListPostListItem: {
       /** @description 业务状态码，0 表示成功 */
       code?: number;
@@ -1388,6 +1462,16 @@ export interface components {
       data?: unknown;
       /** @description 错误信息 */
       message?: string;
+    };
+    FormDataLabAppUploadRequest: {
+      /** @description 一句话说明，可为空 */
+      description?: string;
+      /** @description 应用 zip 包（入口文件通常为 index.html） */
+      file?: components["schemas"]["MultipartFileHeader"];
+      /** @description 应用名称 */
+      name?: string;
+      /** @description URL 段与目录名，只允许小写字母、数字与连字符；留空时由 name 派生 */
+      slug?: string;
     };
     FormDataUploadRequest: {
       /** @description 单个文件（与 files 二选一） */
@@ -1838,6 +1922,110 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EnvelopeAdminDashboardResponse"];
+        };
+      };
+    };
+  };
+  /** 后台实验室应用列表，可按启用状态筛选 */
+  adminListLabApps: {
+    parameters: {
+      query?: {
+        search?: string;
+        page?: number;
+        page_size?: number;
+        enabled?: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeAdminLabAppPagination"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+    };
+  };
+  /** 上传 zip 包安装实验室应用，默认不启用（owner） */
+  ownerUploadLabApp: {
+    requestBody?: {
+      content: {
+        "multipart/form-data": components["schemas"]["FormDataLabAppUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeAdminLabAppItem"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+    };
+  };
+  /** 修改应用名称/描述/入口或启用状态，未传字段保持不变 */
+  adminUpdateLabApp: {
+    parameters: {
+      path: {
+        /** @description 资源 ID */
+        id: string;
+      };
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DtoAdminLabAppUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeAdminLabAppItem"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+    };
+  };
+  /** 删除实验室应用及其磁盘目录（owner） */
+  ownerDeleteLabApp: {
+    parameters: {
+      path: {
+        /** @description 资源 ID */
+        id: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Ack"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
         };
       };
     };
@@ -2810,6 +2998,17 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EnvelopeContributionCalendar"];
+        };
+      };
+    };
+  };
+  /** 实验室应用列表，只返回已启用的应用 */
+  listLabApps: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeListLabAppItem"];
         };
       };
     };

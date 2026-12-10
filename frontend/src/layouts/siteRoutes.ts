@@ -1,5 +1,5 @@
 import {
-  Archive, FolderGit2, Home, Info, Layers,
+  Archive, FolderGit2, Home, Info, FlaskConical, Layers,
 } from 'lucide-react';
 import type { MessageKey } from '../i18n/locales';
 
@@ -27,6 +27,7 @@ export const SITE_ROUTES: { explorer: SiteRoute[]; links: SiteRoute[] } = {
     { id: 'home', path: '/', labelKey: 'nav.home', icon: Home },
     { id: 'posts', path: '/posts', labelKey: 'nav.articles', icon: FolderGit2 },
     { id: 'projects', path: '/projects', labelKey: 'nav.projects', icon: Layers },
+    { id: 'lab', path: '/lab', labelKey: 'nav.lab', icon: FlaskConical },
     { id: 'archive', path: '/archive', labelKey: 'nav.archive', icon: Archive },
   ],
   links: [

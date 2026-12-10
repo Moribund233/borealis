@@ -5,7 +5,7 @@
  * 这样契约一变，跑一次 api:generate 就能在编译期暴露不匹配，而不是等到运行时
  * 某个字段读成 undefined。
  */
-import { apiGet, apiDelete, apiPost, apiPut, apiRaw, downloadFile } from '../utils/apiClient';
+import { apiGet, apiDelete, apiPost, apiPut, apiRaw, downloadFile, ApiError } from '../utils/apiClient';
 import type { components } from '../types/api.generated';
 import type {
   AdminDashboardResponse,
@@ -40,6 +40,10 @@ import type {
   AdminAssetItem,
   AdminAssetPagination,
   AdminAssetRefs,
+  AdminLabAppItem,
+  AdminLabAppPagination,
+  AdminLabAppQuery,
+  UpdateLabAppRequest,
 } from '../types/admin';
 
 type S = components['schemas'];
@@ -331,6 +335,63 @@ export async function updateAdminNavigation(nav: AdminNavigation): Promise<void>
   await apiPut('/admin/navigation', nav);
 }
 
+// ===== 实验室 =====
+
+/**
+ * 上传一个应用 zip 包（owner）。
+ *
+ * 走 apiRaw 而不是 apiPost：multipart 请求不能带 Content-Type: application/json，
+ * 也不能把 FormData 交给 JSON.stringify。apiRaw 会在 401 时自动续期。
+ *
+ * 后端默认把新装应用设为「未启用」，因此上传成功后还必须调 updateAdminLabApp
+ * 打开 enabled 才会出现在前台。
+ */
+export async function uploadAdminLabApp(form: {
+  file: File;
+  slug?: string;
+  name: string;
+  description?: string;
+}): Promise<AdminLabAppItem> {
+  const body = new FormData();
+  body.append('file', form.file);
+  if (form.slug) body.append('slug', form.slug);
+  body.append('name', form.name);
+  if (form.description) body.append('description', form.description);
+
+  const res = await apiRaw('/admin/lab/apps', { method: 'POST', body });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new ApiError(err?.message || `上传失败 (${res.status})`, res.status);
+  }
+  const payload = await res.json();
+  if (!payload || payload.code !== 0) {
+    throw new ApiError(payload?.message || '上传失败', res.status);
+  }
+  return payload.data as AdminLabAppItem;
+}
+
+export async function fetchAdminLabApps(
+  query: AdminLabAppQuery = {},
+): Promise<AdminLabAppPagination> {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return apiGet<AdminLabAppPagination>(`/admin/lab/apps${qs ? '?' + qs : ''}`);
+}
+
+export async function updateAdminLabApp(
+  id: string,
+  req: UpdateLabAppRequest,
+): Promise<AdminLabAppItem> {
+  return apiPut<AdminLabAppItem>(`/admin/lab/apps/${id}`, req);
+}
+
+export async function deleteAdminLabApp(id: string): Promise<void> {
+  await apiDelete(`/admin/lab/apps/${id}`);
+}
+
 // ===== 侧边栏结构 =====
 
 export interface AdminSidebarItem {
@@ -354,6 +415,7 @@ export const ADMIN_SIDEBAR = {
     { label: '作者', labelKey: 'admin.section.site', key: 'site', icon: 'Globe' },
     { label: '导航', labelKey: 'admin.section.nav', key: 'nav', icon: 'Menu' },
     { label: '资源', labelKey: 'admin.section.assets', key: 'assets', icon: 'Images' },
+    { label: '实验室', labelKey: 'admin.section.lab', key: 'lab', icon: 'FlaskConical' },
     { label: '备份', labelKey: 'admin.section.backups', key: 'backups', icon: 'RefreshCw' },
   ],
 } satisfies Record<string, AdminSidebarItem[]>;

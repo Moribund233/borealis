@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>hello — lab</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <!-- 结构三层：画布层 / 面板层，与 app.css 的段落一一对应 -->
+  <div id="stage">
+    <!-- ---- 画布层：Go 侧把画面渲染进 #app ---- -->
+    <div id="canvas-area">
+      <div id="canvas-wrap">
+        <div id="app">
+          <div class="card">
+            <h1>hello.wasm</h1>
+            <div id="status">booting…</div>
+            <div id="echo"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- 面板层：内容由 lab.js 的 PANEL 渲染 ---- -->
+    <aside id="panel">
+      <div id="panel-head">
+        <span id="panel-title">示例</span>
+      </div>
+      <div id="panel-body"></div>
+    </aside>
+  </div>
+
+  <script src="./wasm_exec.js"></script>
+  <script src="./lab.js"></script>
+  <script src="./boot.js"></script>
+</body>
+</html>

@@ -20,6 +20,8 @@ const Article = lazy(() => import('./pages/Article'));
 const Archive = lazy(() => import('./pages/Archive'));
 const Projects = lazy(() => import('./pages/Projects'));
 const Posts = lazy(() => import('./pages/Posts'));
+const Lab = lazy(() => import('./pages/Lab'));
+const LabApp = lazy(() => import('./pages/LabApp'));
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
 const AdminPostList = lazy(() => import('./pages/admin/PostList'));
@@ -34,6 +36,7 @@ const AdminSettings = lazy(() => import('./pages/admin/Settings'));
 const AdminAssetManager = lazy(() => import('./pages/admin/AssetManager'));
 const AdminSiteEditor = lazy(() => import('./pages/admin/SiteEditor'));
 const AdminNavEditor = lazy(() => import('./pages/admin/NavEditor'));
+const AdminLabAdmin = lazy(() => import('./pages/admin/LabAdmin'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -82,6 +85,9 @@ function App() {
               <Route path="archive" element={<Page><Archive /></Page>} />
               <Route path="projects" element={<Page><Projects /></Page>} />
               <Route path="posts" element={<Page><Posts /></Page>} />
+              {/* 实验室：/lab 是应用列表，/lab/:slug 是单个应用的 iframe 宿主。 */}
+              <Route path="lab" element={<Page><Lab /></Page>} />
+              <Route path="lab/:slug" element={<Page><LabApp /></Page>} />
             </Route>
             <Route
               path="admin"
@@ -106,6 +112,7 @@ function App() {
               <Route path="assets" element={<Page><AdminAssetManager /></Page>} />
               <Route path="site" element={<Page><AdminSiteEditor /></Page>} />
               <Route path="nav" element={<Page><AdminNavEditor /></Page>} />
+              <Route path="lab" element={<Page><AdminLabAdmin /></Page>} />
             </Route>
             {/* 兜底 404：没有这条时未知路径什么都不渲染，只剩一片背景色。 */}
             <Route path="*" element={<NotFound />} />

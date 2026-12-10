@@ -51,3 +51,6 @@ export type ContributionDay = Strict<S['DtoContributionDay']>;
 export type ContributionCalendar = Strict<S['DtoContributionCalendar']>;
 export type CommentItem = Strict<S['DtoCommentItem']>;
 export type CommentListResult = Strict<S['DtoCommentListResult']>;
+
+// 实验室应用：公开条目只含渲染必需字段，运维字段在 admin 侧（types/admin.ts）。
+export type LabApp = Strict<S['DtoLabAppItem']>;

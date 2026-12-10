@@ -8,8 +8,15 @@ backend/data/*.db-wal
 backend/data/*.db-shm
 backend/data/uploads/
 backend/data/seed.sql
+backend/data/lab/
 backend/.env
 !backend/.env.example
+
+# === Lab (Go WebAssembly apps) ===
+# wasm 产物是构建结果，不进仓库：由 lab/build.ps1 或 lab-builder 容器重新生成。
+# 每个产物数 MB，提交进 git 只会让仓库无限膨胀。
+backend/data/lab/
+backend/data/lab-builtin/
 
 # === Web Frontend ===
 frontend/node_modules/

@@ -38,9 +38,16 @@ services:
       # 网关所在网段：后端据此采信 X-Forwarded-For 取真实客户端 IP（限流/日志）。
       # compose 默认桥接网络是 172.16.0.0/12 内的某一段，这里放宽到该区间。
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+      # 实验室应用：可写目录放持久卷，内置应用从下面只读卷里读。
+      LAB_APPS_DIR: /app/data/lab
+      LAB_BUILTIN_APPS_DIR: /app/builtin-lab
     volumes:
       - borealis_data:/app/data
       - borealis_uploads:/app/data/uploads:rw
+      # 内置应用（由 lab-builder 产出）只读挂载。单独一个卷而不是塞进 data：
+      # data 卷是备份与迁移的对象，构建产物不属于「用户数据」，两者混在一起
+      # 会让「备份里为什么有几 MB 的 wasm」变成一个说不清的问题。
+      - borealis_lab_builtin:/app/builtin-lab:ro
     expose:
       - "8080"
     restart: unless-stopped
@@ -60,6 +67,36 @@ services:
           memory: 64M
     networks:
       - borealis_net
+
+  # 实验室应用构建器：把 lab/apps/* 编译成 wasm 并写入共享卷。
+  #
+  # 为什么是独立的 compose 服务而不是镜像构建阶段：
+  #   本机 Docker 跑在 WSL 里，网关镜像的构建阶段无法交互式重跑；
+  #   而「新增一个应用」应当是随时可执行的操作，不该要求重建整个站点镜像。
+  #
+  # 用法：
+  #   docker compose build lab-builder          # 首次或 Go 版本变更后
+  #   docker compose run --rm lab-builder       # 构建全部应用
+  #   docker compose run --rm lab-builder chat  # 只构建 chat
+  #
+  # 产物写入 borealis_lab_builtin 卷，app 容器以只读方式挂载它。
+  # 这个服务是一次性任务，不设 restart，也不常驻。
+  lab-builder:
+    build:
+      context: .
+      dockerfile: docker/lab-builder/Dockerfile
+    container_name: borealis-lab-builder
+    volumes:
+      # 源码只读挂载：避免容器把构建产物或临时文件写回工作区。
+      - ./lab:/src:ro
+      - borealis_lab_builtin:/out
+    networks:
+      - borealis_net
+    profiles:
+      # 归到独立 profile：`docker compose up` 不会把它拉起来，
+      # 只有显式 `docker compose run lab-builder` 时才使用。
+      - build
+    restart: "no"
 
   # OpenResty 网关：静态站点 + 反向代理，前端产物已打进镜像。
   gateway:
@@ -104,3 +141,6 @@ networks:
 volumes:
   borealis_data:
   borealis_uploads:
+  # 实验室应用构建产物。不随 `docker compose down -v` 之外的途径清除，
+  # 且 app 容器以 :ro 挂载它，运行时不会写入。
+  borealis_lab_builtin:

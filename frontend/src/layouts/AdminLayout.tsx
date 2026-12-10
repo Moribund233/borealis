@@ -3,7 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, FileText, FolderGit, Tag, MessageSquare,
   Users, Settings, Globe, Menu, X, Images, RefreshCw,
-  LogOut, Circle, GitBranch, Zap, TriangleAlert, Key, Timer,
+  LogOut, Circle, GitBranch, Zap, TriangleAlert, Key, Timer, FlaskConical,
 } from 'lucide-react';
 import { ADMIN_SIDEBAR } from '../services/adminApi';
 import { clearToken } from '../utils/apiClient';
@@ -25,6 +25,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   Menu: <Menu className="w-[15px] h-[15px]" />,
   Images: <Images className="w-[15px] h-[15px]" />,
   RefreshCw: <RefreshCw className="w-[15px] h-[15px]" />,
+  FlaskConical: <FlaskConical className="w-[15px] h-[15px]" />,
 };
 
 const NAV_GROUPS: { titleKey: MessageKey; items: typeof ADMIN_SIDEBAR.DASHBOARD }[] = [
@@ -124,6 +125,7 @@ function AdminTitlebar({ section, onMenuClick }: { section: string; onMenuClick:
     site: 'admin.section.site',
     nav: 'admin.section.nav',
     backups: 'admin.section.backups',
+    lab: 'admin.section.lab',
   };
   const label = t(labels[section] || 'admin.section.default');
   return (

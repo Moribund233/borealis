@@ -167,6 +167,13 @@ func Routes() []Route {
 			Response: Envelope[[]dto.WallpaperItem]{},
 		},
 
+		// ---- 实验室 ----
+		{
+			Method: "GET", Path: "/api/lab/apps", OperationID: "listLabApps",
+			Summary: "实验室应用列表，只返回已启用的应用", Tags: []string{tagPublic},
+			Response: Envelope[[]dto.LabAppItem]{},
+		},
+
 		// ---- 登录（公开） ----
 		{
 			Method: "POST", Path: "/api/admin/login", OperationID: "adminLogin",
@@ -468,6 +475,32 @@ func Routes() []Route {
 			Response: Ack{},
 		},
 
+		// ---- 实验室 ----
+		{
+			Method: "GET", Path: "/api/admin/lab/apps", OperationID: "adminListLabApps",
+			Summary: "后台实验室应用列表，可按启用状态筛选", Tags: []string{tagOps}, Security: true,
+			Requests: []any{&dto.AdminLabAppListRequest{}},
+			Response: Envelope[dto.AdminLabAppPagination]{}, Errors: []int{400},
+		},
+		{
+			Method: "PUT", Path: "/api/admin/lab/apps/:id", OperationID: "adminUpdateLabApp",
+			Summary: "修改应用名称/描述/入口或启用状态，未传字段保持不变", Tags: []string{tagOps}, Security: true,
+			Requests: []any{&IDPath{}, &dto.AdminLabAppUpdateRequest{}},
+			Response: Envelope[dto.AdminLabAppItem]{}, Errors: []int{400, 404},
+		},
+		{
+			Method: "POST", Path: "/api/admin/lab/apps", OperationID: "ownerUploadLabApp",
+			Summary: "上传 zip 包安装实验室应用，默认不启用（owner）", Tags: []string{tagOwner}, Security: true,
+			Requests: []any{&LabAppUploadRequest{}},
+			Response: Envelope[dto.AdminLabAppItem]{}, Errors: []int{400},
+		},
+		{
+			Method: "DELETE", Path: "/api/admin/lab/apps/:id", OperationID: "ownerDeleteLabApp",
+			Summary: "删除实验室应用及其磁盘目录（owner）", Tags: []string{tagOwner}, Security: true,
+			Requests: []any{&IDPath{}},
+			Response: Ack{}, Errors: []int{404},
+		},
+
 		// ---- owner 专属 ----
 		{
 			Method: "GET", Path: "/api/admin/users", OperationID: "ownerListAdmins",
@@ -568,5 +601,9 @@ func NonJSONRoutes() []string {
 		"HEAD /uploads/*filepath",
 		"GET /api/admin/backups/:fileName",
 		"GET /api/admin/export",
+		// 实验室应用产物：按文件直出（html/wasm/图片），没有 JSON 契约。
+		"GET /labapp/:slug/*filepath",
+		// 实验室实时中继：协议升级成 WebSocket，不是 JSON 请求/响应。
+		"GET /api/lab/relay",
 	}
 }

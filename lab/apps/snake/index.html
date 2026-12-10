@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>snake — lab</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- ---- 画布层：棋盘 ---- -->
+    <div id="canvas-area">
+      <div id="canvas-wrap">
+        <div id="app">
+          <canvas id="board" width="480" height="480"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- 面板层：操作提示 + 计分板（由 lab.js 的 PANEL 渲染）---- -->
+    <aside id="panel">
+      <div id="panel-head">
+        <span id="panel-title">计分板</span>
+      </div>
+      <div id="panel-body"></div>
+    </aside>
+  </div>
+
+  <script src="./wasm_exec.js"></script>
+  <script src="./lab.js"></script>
+  <script src="./boot.js"></script>
+</body>
+</html>

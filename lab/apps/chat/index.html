@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>chat — lab</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- ---- 画布层：聊天界面 ---- -->
+    <div id="canvas-area">
+      <div id="canvas-wrap">
+        <div id="app">
+          <header>
+            <span class="dot text-yellow" id="status-dot"></span>
+            <span id="status" class="text-yellow">booting…</span>
+            <span class="id">你是 <span id="me-id">#</span></span>
+          </header>
+
+          <div id="messages"></div>
+
+          <footer>
+            <textarea id="msg-input" placeholder="说点什么…（Enter 发送，Shift+Enter 换行）" maxlength="500"></textarea>
+            <button id="send-btn" type="button">发送</button>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本应用没有面板：不写 <aside id="panel">，lab.js 里 PANEL.enabled = false。 -->
+  </div>
+
+  <script src="./wasm_exec.js"></script>
+  <script src="./lab.js"></script>
+  <script src="./boot.js"></script>
+</body>
+</html>

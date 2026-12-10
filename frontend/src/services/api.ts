@@ -4,7 +4,7 @@ import type {
   ProjectPagination, Project, ArchiveYear, SiteInfo,
   NavigationState, Category, ContributionCalendar,
   CommentListResult, CommentItem, SiteStats, Tag,
-  RealStats, SearchResult,
+  RealStats, SearchResult, LabApp,
 } from '../types';
 import { API_BASE_URL, apiOrigin } from '../config/api';
 
@@ -154,6 +154,18 @@ export async function fetchWallpapers(): Promise<Wallpaper[]> {
 
 export async function fetchContribution(): Promise<ContributionCalendar> {
   return publicGet<ContributionCalendar>('/contribution');
+}
+
+// ===== 实验室 =====
+
+/**
+ * 实验室应用列表：后端只返回已启用的应用，未启用的连存在性都不暴露。
+ *
+ * 返回的条目带 entry_file，前台据此拼 iframe 的 src：
+ * `${apiOrigin()}/lab/${slug}/${entry_file}`。
+ */
+export async function fetchLabApps(): Promise<LabApp[]> {
+  return publicGet<LabApp[]>('/lab/apps');
 }
 
 // ===== Comments =====

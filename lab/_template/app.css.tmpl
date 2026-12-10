@@ -1,0 +1,250 @@
+/* =============================================================================
+   app.css —— 样式层
+   =============================================================================
+   这里只放「长什么样」，不放逻辑。顺序固定，新增样式请追加在对应段落里：
+
+     1. 主题变量      站点注入的 light/dark 两套颜色
+     2. 画布层        #stage / #canvas-area / #canvas-wrap / #app
+     3. 面板层        #panel（浮动），分为操作提示与自定义内容两个槽
+     4. 视图模式      normal / fill 的差异
+     5. 通用组件      可复用的小工具类
+
+   三条硬约束（都是实测踩出来的，改之前先看 lab/README.md）：
+
+   - **背景透明**：文档底层必须 transparent，否则宿主的壁纸透不过来。
+   - **不写 color-scheme: dark/light**：它会给根元素铺一层不透明默认画布，
+     且 getComputedStyle 查不出来，只能靠肉眼对比渲染结果。
+   - **画布内接必须用 cqh**：`aspect-ratio + max-height` 只在 replaced element
+     上成立，套在普通 div 上 max-height 不会反推宽度，比例被静默忽略。
+   ========================================================================== */
+
+/* ---- 1. 主题变量 ---- */
+:root {
+  --lab-surface: rgb(21 27 46 / 0.55);
+  --lab-surface-strong: rgb(21 27 46 / 0.82);
+  --lab-border: rgb(30 39 64 / 0.9);
+  --lab-text: #c8d3e8;
+  --lab-text-dim: #5a6785;
+  --lab-accent: #00d4ff;
+  --lab-green: #05ffa1;
+  --lab-purple: #b967ff;
+  --lab-red: #ff5370;
+  --lab-yellow: #ffcb6b;
+  color-scheme: normal;
+}
+
+html.light {
+  --lab-surface: rgb(255 255 255 / 0.62);
+  --lab-surface-strong: rgb(255 255 255 / 0.88);
+  --lab-border: rgb(205 213 228 / 0.9);
+  --lab-text: #202a3f;
+  --lab-text-dim: #626d85;
+  --lab-accent: #008caa;
+  --lab-green: #049669;
+  --lab-purple: #8a48c8;
+  --lab-red: #c82d4b;
+  --lab-yellow: #ad7600;
+  color-scheme: normal;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+}
+
+body {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+               "PingFang SC", "Microsoft YaHei", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lab-text);
+  overflow: hidden;
+  transition: color .2s ease;
+}
+
+/* ---- 2. 画布层 ----
+   宿主只给第二层一块空盒子，这里决定画布在盒子里多大。
+   画布规格由 {{.CanvasW}}:{{.CanvasH}} 决定（`labtool new <name> W:H` 生成）。
+   ---------------------------------------------------------------------------- */
+
+/* 画布规格：改成别的比例就改这两个值，别去量 iframe。 */
+:root {
+  --canvas-w: {{.CanvasW}};
+  --canvas-h: {{.CanvasH}};
+}
+
+/* 舞台：铺满宿主给的盒子。container-type 让 cqh 有参照。 */
+#stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 10px;
+  container-type: size;
+}
+
+/* 画布区：吃掉全部可用空间，内部负责居中。
+   height:100% 不能省——在 align-items:center 下少了它高度会塌成 0，
+   cqh 参照到 0，画布缩成 2px。 */
+#canvas-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+/* 画布盒：按画布规格内接。宽度上限取「可用宽度」与「可用高度 × 比例」
+   的较小者，两种约束取小，任何形状的盒子下都不溢出也不塌缩。 */
+#canvas-wrap {
+  position: relative;
+  width: min(100%, calc(100cqh * var(--canvas-w) / var(--canvas-h)));
+  aspect-ratio: var(--canvas-w) / var(--canvas-h);
+  border: 1px solid var(--lab-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* 应用根节点：铺满画布盒，Go 侧往这里画「画面」。 */
+#app {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+/* ---- 3. 面板层 ----
+   这是宿主提供的**浮动面板区域**：操作提示与自定义内容（计分板/HUD）都放这里。
+   normal 与 fill 下位置完全一致，只是画布在它下面怎么摆不同。
+   面板是可选的：不需要就删掉 <aside id="panel"> 并上报 panel:false。
+   ---------------------------------------------------------------------------- */
+#panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 20;
+  width: 210px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--lab-surface-strong);
+  border: 1px solid var(--lab-border);
+  border-radius: 8px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.12);
+}
+
+/* 面板标题栏：小标题 + 分组名 */
+#panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 10px;
+  color: var(--lab-text-dim);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+/* 面板里的分区 */
+.panel-section + .panel-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lab-border);
+}
+
+/* 操作提示：一行 = 一组按键 + 一句说明 */
+.hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.hint-row:last-child { margin-bottom: 0; }
+.hint-keys { display: flex; gap: 3px; flex-wrap: wrap; }
+.hint-row kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--lab-border);
+  border-radius: 3px;
+  background: var(--lab-surface);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.hint-row span { color: var(--lab-text-dim); text-align: right; }
+
+/* ---- 4. 视图模式 ----
+   只改「同一个盒子里怎么摆」，盒子本身尺寸不变。
+
+   fill 下有两种策略，由应用自己选（不是宿主决定）：
+
+   | 策略 | 适用 | 效果 |
+   |---|---|---|
+   | 铺满（默认） | 流式布局、文字阅读类 | 撑满最大矩形，宽度涨了内容也跟着受益 |
+   | 等比（`data-fill="contain"`） | 像素画面、固定棋盘、游戏 | 缩放到最大内接矩形，宽高比不变 |
+
+   为什么默认铺满：聊天室这种竖向阅读界面，normal 是 9:16 竖排、fill 扩展
+   宽度是**收益**（每行能放更多内容），强行等比反而把两侧空着浪费掉。
+
+   为什么需要等比选项：棋盘/像素画这类一旦变形，画面细节与命中判定一起失真，
+   那是坏效果不是特性。 */
+
+/* 默认：铺满 */
+body[data-view="fill"] #stage { padding: 0; }
+body[data-view="fill"] #canvas-wrap {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+body[data-view="fill"] #app { padding: 0; }
+
+/* 等比：仍用 cqh 内接公式（宽度上限取「可用宽」与「可用高 × 比例」的较小者），
+   只是去掉留白与边框，于是结果是「可用空间内的最大内接矩形」。
+   用法：body 上加 data-fill="contain"。 */
+body[data-view="fill"][data-fill="contain"] #canvas-wrap {
+  width: min(100%, calc(100cqh * var(--canvas-w) / var(--canvas-h)));
+  height: auto;
+  aspect-ratio: var(--canvas-w) / var(--canvas-h);
+}
+
+/* 面板被宿主关掉时整块收起（display 而非 visibility：不占位） */
+body[data-panel="closed"] #panel { display: none; }
+
+/* ---- 5. 通用组件 ---- */
+.lab-panel {
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-border);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.c-accent { color: var(--lab-accent); }
+.c-dim    { color: var(--lab-text-dim); }
+.c-green  { color: var(--lab-green); }
+.c-red    { color: var(--lab-red); }
+
+/* 滚动条跟随主题，避免深色页面上出现一条亮色系统滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--lab-border);
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
