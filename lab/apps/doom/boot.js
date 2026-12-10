@@ -9,7 +9,9 @@
   (async () => {
     try {
       const go = new Go();
-      const resp = await fetch('./boot.wasm');
+      let resp;
+      try { resp = await fetch('./boot.wasm'); }
+      catch (e) { await new Promise(r => setTimeout(r, 800)); resp = await fetch('./boot.wasm'); }
       if (!resp.ok) throw new Error('boot.wasm ' + resp.status);
 
       let mod;

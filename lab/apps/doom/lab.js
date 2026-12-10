@@ -99,9 +99,13 @@
   }
 
   var meta = { panel: PANEL.enabled };
+  var readyState = null;
+  var readyError = null;
 
   window.borealisLab = {
     ready: function (ok, error) {
+      readyState = ok === false ? 'error' : 'ready';
+      readyError = error;
       window.parent.postMessage(
         { type: 'borealis:lab-ready', ok: ok !== false, error: error },
         window.location.origin
@@ -128,7 +132,11 @@
     if (e.source !== window.parent || !e.data) return;
     var d = e.data;
     if (d.type === 'borealis:lab-theme') applyTheme(d.theme, d.locale);
-    else if (d.type === 'borealis:lab-meta-request') window.borealisLab.meta();
+    else if (d.type === 'borealis:lab-meta-request') {
+      window.borealisLab.meta();
+      // 宿主在 iframe onLoad 时重发 meta 请求；借此补发可能丢失的 ready。
+      if (readyState) window.borealisLab.ready(readyState === 'ready', readyError);
+    }
     else if (d.type === 'borealis:lab-view') {
       document.body.setAttribute('data-view', d.view === 'fill' ? 'fill' : 'normal');
     } else if (d.type === 'borealis:lab-panel') {
