@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Tag, X } from 'lucide-react';
 import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
@@ -8,7 +8,6 @@ import type { MessageKey } from '../i18n/locales';
 import { SITE_ROUTES, visibleRoutes } from './siteRoutes';
 import type { SiteRoute } from './siteRoutes';
 import SearchBar from './SearchBar';
-import ArticleToc from '../components/ui/ArticleToc';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -52,8 +51,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   );
 }
 
+/**
+ * 左栏内容：搜索、资源管理器、分类、归档、链接。
+ *
+ * **不放文章目录**。目录属于「本页」的元信息，和作者、标签、阅读进度一起
+ * 归右栏（ArticlePanel）；桌面端右栏常驻，移动端由标题栏的面板按钮唤出右抽屉。
+ * 左栏既不是它的位置，也没有「只在某些宽度显示」的合理性——放在这里的后果
+ * 就是桌面端一屏出现两份目录。
+ */
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
-  const { pathname } = useLocation();
   // 入口本身来自 SITE_ROUTES；后端只告诉哪些被隐藏了。
   const { data: nav } = useQuery({ queryKey: ['navigation'], queryFn: fetchNavigation });
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
@@ -69,14 +75,6 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <SearchBar />
-
-      {/* 移动端没有右栏，文章目录放在这里，和桌面端共用同一个组件。 */}
-      {pathname.startsWith('/article/') && (
-        <div className="mt-3">
-          <SectionTitle i18nKey="panel.onThisPage" />
-          <ArticleToc compact />
-        </div>
-      )}
 
       <SectionTitle i18nKey="nav.explorer" />
       <div>
