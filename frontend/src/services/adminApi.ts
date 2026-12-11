@@ -31,6 +31,8 @@ import type {
   AdminCategoryQuery,
   AdminCommentPagination,
   AdminCommentQuery,
+  AdminLabCommentPagination,
+  AdminLabCommentQuery,
   AdminBackupItem,
   BackupRestoreResult,
   AdminSiteConfig,
@@ -177,6 +179,19 @@ export async function rejectAdminComment(id: string): Promise<void> {
 
 export async function deleteAdminComment(id: string): Promise<void> {
   await apiDelete(`/admin/comments/${id}`);
+}
+
+export async function fetchAdminLabComments(query: AdminLabCommentQuery = {}): Promise<AdminLabCommentPagination> {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return apiGet<AdminLabCommentPagination>(`/admin/lab/comments${qs ? '?' + qs : ''}`);
+}
+
+export async function deleteAdminLabComment(id: string): Promise<void> {
+  await apiDelete(`/admin/lab/comments/${id}`);
 }
 
 // ===== Tags =====

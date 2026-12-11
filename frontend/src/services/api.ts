@@ -3,7 +3,7 @@ import type {
   PostPagination, Post, PostNavigation,
   ProjectPagination, Project, ArchiveYear, SiteInfo,
   NavigationState, Category, ContributionCalendar,
-  CommentListResult, CommentItem, SiteStats, Tag,
+  CommentListResult, CommentItem, LabCommentListResult, LabCommentItem, SiteStats, Tag,
   RealStats, SearchResult, LabAppPagination,
 } from '../types';
 import { API_BASE_URL, apiOrigin } from '../config/api';
@@ -26,6 +26,7 @@ type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
 type ProjectQuery = NonNullable<operations['listProjects']['parameters']['query']>;
 type LabAppQuery = NonNullable<operations['listLabApps']['parameters']['query']>;
 type CreateCommentBody = NonNullable<NonNullable<operations['createComment']['requestBody']>['content']['application/json']>;
+type CreateLabCommentBody = NonNullable<NonNullable<operations['createLabComment']['requestBody']>['content']['application/json']>;
 
 async function publicGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -180,4 +181,14 @@ export async function fetchLabApps(params: LabAppQuery = {}): Promise<LabAppPagi
 export async function createComment(postId: string, author: string, content: string, email?: string): Promise<CommentItem> {
   const payload: CreateCommentBody = { postId, author, content, email };
   return publicPost<CommentItem>('/comments', payload);
+}
+
+export async function fetchLabComments(slug: string): Promise<LabCommentListResult> {
+  const qs = new URLSearchParams({ slug });
+  return publicGet<LabCommentListResult>(`/lab/comments?${qs}`);
+}
+
+export async function createLabComment(slug: string, author: string, content: string): Promise<LabCommentItem> {
+  const payload: CreateLabCommentBody = { slug, author, content };
+  return publicPost<LabCommentItem>('/lab/comments', payload);
 }

@@ -1173,6 +1173,110 @@
         ]
       }
     },
+    "/api/admin/lab/comments": {
+      "get": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "后台实验室气泡评论列表，可按 slug 与关键词筛选",
+        "operationId": "adminListLabComments",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeAdminLabCommentPagination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab/comments/{id}": {
+      "delete": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "删除实验室气泡评论（软删除）",
+        "operationId": "adminDeleteLabComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/admin/login": {
       "post": {
         "tags": [
@@ -3168,7 +3272,7 @@
         "tags": [
           "public"
         ],
-        "summary": "提交评论，默认待审核",
+        "summary": "提交评论，立即公开（后台可事后退审）",
         "operationId": "createComment",
         "requestBody": {
           "content": {
@@ -3287,6 +3391,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EnvelopeLabAppPagination"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/comments": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "实验室气泡评论列表，按 slug 取最近 50 条并按时序返回",
+        "operationId": "listLabComments",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "query",
+            "description": "实验室应用 slug，必填",
+            "required": true,
+            "schema": {
+              "description": "实验室应用 slug，必填",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeLabCommentListResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "提交实验室气泡评论，立即公开；应用未启用时返回 404",
+        "operationId": "createLabComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateLabCommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeLabCommentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -4421,6 +4606,50 @@
         },
         "type": "object"
       },
+      "DtoAdminLabCommentItem": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoAdminLabCommentPagination": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoAdminLabCommentItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "DtoAdminLoginRequest": {
         "properties": {
           "password": {
@@ -5395,6 +5624,25 @@
         ],
         "type": "object"
       },
+      "DtoCreateLabCommentRequest": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "author",
+          "content"
+        ],
+        "type": "object"
+      },
       "DtoCreatePostRequest": {
         "properties": {
           "category_id": {
@@ -5606,6 +5854,44 @@
           },
           "size": {
             "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DtoLabCommentItem": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DtoLabCommentListResult": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DtoLabCommentItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "total": {
             "format": "int64",
@@ -6476,6 +6762,23 @@
         },
         "type": "object"
       },
+      "EnvelopeAdminLabCommentPagination": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoAdminLabCommentPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnvelopeAdminLoginResponse": {
         "properties": {
           "code": {
@@ -6790,6 +7093,40 @@
           },
           "data": {
             "$ref": "#/components/schemas/DtoLabAppPagination",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeLabCommentItem": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoLabCommentItem",
+            "description": "业务数据"
+          },
+          "message": {
+            "description": "提示信息",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EnvelopeLabCommentListResult": {
+        "properties": {
+          "code": {
+            "description": "业务状态码，0 表示成功",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DtoLabCommentListResult",
             "description": "业务数据"
           },
           "message": {

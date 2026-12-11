@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, RotateCw, FlaskConical, Maximize2, Maximize, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { fetchLabApps } from '../services/api';
 import { apiOrigin } from '../config/api';
@@ -10,6 +10,8 @@ import Breadcrumb from '../components/ui/Breadcrumb';
 import LoadError from '../components/ui/LoadError';
 import NotFound from './NotFound';
 import { useI18n } from '../i18n/LocaleProvider';
+import LabBubbles from '../components/ui/LabBubbles';
+import CommentComposer from '../components/ui/CommentComposer';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -110,6 +112,7 @@ export default function LabApp() {
   const [hasPanel, setHasPanel] = useState(false);
 
   const [showPanel, setShowPanel] = useState(true);
+  const [bubblesVisible, setBubblesVisible] = useState(true);
   /**
    * 应用是否已就绪。
    *
@@ -122,6 +125,7 @@ export default function LabApp() {
   useEffect(() => {
     setStatus('loading');
     setHasPanel(false);
+    setBubblesVisible(true);
   }, [reloadKey, slug]);
 
   // 监听应用上报的就绪/失败信号。
@@ -238,6 +242,26 @@ export default function LabApp() {
     return <NotFound />;
   }
 
+  // 气泡浮层挂在应用视口内：和右侧面板同一块显示区域，不压住面包屑与描述。
+  const bubbleOverlay = (
+    <AnimatePresence>
+      {bubblesVisible && (
+        <motion.div
+          key="lab-bubbles"
+          initial={{ opacity: 0, x: -32 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -32 }}
+          transition={{ duration: 0.3 }}
+          // 左下角、贴底：消息贴着输入条往上走，和直播评论同一套阅读方向。
+          className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-h-[calc(100%-1.5rem)] flex-col justify-end"
+        >
+          {/* key 跟随 slug：切应用时组件不重挂，见过的评论 id 会残留。 */}
+          <LabBubbles key={slug} slug={slug ?? ''} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
   return (
     <motion.div
       variants={fadeUp}
@@ -332,6 +356,7 @@ export default function LabApp() {
               {t('lab.panel')}
             </button>
           )}
+
         </div>
       </div>
 
@@ -359,7 +384,15 @@ export default function LabApp() {
             status={status}
             postTheme={postTheme}
             className="flex-1 h-0 min-h-0"
+            overlay={bubbleOverlay}
           />
+          <div className="shrink-0 pb-1">
+            <CommentComposer
+              slug={slug ?? ''}
+              bubblesVisible={bubblesVisible}
+              onToggleBubbles={() => setBubblesVisible(v => !v)}
+            />
+          </div>
         </div>
       )}
 
@@ -372,8 +405,22 @@ export default function LabApp() {
           status={status}
           postTheme={postTheme}
           className="flex-1 h-0 min-h-0"
+          overlay={bubbleOverlay}
         />
       )}
+
+      {/* 底部评论条：作为 flex 列的一员占高度，fill 模式下应用会相应变矮，
+          不会像绝对定位那样盖住画布。fullscreen 模式见上面的 overlay。 */}
+      {view !== 'fullscreen' && (
+        <div className="shrink-0 pt-3">
+          <CommentComposer
+            slug={slug ?? ''}
+            bubblesVisible={bubblesVisible}
+            onToggleBubbles={() => setBubblesVisible(v => !v)}
+          />
+        </div>
+      )}
+
     </motion.div>
   );
 }
@@ -401,6 +448,7 @@ function LabViewport({
   status,
   postTheme,
   className,
+  overlay,
 }: {
   frameRef: React.RefObject<HTMLIFrameElement | null>;
   reloadKey: number;
@@ -409,6 +457,8 @@ function LabViewport({
   status: 'loading' | 'ready' | 'error';
   postTheme: () => void;
   className?: string;
+  /** 附着在应用视口内的浮层，不覆盖面包屑/描述等应用详情。 */
+  overlay?: React.ReactNode;
 }) {
   return (
     <div className={`relative w-full min-h-0 ${className || ''}`}>
@@ -427,6 +477,7 @@ function LabViewport({
       />
       {/* 加载遮罩：盖住 iframe 直到应用上报 ready，避免露出空白。 */}
       {status === 'loading' && <LabLoadingOverlay appName={name} />}
+      {overlay}
     </div>
   );
 }

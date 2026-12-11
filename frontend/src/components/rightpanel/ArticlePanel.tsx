@@ -1,19 +1,49 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchTags } from '../../services/api';
 import type { SiteInfo } from '../../types';
-import { useI18n } from '../../i18n/LocaleProvider';
 import Tag from '../ui/Tag';
+import ArticleToc from '../ui/ArticleToc';
 import { PanelSection } from './PanelSection';
 
 /** 文章页右栏：作者信息、标签云、阅读进度条。 */
 export default function ArticlePanel({ site }: { site?: SiteInfo }) {
-  const { t } = useI18n();
   const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: fetchTags });
+  const [progress, setProgress] = useState(0);
+
+  // 滚动容器是 ShellLayout 的 <main>，不是 window——监听 window 永远读不到滚动。
+  // 文章是异步渲染的：mount 时 main 还没有可滚动高度，所以还要在内容变化时重算。
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const update = () => {
+      const scrollable = main.scrollHeight - main.clientHeight;
+      const next = scrollable <= 0 ? 0 : Math.min(100, Math.max(0, (main.scrollTop / scrollable) * 100));
+      // 进度条自身的 DOM 变化也会触发 observer；值没变就不 setState，避免循环。
+      setProgress(prev => Math.abs(prev - next) < 0.5 ? prev : next);
+    };
+    let scheduled = false;
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; update(); });
+    };
+    update();
+    const observer = new MutationObserver(schedule);
+    observer.observe(main, { childList: true, subtree: true });
+    main.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      observer.disconnect();
+      main.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
 
   return (
     <div>
       <PanelSection title="panel.onThisPage">
-        <div className="text-xs text-text-dim">{t('rightPanel.scrollHighlight')}</div>
+        <ArticleToc />
       </PanelSection>
 
       <PanelSection title="panel.author">
@@ -52,11 +82,11 @@ export default function ArticlePanel({ site }: { site?: SiteInfo }) {
       <PanelSection title="panel.readingProgress">
         <div className="h-1 bg-surface-3 rounded-full overflow-hidden">
           <div
-            id="progress-bar"
-            className="h-full w-0 rounded-full bg-gradient-to-r from-cyan to-purple transition-all duration-100"
+            className="h-full rounded-full bg-gradient-to-r from-cyan to-purple transition-all duration-100"
+            style={{ width: `${progress}%` }}
           />
         </div>
-        <div id="progress-text" className="text-[11px] text-text-dim mt-1.5 text-right">0%</div>
+        <div className="text-[11px] text-text-dim mt-1.5 text-right">{Math.round(progress)}%</div>
       </PanelSection>
     </div>
   );

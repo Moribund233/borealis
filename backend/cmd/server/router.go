@@ -69,6 +69,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	assetRepo := repository.NewAssetRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
 	labAppRepo := repository.NewLabAppRepository(db)
+	labCommentRepo := repository.NewLabCommentRepository(db)
 
 	siteCache := service.NewSiteCacheWithTTL(time.Duration(cfg.CacheTTLSeconds) * time.Second)
 	systemSettingsService := service.NewSystemSettingsService(cfgRepo)
@@ -107,6 +108,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	)
 	adminLabService := service.NewAdminLabService(labAppRepo, cfg.LabAppsDir)
 	labService := service.NewLabService(labAppRepo)
+	labCommentService := service.NewLabCommentService(labCommentRepo, labAppRepo)
 	// 中继的房间表活在进程内存里，因此它必须是单例、且不能塞进 SiteCache
 	// 那类可失效的缓存——房间的存在与否由连接本身决定。
 	labRelayHub := labrelay.NewHub()
@@ -132,6 +134,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 	adminBackupHandler := handler.NewAdminBackupHandler(adminBackupService, systemSettingsService)
 	adminLabHandler := handler.NewAdminLabHandler(adminLabService, cfg.MaxUploadSize)
 	labHandler := handler.NewLabHandler(labService, cfg.LabAppsDir, cfg.LabBuiltinAppsDir)
+	labCommentHandler := handler.NewLabCommentHandler(labCommentService)
 
 	// 公开路由
 	healthHandler := handler.NewHealthHandler(func() error {
@@ -171,6 +174,9 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 
 		// 实验室应用列表：公开，只返回已启用的应用。
 		api.GET("/lab/apps", labHandler.ListApps)
+		// 实验室气泡评论：按 slug 取最近 50 条，提交即公开。
+		api.GET("/lab/comments", labCommentHandler.List)
+		api.POST("/lab/comments", labCommentHandler.Create)
 		// 实验室实时中继：匿名 WebSocket，房间随最后一个连接销毁。
 		api.GET("/lab/relay", labRelayHub.Handler())
 
@@ -242,6 +248,8 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 			// 实验室应用的日常运维：列表与启停。上传/删除见下方 owner 分组。
 			admin.GET("/lab/apps", adminLabHandler.List)
 			admin.PUT("/lab/apps/:id", adminLabHandler.Update)
+			admin.GET("/lab/comments", labCommentHandler.AdminList)
+			admin.DELETE("/lab/comments/:id", labCommentHandler.AdminDelete)
 		}
 
 		// owner 专属路由：管理员账号、站点级配置与数据处置。这些操作会整体覆盖

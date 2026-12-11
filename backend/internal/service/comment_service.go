@@ -59,11 +59,15 @@ func (s *CommentService) ListByPostSlug(slug string) (*dto.CommentListResult, er
 	return s.ListByPost(post.ID)
 }
 
-// Create 创建一条待审核评论并返回其展示结构。
+// Create 创建一条评论并返回其展示结构。
 //
 // 只允许对已发布文章发表评论：PostID 不存在或对应文章不是已发布状态时都返回
-// "post not found"，不区分两者，避免暴露草稿的存在。新评论的 IsApproved 恒为
-// false，必须经后台审核后才会出现在公开评论区。本方法不加验证码、不做频率限制。
+// "post not found"，不区分两者，避免暴露草稿的存在。
+//
+// 采用先发布、后审核：新评论 IsApproved 恒为 true，提交后立刻出现在公开评论区。
+// 管理员在后台按文章查看新评论，发现问题再用 Reject 退回（或 Delete 删除）。
+// 这是事后治理而非事前拦截，所以本方法不加验证码、不做频率限制——被滥用的风险
+// 由后台退审/删除承担，换取访客的发言即时可见。
 func (s *CommentService) Create(req dto.CreateCommentRequest) (*dto.CommentItem, error) {
 	post, err := s.postRepo.FindByID(req.PostID)
 	if err != nil {
@@ -81,7 +85,7 @@ func (s *CommentService) Create(req dto.CreateCommentRequest) (*dto.CommentItem,
 		Author:     req.Author,
 		Email:      req.Email,
 		Content:    req.Content,
-		IsApproved: false,
+		IsApproved: true,
 	}
 
 	if err := s.commentRepo.Create(comment); err != nil {

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Tag, X } from 'lucide-react';
 import { fetchNavigation, fetchCategories, fetchArchive } from '../services/api';
@@ -8,6 +8,7 @@ import type { MessageKey } from '../i18n/locales';
 import { SITE_ROUTES, visibleRoutes } from './siteRoutes';
 import type { SiteRoute } from './siteRoutes';
 import SearchBar from './SearchBar';
+import ArticleToc from '../components/ui/ArticleToc';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -52,6 +53,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
+  const { pathname } = useLocation();
   // 入口本身来自 SITE_ROUTES；后端只告诉哪些被隐藏了。
   const { data: nav } = useQuery({ queryKey: ['navigation'], queryFn: fetchNavigation });
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
@@ -67,6 +69,15 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <SearchBar />
+
+      {/* 移动端没有右栏，文章目录放在这里，和桌面端共用同一个组件。 */}
+      {pathname.startsWith('/article/') && (
+        <div className="mt-3">
+          <SectionTitle i18nKey="panel.onThisPage" />
+          <ArticleToc compact />
+        </div>
+      )}
+
       <SectionTitle i18nKey="nav.explorer" />
       <div>
         {visibleRoutes(SITE_ROUTES.explorer, hidden).map(item => (

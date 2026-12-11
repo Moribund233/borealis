@@ -2,7 +2,8 @@ package dto
 
 // CreateCommentRequest 创建评论请求。
 //
-// 评论是匿名入口，所有字符串字段都限制长度：正文上限 10000 字符，
+// 评论是匿名入口，提交后立即公开，事后由后台按文章退审/删除。
+// 所有字符串字段都限制长度：正文上限 10000 字符，
 // 避免单条请求接近 MAX_BODY_SIZE 后被整段写库并在每次读取时原样返回。
 type CreateCommentRequest struct {
 	PostID  string `json:"postId" binding:"required"`

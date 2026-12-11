@@ -1,26 +1,48 @@
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Check, Trash2 } from 'lucide-react';
 import {
-  Check, Trash2,
-} from 'lucide-react';
-import {
-  fetchAdminComments, approveAdminComment, rejectAdminComment, deleteAdminComment,
+  fetchAdminComments, fetchAdminLabComments,
+  approveAdminComment, rejectAdminComment, deleteAdminComment, deleteAdminLabComment,
 } from '../../services/adminApi';
-import type { AdminCommentItem } from '../../types/admin';
+import type { AdminCommentItem, AdminLabCommentItem } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
 import Pagination from '../../components/admin/Pagination';
 import LoadError from '../../components/ui/LoadError';
 import { useI18n } from '../../i18n/LocaleProvider';
 
+type Source = 'posts' | 'lab';
+type Row = (AdminCommentItem & { source: 'posts' }) | (AdminLabCommentItem & { source: 'lab' });
+
+/**
+ * 评论管理同时承载两种落库评论：文章评论与实验室应用的气泡评论。
+ * 它们分属两张表、两套接口，但都是「评论」，没有必要为后者单开一个后台入口。
+ */
 export default function CommentList() {
   const { t } = useI18n();
-  const qc = useQueryClient();
-  // 评论接口的查询参数是 camelCase 的 pageSize，这里做一次映射。
+  const queryClient = useQueryClient();
+  const [source, setSource] = useState<Source>('posts');
+
   const {
     data, loading, isError, error, refetch, page, setPage, totalPages,
-  } = useListQuery<AdminCommentItem>('admin-comments', ({ page, page_size }) =>
-    fetchAdminComments({ page, pageSize: page_size }));
+  } = useListQuery<Row>(
+    source === 'posts' ? 'admin-comments' : 'admin-comments-lab',
+    async ({ page, page_size }) => {
+      if (source === 'posts') {
+        const res = await fetchAdminComments({ page, pageSize: page_size });
+        return { ...res, list: res.list.map(r => ({ ...r, source: 'posts' as const })) };
+      }
+      const res = await fetchAdminLabComments({ page, pageSize: page_size });
+      return { ...res, list: res.list.map(r => ({ ...r, source: 'lab' as const })) };
+    },
+    { filter: { source } },
+  );
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-comments'] });
+  // 两种评论数量不同，切来源时停留在旧页码会看到空页。
+  useEffect(() => setPage(1), [source, setPage]);
+
+  const queryKey = [source === 'posts' ? 'admin-comments' : 'admin-comments-lab'];
+  const invalidate = () => queryClient.invalidateQueries({ queryKey });
 
   const handleApprove = async (id: string) => {
     await approveAdminComment(id);
@@ -32,8 +54,9 @@ export default function CommentList() {
     invalidate();
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteAdminComment(id);
+  const handleDelete = async (row: Row) => {
+    if (row.source === 'posts') await deleteAdminComment(row.id);
+    else await deleteAdminLabComment(row.id);
     invalidate();
   };
 
@@ -50,6 +73,21 @@ export default function CommentList() {
             <span className="text-cyan">wc -l</span> = <span className="text-yellow">{data?.total ?? '...'}</span>
           </div>
         </div>
+        <div className="flex gap-1.5">
+          {(['posts', 'lab'] as Source[]).map(s => (
+            <button
+              key={s}
+              onClick={() => setSource(s)}
+              className={`px-2.5 py-1 text-[11px] font-mono border rounded cursor-pointer transition-colors ${
+                source === s
+                  ? 'border-cyan/40 text-cyan bg-cyan/10'
+                  : 'border-border text-text-dim hover:text-cyan'
+              }`}
+            >
+              {t(s === 'posts' ? 'admin.commentSource.posts' : 'admin.commentSource.lab')}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="bg-surface-2 border border-border rounded-lg overflow-hidden">
@@ -57,71 +95,71 @@ export default function CommentList() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-surface-3 border-b border-border">
-                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta">{t('label.author')}</th>
-                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta">{t('label.contentShort')}</th>
-                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-40">{t('nav.articles')}</th>
-                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-24">{t('label.status')}</th>
-                <th className="text-left px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-28">{t('label.date')}</th>
-                <th className="text-right px-3.5 py-2.5 text-text-dim uppercase tracking-wider font-normal label-meta w-24">{t('label.actions')}</th>
+                <th className="px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.author')}</th>
+                <th className="px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.contentShort')}</th>
+                <th className="w-40 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('nav.articles')}</th>
+                <th className="w-24 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.status')}</th>
+                <th className="w-28 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.date')}</th>
+                <th className="w-32 px-3.5 py-2.5 text-right font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {isError ? (
-              <tr><td colSpan={6} className="py-6 px-3"><LoadError error={error} onRetry={() => refetch()} what="comments" /></td></tr>
-            ) : loading ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('common.loading')}</td></tr>
+                <tr><td colSpan={6} className="px-3 py-6"><LoadError error={error} onRetry={() => refetch()} what="comments" /></td></tr>
+              ) : loading ? (
+                <tr><td colSpan={6} className="py-12 text-center text-sm text-text-dim">{t('common.loading')}</td></tr>
               ) : data?.list.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-12 text-text-dim text-sm">{t('empty.comments')}</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-sm text-text-dim">{t('empty.comments')}</td></tr>
               ) : (
-                data?.list.map(comment => (
-                  <tr key={comment.id} className="border-b border-border/50 hover:bg-cyan/[0.03] transition-colors">
+                data?.list.map(row => (
+                  <tr key={row.id} className="border-b border-border/50 transition-colors hover:bg-cyan/[0.03]">
                     <td className="px-3.5 py-3 align-middle">
-                      <div className="text-sm text-text">{comment.author}</div>
-                      <div className="text-[11px] text-text-dim">{comment.email}</div>
-                    </td>
-                    <td className="px-3.5 py-3 align-middle text-sm text-text-dim max-w-xs truncate">
-                      {comment.content}
-                    </td>
-                    <td className="px-3.5 py-3 align-middle text-sm text-text-dim truncate max-w-[160px]">
-                      {comment.postTitle}
-                    </td>
-                    <td className="px-3.5 py-3 align-middle">
-                      {comment.isApproved ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border text-green border-green/20 bg-green/10">
-                          <Check className="w-2.5 h-2.5" /> {t('status.approved')}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border text-yellow border-yellow/20 bg-yellow/10">
-                          {t('status.pending')}
-                        </span>
+                      <div className="text-sm text-text">{row.author}</div>
+                      {row.source === 'posts' && (
+                        <div className="text-[11px] text-text-dim">{row.email}</div>
                       )}
                     </td>
-                    <td className="px-3.5 py-3 align-middle text-sm text-text-dim">
-                      {comment.createdAt}
+                    <td className="max-w-xs px-3.5 py-3 align-middle text-sm text-text-dim">{row.content}</td>
+                    <td className="max-w-[160px] truncate px-3.5 py-3 align-middle text-sm text-text-dim">
+                      {row.source === 'posts' ? row.postTitle : `lab/${row.slug}`}
                     </td>
-                    <td className="px-3.5 py-3 align-middle text-right">
-                      <div className="flex gap-1 justify-end">
-                        {!comment.isApproved && (
+                    <td className="px-3.5 py-3 align-middle">
+                      {row.source === 'posts' ? (
+                        row.isApproved ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-green/20 bg-green/10 px-2 py-0.5 text-[10px] text-green">
+                            <Check className="h-2.5 w-2.5" /> {t('status.approved')}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded border border-yellow/20 bg-yellow/10 px-2 py-0.5 text-[10px] text-yellow">
+                            {t('status.pending')}
+                          </span>
+                        )
+                      ) : <span className="text-text-dim">—</span>}
+                    </td>
+                    <td className="px-3.5 py-3 align-middle text-sm text-text-dim">{row.createdAt}</td>
+                    <td className="px-3.5 py-3 text-right align-middle">
+                      <div className="flex justify-end gap-1">
+                        {row.source === 'posts' && !row.isApproved && (
                           <button
-                            onClick={() => handleApprove(comment.id)}
-                            className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-green hover:text-green transition-all font-mono cursor-pointer"
+                            onClick={() => handleApprove(row.id)}
+                            className="cursor-pointer rounded border border-border bg-surface-3 px-2 py-1 font-mono text-[10px] text-text-dim transition-all hover:border-green hover:text-green"
                           >
                             {t('action.approve')}
                           </button>
                         )}
-                        {comment.isApproved && (
+                        {row.source === 'posts' && row.isApproved && (
                           <button
-                            onClick={() => handleReject(comment.id)}
-                            className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-yellow hover:text-yellow transition-all font-mono cursor-pointer"
+                            onClick={() => handleReject(row.id)}
+                            className="cursor-pointer rounded border border-border bg-surface-3 px-2 py-1 font-mono text-[10px] text-text-dim transition-all hover:border-yellow hover:text-yellow"
                           >
                             {t('action.reject')}
                           </button>
                         )}
                         <button
-                          onClick={() => handleDelete(comment.id)}
-                          className="px-2 py-1 text-[10px] rounded border border-border bg-surface-3 text-text-dim hover:border-red hover:text-red transition-all font-mono cursor-pointer"
+                          onClick={() => handleDelete(row)}
+                          className="cursor-pointer rounded border border-border bg-surface-3 px-2 py-1 text-[10px] text-text-dim transition-all hover:border-red hover:text-red"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
                     </td>

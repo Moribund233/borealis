@@ -151,7 +151,7 @@ func Routes() []Route {
 		},
 		{
 			Method: "POST", Path: "/api/comments", OperationID: "createComment",
-			Summary: "提交评论，默认待审核", Tags: []string{tagPublic},
+			Summary: "提交评论，立即公开（后台可事后退审）", Tags: []string{tagPublic},
 			Requests: []any{&dto.CreateCommentRequest{}},
 			Response: Envelope[dto.CommentItem]{}, Errors: []int{400, 403},
 		},
@@ -173,6 +173,18 @@ func Routes() []Route {
 			Summary: "实验室应用分页列表，只返回已启用的应用", Tags: []string{tagPublic},
 			Requests: []any{&LabAppListQuery{}},
 			Response: Envelope[dto.LabAppPagination]{},
+		},
+		{
+			Method: "GET", Path: "/api/lab/comments", OperationID: "listLabComments",
+			Summary: "实验室气泡评论列表，按 slug 取最近 50 条并按时序返回", Tags: []string{tagPublic},
+			Requests: []any{&LabCommentListQuery{}},
+			Response: Envelope[dto.LabCommentListResult]{},
+		},
+		{
+			Method: "POST", Path: "/api/lab/comments", OperationID: "createLabComment",
+			Summary: "提交实验室气泡评论，立即公开；应用未启用时返回 404", Tags: []string{tagPublic},
+			Requests: []any{&dto.CreateLabCommentRequest{}},
+			Response: Envelope[dto.LabCommentItem]{}, Errors: []int{400, 404},
 		},
 
 		// ---- 登录（公开） ----
@@ -488,6 +500,18 @@ func Routes() []Route {
 			Summary: "修改应用名称/描述/入口或启用状态，未传字段保持不变", Tags: []string{tagOps}, Security: true,
 			Requests: []any{&IDPath{}, &dto.AdminLabAppUpdateRequest{}},
 			Response: Envelope[dto.AdminLabAppItem]{}, Errors: []int{400, 404},
+		},
+		{
+			Method: "GET", Path: "/api/admin/lab/comments", OperationID: "adminListLabComments",
+			Summary: "后台实验室气泡评论列表，可按 slug 与关键词筛选", Tags: []string{tagOps}, Security: true,
+			Requests: []any{&dto.AdminLabCommentListRequest{}},
+			Response: Envelope[dto.AdminLabCommentPagination]{}, Errors: []int{400},
+		},
+		{
+			Method: "DELETE", Path: "/api/admin/lab/comments/:id", OperationID: "adminDeleteLabComment",
+			Summary: "删除实验室气泡评论（软删除）", Tags: []string{tagOps}, Security: true,
+			Requests: []any{&IDPath{}},
+			Response: Ack{},
 		},
 		{
 			Method: "POST", Path: "/api/admin/lab/apps", OperationID: "ownerUploadLabApp",

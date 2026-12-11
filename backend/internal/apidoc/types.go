@@ -97,6 +97,11 @@ type LabAppListQuery struct {
 	Size int    `form:"size" minimum:"1" maximum:"100" default:"12"`
 }
 
+// LabCommentListQuery 对应 handler/lab_comment_handler.go 的 List。
+type LabCommentListQuery struct {
+	Slug string `form:"slug" description:"实验室应用 slug，必填" required:"true"`
+}
+
 // SearchQuery 对应 handler/search_handler.go 的 SearchPosts。
 type SearchQuery struct {
 	Query string `form:"q" description:"搜索关键词"`

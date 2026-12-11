@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, Copy, Eye } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { fetchPost, fetchRelatedPosts, fetchPrevNext, fetchPostComments, fetchSite } from '../services/api';
+import { fetchPost, fetchRelatedPosts, fetchPrevNext, fetchPostComments, fetchSite, createComment } from '../services/api';
 import LoadError from '../components/ui/LoadError';
 import ArticleSkeleton from '../components/skeleton/ArticleSkeleton';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
 import { useI18n } from '../i18n/LocaleProvider';
+import { guestAuthor } from '../utils/identity';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -35,17 +37,22 @@ function CodeBlock({ language, value }: { language?: string; value: string }) {
   );
 }
 
+// 目录锚点用标题在 markdown 中的字符偏移，和 ArticleToc.extractHeadings 一致。
+type MdHeadingProps = React.ComponentPropsWithoutRef<'h2'> & {
+  node?: { position?: { start?: { offset?: number } } };
+};
+
 const MD_COMPONENTS = {
-  h2({ children, ...props }: React.ComponentPropsWithoutRef<'h2'>) {
+  h2({ children, node, ...props }: MdHeadingProps) {
     return (
-      <h2 className="font-mono text-xl font-bold mt-10 mb-4 pb-2 border-b border-border text-cyan flex items-center gap-2" {...props}>
+      <h2 id={`sec-${node?.position?.start?.offset ?? 0}`} className="font-mono text-xl font-bold mt-10 mb-4 pb-2 border-b border-border text-cyan flex items-center gap-2" {...props}>
         <span className="text-purple text-lg">{'//'}</span>{children}
       </h2>
     );
   },
-  h3({ children, ...props }: React.ComponentPropsWithoutRef<'h3'>) {
+  h3({ children, node, ...props }: MdHeadingProps) {
     return (
-      <h3 className="font-mono text-lg font-semibold mt-8 mb-3 text-text" {...props}>
+      <h3 id={`sec-${node?.position?.start?.offset ?? 0}`} className="font-mono text-lg font-semibold mt-8 mb-3 text-text" {...props}>
         <span className="text-text-dim">## </span>{children}
       </h3>
     );
@@ -115,6 +122,7 @@ export default function Article() {
   const { t } = useI18n();
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: post, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['post', slug],
     queryFn: () => fetchPost(slug ?? ''),
@@ -138,6 +146,19 @@ export default function Article() {
     enabled: !!slug,
   });
   const { data: site } = useQuery({ queryKey: ['site'], queryFn: fetchSite });
+
+  const [draft, setDraft] = useState('');
+  const [notice, setNotice] = useState('');
+  const submitComment = useMutation({
+    mutationFn: (content: string) => createComment(post?.id ?? '', guestAuthor(), content),
+    onSuccess: () => {
+      setDraft('');
+      setNotice(t('article.commentSent'));
+      // 先发布后审核：提交后立刻重新取公开列表，让新评论马上出现。
+      queryClient.invalidateQueries({ queryKey: ['post-comments', slug] });
+    },
+    onError: () => setNotice(t('article.commentFailed')),
+  });
 
   if (isLoading) {
     return (
@@ -288,6 +309,28 @@ export default function Article() {
         <h3 className="text-sm text-text mb-4 font-mono flex items-center gap-2">
           <span className="text-purple">{'//'}</span>Comments ({comments?.total ?? 0})
         </h3>
+        <div className="bg-surface-2 border border-border rounded-lg p-4 mb-5">
+          <textarea
+            value={draft}
+            onChange={e => { setDraft(e.target.value); setNotice(''); }}
+            placeholder={t('article.commentPlaceholder')}
+            rows={3}
+            maxLength={10000}
+            className="w-full bg-transparent border border-border rounded p-3 text-sm text-text placeholder:text-text-dim resize-y focus:outline-none focus:border-cyan/50"
+          />
+          <div className="flex items-center gap-3 mt-3 flex-wrap">
+            <button
+              type="button"
+              disabled={!draft.trim() || submitComment.isPending}
+              onClick={() => submitComment.mutate(draft.trim())}
+              className="px-3 py-1.5 text-xs font-mono border border-cyan/40 text-cyan bg-cyan/10 rounded hover:bg-cyan/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {t('article.commentSubmit')}
+            </button>
+            <span className="text-[11px] text-text-dim">{t('article.commentHint')}</span>
+          </div>
+          {notice && <div className="text-[11px] text-yellow mt-2">{notice}</div>}
+        </div>
         {comments && comments.list.length > 0 ? (
           <div className="space-y-4">
             {comments.list.map(c => (

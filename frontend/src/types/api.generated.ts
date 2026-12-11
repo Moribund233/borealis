@@ -89,6 +89,14 @@ export interface paths {
     /** 删除实验室应用及其磁盘目录（owner） */
     delete: operations["ownerDeleteLabApp"];
   };
+  "/api/admin/lab/comments": {
+    /** 后台实验室气泡评论列表，可按 slug 与关键词筛选 */
+    get: operations["adminListLabComments"];
+  };
+  "/api/admin/lab/comments/{id}": {
+    /** 删除实验室气泡评论（软删除） */
+    delete: operations["adminDeleteLabComment"];
+  };
   "/api/admin/login": {
     /** 管理员登录，返回 access/refresh token */
     post: operations["adminLogin"];
@@ -240,7 +248,7 @@ export interface paths {
     get: operations["listCategories"];
   };
   "/api/comments": {
-    /** 提交评论，默认待审核 */
+    /** 提交评论，立即公开（后台可事后退审） */
     post: operations["createComment"];
   };
   "/api/contribution": {
@@ -250,6 +258,12 @@ export interface paths {
   "/api/lab/apps": {
     /** 实验室应用分页列表，只返回已启用的应用 */
     get: operations["listLabApps"];
+  };
+  "/api/lab/comments": {
+    /** 实验室气泡评论列表，按 slug 取最近 50 条并按时序返回 */
+    get: operations["listLabComments"];
+    /** 提交实验室气泡评论，立即公开；应用未启用时返回 404 */
+    post: operations["createLabComment"];
   };
   "/api/navigation": {
     /** 导航状态（被隐藏的入口 id 列表） */
@@ -505,6 +519,20 @@ export interface components {
       enabled?: null | boolean;
       entry_file?: null | string;
       name?: null | string;
+    };
+    DtoAdminLabCommentItem: {
+      author?: string;
+      content?: string;
+      createdAt?: string;
+      id?: string;
+      slug?: string;
+    };
+    DtoAdminLabCommentPagination: {
+      list?: components["schemas"]["DtoAdminLabCommentItem"][] | null;
+      page?: number;
+      size?: number;
+      /** Format: int64 */
+      total?: number;
     };
     DtoAdminLoginRequest: {
       password: string;
@@ -805,6 +833,11 @@ export interface components {
       email?: string;
       postId: string;
     };
+    DtoCreateLabCommentRequest: {
+      author: string;
+      content: string;
+      slug: string;
+    };
     DtoCreatePostRequest: {
       category_id?: string;
       content?: string;
@@ -868,6 +901,18 @@ export interface components {
       list?: components["schemas"]["DtoLabAppItem"][] | null;
       page?: number;
       size?: number;
+      /** Format: int64 */
+      total?: number;
+    };
+    DtoLabCommentItem: {
+      author?: string;
+      content?: string;
+      createdAt?: string;
+      id?: string;
+      slug?: string;
+    };
+    DtoLabCommentListResult: {
+      list?: components["schemas"]["DtoLabCommentItem"][] | null;
       /** Format: int64 */
       total?: number;
     };
@@ -1166,6 +1211,14 @@ export interface components {
       /** @description 提示信息 */
       message?: string;
     };
+    EnvelopeAdminLabCommentPagination: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoAdminLabCommentPagination"];
+      /** @description 提示信息 */
+      message?: string;
+    };
     EnvelopeAdminLoginResponse: {
       /** @description 业务状态码，0 表示成功 */
       code?: number;
@@ -1315,6 +1368,22 @@ export interface components {
       code?: number;
       /** @description 业务数据 */
       data?: components["schemas"]["DtoLabAppPagination"];
+      /** @description 提示信息 */
+      message?: string;
+    };
+    EnvelopeLabCommentItem: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoLabCommentItem"];
+      /** @description 提示信息 */
+      message?: string;
+    };
+    EnvelopeLabCommentListResult: {
+      /** @description 业务状态码，0 表示成功 */
+      code?: number;
+      /** @description 业务数据 */
+      data?: components["schemas"]["DtoLabCommentListResult"];
       /** @description 提示信息 */
       message?: string;
     };
@@ -2033,6 +2102,48 @@ export interface operations {
       404: {
         content: {
           "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+    };
+  };
+  /** 后台实验室气泡评论列表，可按 slug 与关键词筛选 */
+  adminListLabComments: {
+    parameters: {
+      query?: {
+        slug?: string;
+        search?: string;
+        page?: number;
+        pageSize?: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeAdminLabCommentPagination"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+    };
+  };
+  /** 删除实验室气泡评论（软删除） */
+  adminDeleteLabComment: {
+    parameters: {
+      path: {
+        /** @description 资源 ID */
+        id: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Ack"];
         };
       };
     };
@@ -2970,7 +3081,7 @@ export interface operations {
       };
     };
   };
-  /** 提交评论，默认待审核 */
+  /** 提交评论，立即公开（后台可事后退审） */
   createComment: {
     requestBody?: {
       content: {
@@ -3026,6 +3137,51 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EnvelopeLabAppPagination"];
+        };
+      };
+    };
+  };
+  /** 实验室气泡评论列表，按 slug 取最近 50 条并按时序返回 */
+  listLabComments: {
+    parameters: {
+      query: {
+        /** @description 实验室应用 slug，必填 */
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeLabCommentListResult"];
+        };
+      };
+    };
+  };
+  /** 提交实验室气泡评论，立即公开；应用未启用时返回 404 */
+  createLabComment: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DtoCreateLabCommentRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeLabCommentItem"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
         };
       };
     };

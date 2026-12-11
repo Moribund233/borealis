@@ -82,6 +82,11 @@ export type AdminCommentItem = Strict<S['DtoAdminCommentItem']>;
 export type AdminCommentPagination = Strict<S['DtoAdminCommentPagination']>;
 export type AdminCommentQuery = NonNullable<operations['adminListComments']['parameters']['query']>;
 
+// 实验室气泡评论（与文章评论分开的一张表）
+export type AdminLabCommentItem = Strict<S['DtoAdminLabCommentItem']>;
+export type AdminLabCommentPagination = Strict<S['DtoAdminLabCommentPagination']>;
+export type AdminLabCommentQuery = NonNullable<operations['adminListLabComments']['parameters']['query']>;
+
 // ===== 资源 =====
 
 export type AdminAssetItem = Strict<S['DtoAdminAssetItem']>;

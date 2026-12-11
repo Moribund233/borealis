@@ -42,6 +42,32 @@ func TestCommentService_ListByPostSlug_PublishedPost(t *testing.T) {
 	assert.Equal(t, int64(1), result.Total)
 }
 
+func TestCommentService_Create_IsPublicImmediately(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	testutil.SeedTestDB(t, db)
+
+	postRepo := repository.NewPostRepository(db)
+	commentRepo := repository.NewCommentRepository(db)
+	post, err := postRepo.FindBySlug("rsc-truth")
+	require.NoError(t, err)
+
+	svc := NewCommentService(commentRepo, postRepo)
+	item, err := svc.Create(dto.CreateCommentRequest{
+		PostID:  post.ID,
+		Author:  "new-reader",
+		Content: "刚发的评论",
+	})
+	require.NoError(t, err)
+
+	stored, err := commentRepo.FindByID(item.ID)
+	require.NoError(t, err)
+	assert.True(t, stored.IsApproved, "先发布后审核：新评论应立即可见")
+
+	result, err := svc.ListByPostSlug("rsc-truth")
+	require.NoError(t, err)
+	assert.Len(t, result.List, 1)
+}
+
 func TestCommentService_ListByPostSlug_DraftPostLooksEmpty(t *testing.T) {
 	db := testutil.NewTestDB(t)
 	testutil.SeedTestDB(t, db)

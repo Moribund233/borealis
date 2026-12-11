@@ -50,6 +50,8 @@ export type SearchResult = Strict<S['DtoSearchResult']>;
 export type ContributionDay = Strict<S['DtoContributionDay']>;
 export type ContributionCalendar = Strict<S['DtoContributionCalendar']>;
 export type CommentItem = Strict<S['DtoCommentItem']>;
+export type LabCommentItem = Strict<S['DtoLabCommentItem']>;
+export type LabCommentListResult = Omit<Strict<S['DtoLabCommentListResult']>, 'list'> & { list: LabCommentItem[] };
 export type CommentListResult = Strict<S['DtoCommentListResult']>;
 
 // 实验室应用：公开条目只含渲染必需字段，运维字段在 admin 侧（types/admin.ts）。

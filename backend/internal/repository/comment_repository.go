@@ -37,7 +37,7 @@ func (r *CommentRepository) CountByPostID(postID string) (int64, error) {
 	return count, err
 }
 
-// Create 插入一条评论记录，新评论的审核状态由调用方写入（service 层固定为待审核）。
+// Create 插入一条评论记录，审核状态由调用方写入（service 层固定为已通过）。
 //
 // post_id 指向不存在的文章不会被数据库拦住——外键约束未启用，这里也不做存在性校验。
 func (r *CommentRepository) Create(comment *model.Comment) error {
