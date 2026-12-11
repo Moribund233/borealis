@@ -19,16 +19,23 @@
   var q = new URLSearchParams(location.search);
   applyTheme(q.get('theme') || 'dark', q.get('lang') || 'zh');
 
-  // ---- 画布规格：棋盘 24×24 格，正方形 ----
-  var CANVAS_W = 1;
-  var CANVAS_H = 1;
+  // ---- 画布规格：设计尺寸（像素）----
+  // 这是应用的**原始尺寸**：normal 模式按它 1:1 显示，也是 fill 等比缩放的基准。
+  // 宿主不会去量 iframe 反推它，所以这里是唯一事实来源。
+  // 棋盘 24x24 格，正方形；拉伸会让格子变形
+  var CANVAS_W = 480;
+  var CANVAS_H = 480;
   document.documentElement.style.setProperty('--canvas-w', CANVAS_W);
   document.documentElement.style.setProperty('--canvas-h', CANVAS_H);
 
-  // ---- fill 策略：像素棋盘拉伸会失真，必须等比 ----
-  // 'stretch'（默认）铺满 / 'contain' 等比内接
-  var FILL_MODE = 'contain';
-  if (FILL_MODE === 'contain') document.body.setAttribute('data-fill', 'contain');
+  // ---- fill 策略 ----
+  // true = 等比缩放（不拉伸）；false = 铺满播放器。
+  // 判断标准：拉伸后内容会变形吗？会 -> true。
+  var CONTAIN = true;
+
+  // ---- 上报给宿主的画布规格 ----
+  // width/height 为 0 表示没有固定画面（流式布局），宿主会一直铺满。
+  var CANVAS = { width: CANVAS_W, height: CANVAS_H, contain: CONTAIN };
 
   // ---- 面板数据：操作提示 + 计分板 ----
   var PANEL = {
@@ -76,7 +83,8 @@
     body.innerHTML = html;
   }
 
-  var meta = { panel: PANEL.enabled };
+  // meta 里带上画布规格：宿主据此决定 iframe 里的画面多大。
+  var meta = { panel: PANEL.enabled, width: CANVAS.width, height: CANVAS.height, contain: CANVAS.contain };
   var readyState = null;
   var readyError = null;
 
@@ -114,14 +122,12 @@
       // 宿主在 iframe onLoad 时重发 meta 请求；借此补发可能丢失的 ready。
       if (readyState) window.borealisLab.ready(readyState === 'ready', readyError);
     }
-    else if (d.type === 'borealis:lab-view') {
-      document.body.setAttribute('data-view', d.view === 'fill' ? 'fill' : 'normal');
-    } else if (d.type === 'borealis:lab-panel') {
+    // 视图模式不再下发：normal / fill 由宿主换算成 --fit-w/--fit-h 直接注入，
+    // 应用只需要铺满，不需要也不应该知道当前是哪种模式。
+    else if (d.type === 'borealis:lab-panel') {
       document.body.setAttribute('data-panel', d.open === false ? 'closed' : 'open');
     }
   });
-
-  document.body.setAttribute('data-view', 'normal');
   document.body.setAttribute('data-panel', 'open');
 
   // 先渲染面板，Go 侧启动后才能找到 #score 等节点。

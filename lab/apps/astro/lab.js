@@ -4,10 +4,10 @@
    这个文件只做「与宿主通信」，不含任何应用逻辑与业务样式：
 
      1. 主题同步       query 给初始值 + postMessage 跟随切换
-     2. 画布规格       把 CANVAS_W x CANVAS_H 写进 CSS 变量
+     2. 画布规格       声明设计尺寸与缩放偏好，随 meta 上报给宿主
      3. 面板渲染       把 PANEL 数据画进 #panel（操作提示 + 自定义行）
      4. 状态上报       ready / meta（只是「有没有面板」）
-     5. 视图与显隐     接收 borealis:lab-view / borealis:lab-panel
+     5. 面板显隐      接收 borealis:lab-panel（视图模式由宿主处理，不再下发）
 
    为什么面板由应用画在 iframe 里：面板内容是应用自己的东西（计分板、血量、
    操作提示），宿主既不知道也不该知道。宿主只提供「这块地方」和「开关按钮」。
@@ -26,23 +26,23 @@
   var q = new URLSearchParams(location.search);
   applyTheme(q.get('theme') || 'dark', q.get('lang') || 'zh');
 
-  // ---- 2. 画布规格 ----
-  // 由 labtool new 写入，之后手改即可。宿主完全不参与。
-  var CANVAS_W = 16;
-  var CANVAS_H = 10;
+  // ---- 画布规格：设计尺寸（像素）----
+  // 这是应用的**原始尺寸**：normal 模式按它 1:1 显示，也是 fill 等比缩放的基准。
+  // 宿主不会去量 iframe 反推它，所以这里是唯一事实来源。
+  // 天体模拟画面 16:10；拉伸会破坏天体的圆形轮廓
+  var CANVAS_W = 1120;
+  var CANVAS_H = 700;
   document.documentElement.style.setProperty('--canvas-w', CANVAS_W);
   document.documentElement.style.setProperty('--canvas-h', CANVAS_H);
 
-  // ---- 2b. fill 策略（可选）----
-  // 'stretch'（默认）：fill 时撑满整个可用矩形。适合流式布局、文字阅读类
-  //                    —— 宽度涨了，每行能放更多内容，是收益。
-  // 'contain'        ：fill 时等比放大到最大内接矩形，绝不改变宽高比。
-  //                    适合像素画面、固定棋盘、游戏 —— 拉伸会让画面细节
-  //                    与命中判定一起失真。
-  //
-  // 判断标准：**拉伸后内容会变形吗？** 会 → contain；不会 → stretch。
-  var FILL_MODE = 'contain';
-  if (FILL_MODE === 'contain') document.body.setAttribute('data-fill', 'contain');
+  // ---- fill 策略 ----
+  // true = 等比缩放（不拉伸）；false = 铺满播放器。
+  // 判断标准：拉伸后内容会变形吗？会 -> true。
+  var CONTAIN = true;
+
+  // ---- 上报给宿主的画布规格 ----
+  // width/height 为 0 表示没有固定画面（流式布局），宿主会一直铺满。
+  var CANVAS = { width: CANVAS_W, height: CANVAS_H, contain: CONTAIN };
 
   // ---- 3. 面板数据 ----
   // hints：操作提示（按键 + 说明），固定分段。
@@ -112,10 +112,14 @@
   }
 
   // ---- 4. 宿主桥接 ----
-  var meta = { panel: PANEL.enabled };
+  var meta = { panel: PANEL.enabled, width: CANVAS.width, height: CANVAS.height, contain: CANVAS.contain };
+  var readyState = null;
+  var readyError = null;
 
   window.borealisLab = {
     ready: function (ok, error) {
+      readyState = ok === false ? 'error' : 'ready';
+      readyError = error;
       window.parent.postMessage(
         { type: 'borealis:lab-ready', ok: ok !== false, error: error },
         window.location.origin
@@ -148,15 +152,13 @@
       applyTheme(d.theme, d.locale);
     } else if (d.type === 'borealis:lab-meta-request') {
       window.borealisLab.meta();
-    } else if (d.type === 'borealis:lab-view') {
-      document.body.setAttribute('data-view', d.view === 'fill' ? 'fill' : 'normal');
+      // 宿主在 iframe onLoad 时重发 meta 请求；借此补发可能丢失的 ready。
+      if (readyState) window.borealisLab.ready(readyState === 'ready', readyError);
     } else if (d.type === 'borealis:lab-panel') {
       document.body.setAttribute('data-panel', d.open === false ? 'closed' : 'open');
     }
   });
 
-  // 首屏按 normal 渲染，等宿主通知再切
-  document.body.setAttribute('data-view', q.get('view') === 'fill' ? 'fill' : 'normal');
   document.body.setAttribute('data-panel', 'open');
 
   renderPanel();

@@ -4,10 +4,13 @@
    这个文件只做「与宿主通信」，不含任何应用逻辑与业务样式：
 
      1. 主题同步       query 给初始值 + postMessage 跟随切换
-     2. 画布规格       把 CANVAS_W x CANVAS_H 写进 CSS 变量
+     2. 画布规格       声明设计尺寸与缩放偏好，随 meta 上报给宿主
      3. 面板渲染       把 PANEL 数据画进 #panel（操作提示 + 自定义行）
-     4. 状态上报       ready / meta（只是「有没有面板」）
-     5. 视图与显隐     接收 borealis:lab-view / borealis:lab-panel
+     4. 状态上报       ready / meta（有没有面板 + 画布规格）
+     5. 显隐          接收 borealis:lab-panel
+
+    **视图模式不在这里处理**：normal / fill 的缩放由宿主算完写进 iframe
+    尺寸，应用永远只看到一块定好大小的画布，铺满即可。
 
    为什么面板由应用画在 iframe 里：面板内容是应用自己的东西（计分板、血量、
    操作提示），宿主既不知道也不该知道。宿主只提供「这块地方」和「开关按钮」。
@@ -27,22 +30,29 @@
   applyTheme(q.get('theme') || 'dark', q.get('lang') || 'zh');
 
   // ---- 2. 画布规格 ----
-  // 由 labtool new 写入，之后手改即可。宿主完全不参与。
+  // 由 labtool new 写入，之后手改即可。
+  //
+  // 这是**设计尺寸**（像素），不是容器尺寸：normal 模式按它 1:1 显示，
+  // fill 时也是等比缩放的基准。宿主绝对不会去量 iframe 反推它。
   var CANVAS_W = {{.CanvasW}};
   var CANVAS_H = {{.CanvasH}};
   document.documentElement.style.setProperty('--canvas-w', CANVAS_W);
   document.documentElement.style.setProperty('--canvas-h', CANVAS_H);
 
-  // ---- 2b. fill 策略（可选）----
-  // 'stretch'（默认）：fill 时撑满整个可用矩形。适合流式布局、文字阅读类
-  //                    —— 宽度涨了，每行能放更多内容，是收益。
-  // 'contain'        ：fill 时等比放大到最大内接矩形，绝不改变宽高比。
-  //                    适合像素画面、固定棋盘、游戏 —— 拉伸会让画面细节
-  //                    与命中判定一起失真。
+  // ---- 2b. fill 策略 ----
+  // true ：等比缩放，绝不改变宽高比。适合像素画面、固定棋盘、游戏
+  //        —— 拉伸会让画面细节与命中判定一起失真。
+  // false：铺满播放器，宽高各拉各的。适合流式布局、文字阅读类
+  //        —— 宽度涨了每行能放更多内容，是收益。
   //
-  // 判断标准：**拉伸后内容会变形吗？** 会 → contain；不会 → stretch。
-  var FILL_MODE = 'stretch';
-  if (FILL_MODE === 'contain') document.body.setAttribute('data-fill', 'contain');
+  // 判断标准：**拉伸后内容会变形吗？** 会 → true；不会 → false。
+  var CONTAIN = true;
+
+  // ---- 2c. 报给宿主的画布规格 ----
+  // 宿主拿它算 iframe 尺寸（normal 1:1、fill 等比或铺满）。
+  // 没有固定画面的流式布局（如聊天室）把 CANVAS_W/H 置 0 即可，
+  // 宿主会一直铺满，不做任何缩放。
+  var CANVAS = { width: CANVAS_W, height: CANVAS_H, contain: CONTAIN };
 
   // ---- 3. 面板数据 ----
   // hints：操作提示（按键 + 说明），固定分段。
@@ -101,7 +111,8 @@
   }
 
   // ---- 4. 宿主桥接 ----
-  var meta = { panel: PANEL.enabled };
+  // meta 里带上画布规格：宿主据此决定 iframe 里的画面多大。
+  var meta = { panel: PANEL.enabled, width: CANVAS.width, height: CANVAS.height, contain: CANVAS.contain };
   var readyState = null;
   var readyError = null;
 
@@ -133,6 +144,11 @@
   window.postMessageToParent = function () { window.borealisLab.ready(true); };
 
   // ---- 5. 消息处理 ----
+  //
+  // 注意：**视图模式（normal / fill）不需要应用处理**。
+  // 缩放由宿主完成——它改的是 iframe 的尺寸，应用永远只看到一块已经定好
+  // 大小的画布，只需要铺满。应用侧不再有 data-view 分支，也不必知道
+  // 用户当前选的是哪种模式。
   window.addEventListener('message', function (e) {
     if (e.source !== window.parent || !e.data) return;
     var d = e.data;
@@ -143,15 +159,11 @@
       window.borealisLab.meta();
       // 宿主在 iframe onLoad 时重发 meta 请求；借此补发可能丢失的 ready。
       if (readyState) window.borealisLab.ready(readyState === 'ready', readyError);
-    } else if (d.type === 'borealis:lab-view') {
-      document.body.setAttribute('data-view', d.view === 'fill' ? 'fill' : 'normal');
     } else if (d.type === 'borealis:lab-panel') {
       document.body.setAttribute('data-panel', d.open === false ? 'closed' : 'open');
     }
   });
 
-  // 首屏按 normal 渲染，等宿主通知再切
-  document.body.setAttribute('data-view', q.get('view') === 'fill' ? 'fill' : 'normal');
   document.body.setAttribute('data-panel', 'open');
 
   renderPanel();

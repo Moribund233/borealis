@@ -52,6 +52,19 @@ export default function LabBubbles({ slug }: { slug: string }) {
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  /**
+   * 播放器太矮时整块不显示。
+   *
+   * 旧版只有 max-h 上限、没有下限，实测播放器高 41px 时气泡层只剩 17px，
+   * 却仍渲染出半行字——比不显示更像错误。这种尺寸下用户本来也没法看评论，
+   * 让画面完整更重要。
+   *
+   * 声明在最前面：下面的滚动与渐隐 effect 都要把它写进依赖（它会让这块
+   * DOM 整体卸载重建）。
+   */
+  const [tooShort, setTooShort] = useState(false);
+  /** 始终挂载的包装节点，寿命不受 tooShort 影响。 */
+  const hostRef = useRef<HTMLDivElement>(null);
 
   // 已经排进队列的评论 id。轮询每次都会返回整张列表，靠它只挑出真正新到的。
   const seen = useRef(new Set<string>());
@@ -135,47 +148,110 @@ export default function LabBubbles({ slug }: { slug: string }) {
       top: el.scrollHeight,
       behavior: rows.length > 1 && !reduce ? 'smooth' : 'auto',
     });
-    // 内容没有超出裁剪区时不要加顶部渐隐，否则第一行会被自己糊掉。
-    // 直接写 style 而不是 setState：这只是样式，没必要为它再触发一次渲染。
-    el.style.maskImage = el.scrollHeight > el.clientHeight + 1
-      ? 'linear-gradient(to bottom, transparent, black 28px)'
-      : '';
-  }, [rows]);
+    // tooShort 切换会重建节点，重建后必须重新钉到底，否则会停在顶部。
+  }, [rows, tooShort]);
+
+  /**
+   * 顶部渐隐的开关。
+   *
+   * 判据不是「能不能滚」（二值），而是**最顶上那一行有没有被裁掉**：
+   * 只有半截露在外面时才需要渐隐吃掉它。否则行数刚好放满时，第一行会被
+   * 遮罩糊掉半边，看起来像渲染坏了——实测 5 行长评论就撞上了这个问题。
+   *
+   * 用 ResizeObserver 而不是跟着 rows 算：行高由内容决定（长评论折行），
+   * 而容器高度还会随播放器一起变，两者都不是 rows 能推出来的。
+   */
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const update = () => {
+      const first = [...el.children].find(c => c.tagName === 'DIV') as HTMLElement | undefined;
+      if (!first) {
+        el.style.maskImage = '';
+        return;
+      }
+      // 第一行顶端已被滚出可视区 -> 它必然被裁，需要渐隐。
+      const clipped = first.offsetTop < el.scrollTop - 0.5;
+      el.style.maskImage = clipped
+        ? 'linear-gradient(to bottom, transparent, black 28px)'
+        : '';
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // 依赖里必须带 tooShort：它会让这块 DOM 整体卸载再重建，
+    // 重建后的新节点是空 mask，不重跑就永远没有渐隐。
+  }, [rows, tooShort]);
+
+  /**
+   * 观察**浮层容器**（父级，inset-0 铺满播放器）决定是否可以显示。
+   *
+   * 两个都踩过的坑：
+   *   1. 不能观察被隐藏的元素本身——一旦不渲染它，ref 变 null，ResizeObserver
+   *      失效，隐藏后再也恢复不了；
+   *   2. 也不能观察自己那层 w-fit 包装——它没内容时高度就是 0，于是「判定过矮
+   *      → 不渲染 → 高度仍是 0」自锁。
+   * 所以往上取父元素：浮层是定高盒子，尺寸与内容无关。
+   */
+  useEffect(() => {
+    const el = hostRef.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      // 除 padding 外的可用高度；一行气泡约 26px，低于 44px 连两行都放不下。
+      const cs = getComputedStyle(el);
+      const avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      setTooShort(avail < 44);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <div
-      ref={scrollerRef}
-      // overflow-hidden 而不是 auto：这是纯展示层，鼠标事件都穿透给应用了，
-      // 出现可滚动的观感（滚动条、拖拽）才是错的；程序化 scrollTo 一样有效。
-      className="pointer-events-none flex max-h-[280px] w-[min(20rem,45vw)] flex-col gap-1 overflow-hidden [overflow-anchor:none]"
-    >
-      {rows.length === 0 ? (
-        <div className="text-[11px] text-text-dim/70">{t('lab.commentEmpty')}</div>
-      ) : (
-        rows.map(r => (
-          <div
-            key={r.key}
-            className={
-              'w-fit max-w-full shrink-0 rounded bg-surface-2/75 px-2.5 py-1 text-[13px] leading-snug text-text'
-              + (r.fresh ? ' lab-bubble-in' : '')
-            }
-          >
-            <span className="mr-1.5 font-mono text-[11px] text-cyan/80">{r.item.author}</span>
-            <span className="whitespace-pre-wrap break-words">{r.item.content}</span>
-          </div>
-        ))
-      )}
+    // min-h-0 + w-fit：包装层只包裹气泡本身，宽度由内部气泡决定，
+    // 不会被父级的 items-start 拉成整行。
+    <div ref={hostRef} className="flex min-h-0 w-fit max-w-full flex-col justify-end">
+      {!tooShort && (
+        <div
+          ref={scrollerRef}
+          // overflow-hidden 而不是 auto：这是纯展示层，鼠标事件都穿透给应用了，
+          // 出现可滚动的观感（滚动条、拖拽）才是错的；程序化 scrollTo 一样有效。
+          //
+          // 高度：max-h-[45%] 相对浮层（inset-0 定高，等于播放器内容盒），
+          // 小屏上气泡层最多占播放器高度四成五，不会像固定 280px 那样
+          // 在小屏吃掉四成面积（iPhone SE 改前实测 42% 面积占比）。
+          // 再叠一个 280px 上限，免得大屏上占得太满。
+          className="pointer-events-none flex max-h-[min(280px,45%)] w-[min(20rem,45vw)] flex-col gap-1 overflow-hidden [overflow-anchor:none]"
+        >
+          {rows.length === 0 ? (
+            <div className="text-[11px] text-text-dim/70">{t('lab.commentEmpty')}</div>
+          ) : (
+            rows.map(r => (
+              <div
+                key={r.key}
+                className={
+                  'w-fit max-w-full shrink-0 rounded bg-surface-2/75 px-2.5 py-1 text-[13px] leading-snug text-text'
+                  + (r.fresh ? ' lab-bubble-in' : '')
+                }
+              >
+                <span className="mr-1.5 font-mono text-[11px] text-cyan/80">{r.item.author}</span>
+                <span className="whitespace-pre-wrap break-words">{r.item.content}</span>
+              </div>
+            ))
+          )}
 
-      {/* 关键帧内联在组件里（与 LabLoadingOverlay 同一种做法）：只在气泡入场时
-          用一次，放进 index.css 会变成全站共享样式，反而更难追。 */}
-      <style>{`
-        @keyframes labBubbleIn {
-          from { transform: translateX(-56px); }
-          to   { transform: translateX(0); }
-        }
-        .lab-bubble-in { animation: labBubbleIn .42s cubic-bezier(.22,.9,.25,1) both; }
-        @media (prefers-reduced-motion: reduce) { .lab-bubble-in { animation: none; } }
-      `}</style>
+          {/* 关键帧内联在组件里（与 LabLoadingOverlay 同一种做法）：只在气泡入场时
+              用一次，放进 index.css 会变成全站共享样式，反而更难追。 */}
+          <style>{`
+            @keyframes labBubbleIn {
+              from { transform: translateX(-56px); }
+              to   { transform: translateX(0); }
+            }
+            .lab-bubble-in { animation: labBubbleIn .42s cubic-bezier(.22,.9,.25,1) both; }
+            @media (prefers-reduced-motion: reduce) { .lab-bubble-in { animation: none; } }
+          `}</style>
+        </div>
+      )}
     </div>
   );
 }

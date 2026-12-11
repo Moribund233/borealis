@@ -12,6 +12,7 @@ import NotFound from './NotFound';
 import { useI18n } from '../i18n/LocaleProvider';
 import LabBubbles from '../components/ui/LabBubbles';
 import CommentComposer from '../components/ui/CommentComposer';
+import { computeFrameSize, NO_CANVAS, type CanvasSpec } from '../utils/frameSize';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -64,15 +65,32 @@ const LAB_PANEL_MESSAGE = 'borealis:lab-panel';
 /**
  * 应用 → 宿主的元信息。
  *
- * 只有一件事：本应用有没有面板。宿主据此决定是否显示面板开关按钮。
+ * 两条：有没有面板（决定开关按钮），以及画布规格（决定 iframe 怎么缩放）。
  *
- * 刻意不包含画布尺寸、面板内容、面板样式、任何文案：
- *   - 画布尺寸由应用在自己的文档里声明（CSS 变量 --canvas-w/--canvas-h）；
- *   - 面板里放什么、长什么样，是应用自己的 DOM，宿主不渲染也不翻译。
+ * 画布规格必须在这里上报，而不是让宿主去量 iframe 或猜比例：
+ *   - 量 iframe 量到的是宿主自己给的框，不是应用的**设计尺寸**；
+ *   - 只有应用自己知道画面是 9:16 竖排还是 16:10 横排、像素画面能不能拉伸。
+ *
+ * 缺省（老应用不上报）按「无固定比例 + 可拉伸」处理，行为与改造前一致。
  */
 interface LabMeta {
   /** 本应用是否有面板。缺省 false（不显示开关）。 */
   panel?: boolean;
+  /**
+   * 基准画布尺寸（设计尺寸，像素）。
+   *
+   * normal 模式按它 1:1 显示，也是 fill 时等比缩放的基准。
+   * 两个值都为 0/缺省表示应用没有固定画面（流式布局，如聊天室）。
+   */
+  width?: number;
+  height?: number;
+  /**
+   * fill 是否等比缩放。true = 等比（不拉伸），false/缺省 = 铺满可拉伸。
+   *
+   * 由应用决定而非宿主：只有应用知道拉伸会不会让画面失真
+   * （像素棋盘会，文字流不会）。
+   */
+  contain?: boolean;
 }
 
 /** 当前生效的主题快照，供 iframe 初始化与后续变更使用。 */
@@ -120,11 +138,14 @@ export default function LabApp() {
    * 初值每次重载都重置，否则点「重载」后旧的 ready 会让加载动画直接不出现。
    */
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  // 应用上报的画布规格。重载时清空，避免用旧应用的尺寸去排新应用。
+  const [canvas, setCanvas] = useState<CanvasSpec>(NO_CANVAS);
 
   // 重载时把状态拉回 loading，并清空应用上报的元信息。
   useEffect(() => {
     setStatus('loading');
     setHasPanel(false);
+    setCanvas(NO_CANVAS);
     setBubblesVisible(true);
   }, [reloadKey, slug]);
 
@@ -146,10 +167,18 @@ export default function LabApp() {
         // 否则遮罩会一直转下去，把「启动失败」伪装成「还在加载」。
         setStatus(data.ok === false ? 'error' : 'ready');
       } else if (data.type === LAB_META_MESSAGE) {
-        // 只关心「有没有面板」。面板内容宿主不认识也不需要认识。
-        if (typeof (data as Partial<LabMeta>).panel === 'boolean') {
-          setHasPanel((data as Partial<LabMeta>).panel!);
-        }
+        // 面板开关：宿主只需要知道有没有。面板内容是应用自己的 DOM。
+        if (typeof data.panel === 'boolean') setHasPanel(data.panel);
+        // 画布规格：宿主拿它算 iframe 尺寸。只接受正整数，脏值一律当「未上报」，
+        // 否则会算出 NaN 宽度让整个播放器塌掉。
+        const w = Number(data.width);
+        const h = Number(data.height);
+        const okDim = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0;
+        setCanvas({
+          width: okDim ? w : 0,
+          height: okDim ? h : 0,
+          contain: data.contain === true,
+        });
       }
     };
     window.addEventListener('message', onMessage);
@@ -253,7 +282,12 @@ export default function LabApp() {
           exit={{ opacity: 0, x: -32 }}
           transition={{ duration: 0.3 }}
           // 左下角、贴底：消息贴着输入条往上走，和直播评论同一套阅读方向。
-          className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-h-[calc(100%-1.5rem)] flex-col justify-end"
+          //
+          // 用 inset-0 + 内部 mt-auto 而不是 bottom-3+h-[calc()]：百分比高度
+          // 需要「有确定高度的父级」，而这层挂在 flex-1 h-0 的容器里，
+          // calc(100% - 1.5rem) 会算成负值让子元素塌成 0（实测 host 变 0×0）。
+          // 铺满父级再靠 padding 收边，尺寸就永远有参照。
+          className="pointer-events-none absolute inset-0 z-20 flex flex-col items-start justify-end p-3"
         >
           {/* key 跟随 slug：切应用时组件不重挂，见过的评论 id 会残留。 */}
           <LabBubbles key={slug} slug={slug ?? ''} />
@@ -383,6 +417,9 @@ export default function LabApp() {
             name={app.name}
             status={status}
             postTheme={postTheme}
+            // 全屏模式下播放器本身就是整块空间，按 fill 处理。
+            view="fill"
+            canvas={canvas}
             className="flex-1 h-0 min-h-0"
             overlay={bubbleOverlay}
           />
@@ -404,6 +441,8 @@ export default function LabApp() {
           name={app.name}
           status={status}
           postTheme={postTheme}
+          view={view}
+          canvas={canvas}
           className="flex-1 h-0 min-h-0"
           overlay={bubbleOverlay}
         />
@@ -426,19 +465,24 @@ export default function LabApp() {
 }
 
 /**
- * 内层视口 = 示意图里的第二层。
+ * 播放器 = 宿主的一块确定尺寸的区域。
  *
- * **这一层在两种模式下是同一块、同一尺寸的区域**，位于应用描述下方，
- * 铺满第一层剩余空间。它只是一块空盒子：iframe 铺满它，然后**应用自己在
- * 文档内部完成全部排版**——画布多大、什么比例、面板在哪，宿主一概不管。
+ * 三层结构，各管一件事：
  *
- * 为什么把排版交还给应用：
- *   - 宿主不知道每个应用该长什么样（聊天 9:16、游戏 16:10、还有个竖向列表）；
- *   - 面板里放什么是应用自己的事（doom 是血量弹药，snake 是计分板，
- *     聊天室可能干脆没有面板），宿主既渲染不了也翻译不了；
- *   - 所以能让宿主"猜"的地方越少越好：宿主只给一块方块和两个状态，
- *     应用用它自己的 CSS 决定一切。这也是模板把 --canvas-w/--canvas-h
- *     和 #panel 都放在应用侧的原因。
+ *   1. `#lab-player`   宿主画的播放器外框。**两种模式下边框恒定**，
+ *                      fill 时也不消失——它就是播放器的边界。
+ *   2. iframe          永远铺满播放器，两种模式尺寸一致。
+ *   3. 应用文档内部的 #stage 才是按设计尺寸缩放的那块「画面」。
+ *
+ * 为什么 iframe 不再跟着画面缩放：
+ *   面板（计分板 / 血量）是应用画在**播放器区域右上角**的浮层，不是画面的一
+ *   部分。如果 iframe 只有画面那么大，面板就只能挤在画面里面——normal 模式
+ *   下它紧贴着 480×480 的画布，看起来像画面的一部分，和 fill 的浮层观感完全
+ *   不同。把 iframe 拉满、只让里面的 #stage 缩放，面板就在两种模式下都浮在
+ *   同一个位置。
+ *
+ * 缩放量通过 CSS 变量 `--fit-w/--fit-h` 下发给应用：宿主算好尺寸，应用只负责
+ * 把它用在自己的画面上。应用仍然不需要认识 normal / fill。
  */
 function LabViewport({
   frameRef,
@@ -447,6 +491,8 @@ function LabViewport({
   name,
   status,
   postTheme,
+  view,
+  canvas,
   className,
   overlay,
 }: {
@@ -456,25 +502,100 @@ function LabViewport({
   name: string;
   status: 'loading' | 'ready' | 'error';
   postTheme: () => void;
+  /** 当前视图模式，只用于决定画面尺寸（fullscreen 按 fill 处理）。 */
+  view: ViewMode;
+  /** 应用上报的画布规格。 */
+  canvas: CanvasSpec;
   className?: string;
   /** 附着在应用视口内的浮层，不覆盖面包屑/描述等应用详情。 */
   overlay?: React.ReactNode;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+
+  // 观察播放器可用尺寸。不用 100% + aspect-ratio 让 CSS 自己算：
+  // 「装不下才缩小」这条规则 CSS 表达不了（min(1, ...) 对尺寸不成立）。
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(entries => {
+      const r = entries[0]?.contentRect;
+      if (r) setBox({ w: Math.floor(r.width), h: Math.floor(r.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const frameSize = computeFrameSize(view === 'normal' ? 'normal' : 'fill', canvas, box);
+
+  /**
+   * 把画面尺寸推给应用。
+   *
+   * 写成 CSS 变量而不是 postMessage：样式必须跟着一起变，走消息会有一帧
+   * 不同步（画面先按旧尺寸闪一下）。同源 iframe 直接操作它的 document
+   * 是最短路径，也不必新增一条协议。
+   *
+   * 会先扣掉应用 `#stage` 自己的内边距：宿主是按播放器的完整内容盒算的，
+   * 应用若留了 padding，`--fit-h` 就大于实际可用高度，画面被 `max-height`
+   * 压回后宽度不跟着变，比例就失真了（chat 手机竖屏实测 0.5625 → 0.591）。
+   * 扣掉之后，应用侧写不写 padding 都不影响最终比例。
+   */
+  useEffect(() => {
+    const win = frameRef.current?.contentWindow;
+    if (!win) return;
+    const apply = () => {
+      try {
+        const doc = win.document;
+        if (!doc?.documentElement) return;
+
+        let slackW = 0;
+        let slackH = 0;
+        const stage = doc.getElementById('stage');
+        if (stage) {
+          const cs = win.getComputedStyle(stage);
+          slackW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+          slackH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        }
+
+        const px = (v: number | string, slack: number) => {
+          if (typeof v !== 'number') return String(v);
+          // 扣完至少留 1px，避免算出 0 或负数让画面整个塌掉。
+          return `${Math.max(1, Math.floor(v - slack))}px`;
+        };
+        doc.documentElement.style.setProperty('--fit-w', px(frameSize.width, slackW));
+        doc.documentElement.style.setProperty('--fit-h', px(frameSize.height, slackH));
+      } catch {
+        // 跨源或文档尚未就绪：下一轮 ready 会再推一次。
+      }
+    };
+    apply();
+    // iframe 刚挂载时 document 可能还没建好，等一帧再试一次。
+    const t = window.setTimeout(apply, 120);
+    return () => window.clearTimeout(t);
+  }, [frameSize.width, frameSize.height, frameRef, reloadKey, status]);
+
   return (
     <div className={`relative w-full min-h-0 ${className || ''}`}>
-      <iframe
-        ref={frameRef}
-        key={reloadKey}
-        src={src}
-        title={name}
-        // 背景必须透明，否则宿主实色会盖住应用，透明效果看不见。
-        className="w-full h-full bg-transparent block"
-        // 圆角与边框由应用自己画（它的画布盒自带），宿主不加：
-        // 加了就会在 fill 模式下多出一圈不该有的边框。
-        // allow-same-origin 是必须的：没有它 origin 变 null，应用 fetch 不到自己的 wasm。
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-        onLoad={postTheme}
-      />
+      {/* 播放器外框：边框恒定，切模式不移除。 */}
+      <div
+        ref={boxRef}
+        id="lab-player"
+        className="absolute inset-0 overflow-hidden rounded-lg border border-border bg-surface-2/20"
+      >
+        <iframe
+          ref={frameRef}
+          key={reloadKey}
+          src={src}
+          title={name}
+          // 背景必须透明，否则宿主实色会盖住应用，透明效果看不见。
+          // 尺寸恒为铺满：画面缩放在应用内部由 --fit-w/--fit-h 决定，
+          // 面板因此始终浮在播放器右上角。
+          className="block h-full w-full bg-transparent"
+          // allow-same-origin 是必须的：没有它 origin 变 null，应用 fetch 不到自己的 wasm。
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          onLoad={postTheme}
+        />
+      </div>
       {/* 加载遮罩：盖住 iframe 直到应用上报 ready，避免露出空白。 */}
       {status === 'loading' && <LabLoadingOverlay appName={name} />}
       {overlay}

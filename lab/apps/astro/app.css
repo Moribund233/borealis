@@ -14,8 +14,7 @@
    - **背景透明**：文档底层必须 transparent，否则宿主的壁纸透不过来。
    - **不写 color-scheme: dark/light**：它会给根元素铺一层不透明默认画布，
      且 getComputedStyle 查不出来，只能靠肉眼对比渲染结果。
-   - **画布内接必须用 cqh**：`aspect-ratio + max-height` 只在 replaced element
-     上成立，套在普通 div 上 max-height 不会反推宽度，比例被静默忽略。
+   - **不自己算画布比例**：宿主已经把 iframe 调成最终尺寸，这里铺满即可。
    ========================================================================== */
 
 /* ---- 1. 主题变量 ---- */
@@ -65,62 +64,55 @@ body {
   transition: color .2s ease;
 }
 
-/* ---- 2. 画布层 ----
-   宿主只给第二层一块空盒子，这里决定画布在盒子里多大。
-   画布规格由 16:10 决定（`labtool new <name> W:H` 生成）。
-   ---------------------------------------------------------------------------- */
+/* ---- 2. 画面层 ----
 
-/* 画布规格：改成别的比例就改这两个值，别去量 iframe。 */
+   **应用不认识 normal / fill。**
+
+   宿主算好画面该多大，写成 CSS 变量 --fit-w / --fit-h 注入本文件。
+   应用要做的只有一件事：把 #stage 摆成那个尺寸并居中。
+
+   为什么画面尺寸由宿主算：normal / fill 的差别（原始尺寸、等比、拉伸）
+   是宿主那边的策略，分散到每个应用各写一遍必然不一致，也没法和播放器
+   边框配合。
+
+   注意 iframe 本身**始终铺满播放器**：面板是浮在播放器右上角的，不是画面
+   的一部分。只有 #stage（画面）跟着 --fit-w/--fit-h 缩放，面板才能像 fill
+   模式那样稳定贴在同一处。
+
+   边框与圆角由宿主的播放器外框 #lab-player 负责，这里不再自己画。 */
 :root {
-  --canvas-w: 16;
-  --canvas-h: 10;
+  --canvas-w: 1120;
+  --canvas-h: 700;
+  /* 兜底：宿主还没注入时先铺满，避免首帧塌成 0。 */
+  --fit-w: 100%;
+  --fit-h: 100%;
 }
 
-/* 舞台：铺满宿主给的盒子。container-type 让 cqh 有参照。 */
+/* 舞台：铺满 iframe，只负责把画面居中摆好。 */
 #stage {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: stretch;
-  justify-content: center;
-  padding: 10px;
-  container-type: size;
-}
-
-/* 画布区：吃掉全部可用空间，内部负责居中。
-   height:100% 不能省——在 align-items:center 下少了它高度会塌成 0，
-   cqh 参照到 0，画布缩成 2px。 */
-#canvas-area {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  display: flex;
   align-items: center;
   justify-content: center;
-  container-type: size;
 }
 
-/* 画布盒：按画布规格内接。宽度上限取「可用宽度」与「可用高度 × 比例」
-   的较小者，两种约束取小，任何形状的盒子下都不溢出也不塌缩。 */
+/* 画面：尺寸完全由宿主给的 --fit-w/--fit-h 决定。 */
+#canvas-area {
+  width: var(--fit-w);
+  height: var(--fit-h);
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 0 auto;
+}
+
 #canvas-wrap {
   position: relative;
-  width: min(100%, calc(100cqh * var(--canvas-w) / var(--canvas-h)));
-  aspect-ratio: var(--canvas-w) / var(--canvas-h);
-  border: 1px solid var(--lab-border);
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: transparent;
 }
-
-/* 应用根节点：铺满画布盒，Go 侧往这里画「画面」。 */
-#app {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  padding: 0;
-}
-
 /* ---- 3. 面板层 ----
    这是宿主提供的**浮动面板区域**：操作提示与自定义内容（计分板/HUD）都放这里。
    normal 与 fill 下位置完全一致，只是画布在它下面怎么摆不同。
@@ -185,42 +177,15 @@ body {
 .hint-row span { color: var(--lab-text-dim); text-align: right; }
 
 /* ---- 4. 视图模式 ----
-   只改「同一个盒子里怎么摆」，盒子本身尺寸不变。
 
-   fill 下有两种策略，由应用自己选（不是宿主决定）：
+   应用不需要处理视图模式了。
 
-   | 策略 | 适用 | 效果 |
-   |---|---|---|
-   | 铺满（默认） | 流式布局、文字阅读类 | 撑满最大矩形，宽度涨了内容也跟着受益 |
-   | 等比（`data-fill="contain"`） | 像素画面、固定棋盘、游戏 | 缩放到最大内接矩形，宽高比不变 |
+   normal / fill 由宿主换算成 iframe 的实际像素尺寸：
+     normal — 按设计尺寸 1:1（装不下才等比缩小）
+     fill   — 铺满播放器；CONTAIN=true 时等比取最大内接矩形
 
-   为什么默认铺满：聊天室这种竖向阅读界面，normal 是 9:16 竖排、fill 扩展
-   宽度是**收益**（每行能放更多内容），强行等比反而把两侧空着浪费掉。
-
-   为什么需要等比选项：棋盘/像素画这类一旦变形，画面细节与命中判定一起失真，
-   那是坏效果不是特性。 */
-
-/* 默认：铺满 */
-body[data-view="fill"] #stage { padding: 0; }
-body[data-view="fill"] #canvas-wrap {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-}
-body[data-view="fill"] #app { padding: 0; }
-
-/* 等比：仍用 cqh 内接公式（宽度上限取「可用宽」与「可用高 × 比例」的较小者），
-   只是去掉留白与边框，于是结果是「可用空间内的最大内接矩形」。
-   用法：body 上加 data-fill="contain"。 */
-body[data-view="fill"][data-fill="contain"] #canvas-wrap {
-  width: min(100%, calc(100cqh * var(--canvas-w) / var(--canvas-h)));
-  height: auto;
-  aspect-ratio: var(--canvas-w) / var(--canvas-h);
-}
-
-/* 面板被宿主关掉时整块收起（display 而非 visibility：不占位） */
+   宿主的播放器外框 #lab-player 在两种模式下边框恒定，所以这里不再
+   自己画 #canvas-wrap 的边框——叠起来就是双线。 */
 body[data-panel="closed"] #panel { display: none; }
 
 /* ---- 5. 通用组件 ---- */
