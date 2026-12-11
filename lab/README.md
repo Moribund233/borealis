@@ -9,6 +9,7 @@ lab/
 │   ├── main.go.tmpl
 │   └── index.html.tmpl
 ├── apps/
+│   ├── astro/          天体物理模拟：史瓦西/Kerr 黑洞 + 中子星（WebGL 零测地线积分）
 │   ├── chat/           匿名实时聊天室
 │   ├── doom/           伪 3D 光线投射射击
 │   ├── hello/          最小示例，用来验证整条链路

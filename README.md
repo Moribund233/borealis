@@ -131,6 +131,12 @@ Limits (per connection): 32 KiB message size, 64 connections per room,
 
 - **`hello`** — minimal smoke test that the whole path works (wasm boots,
   iframe loads, Go can drive the DOM).
+- **`astro`** — 天体物理模拟：WebGL real-time null-geodesic integrator. Panel switches
+  between Schwarzschild black hole, Kerr black hole (weak-field Lense-Thirring frame
+  dragging + spin-dependent ISCO) and a neutron star (surface at 1.7Rs instead of a
+  horizon). An optional second black hole superposes a second Schwarzschild deflection
+  to show mutual lensing and double shadows. Lensing, photon ring and Doppler-shifted
+  accretion disk are computed per pixel, not faked. Drag to orbit, wheel to zoom.
 - **`chat`** — anonymous real-time chat. No database, no history: a new visitor
   sees nothing that was said before, and the room vanishes with the last
   connection. Identity is a client-generated random 4-hex ID, shown as
