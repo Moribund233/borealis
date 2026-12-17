@@ -12,6 +12,7 @@ import Breadcrumb from '../components/ui/Breadcrumb';
 import Tag from '../components/ui/Tag';
 import { useI18n } from '../i18n/LocaleProvider';
 import { guestAuthor } from '../utils/identity';
+import type { CommentItem } from '../types';
 
 const fadeUp = {
   initial: { opacity: 0, y: 10 },
@@ -149,10 +150,13 @@ export default function Article() {
 
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
+  // 正在回复哪条评论；为空时提交的是顶层评论。
+  const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null);
   const submitComment = useMutation({
-    mutationFn: (content: string) => createComment(post?.id ?? '', guestAuthor(), content),
+    mutationFn: (content: string) => createComment(post?.id ?? '', guestAuthor(), content, replyTo?.id),
     onSuccess: () => {
       setDraft('');
+      setReplyTo(null);
       setNotice(t('article.commentSent'));
       // 先发布后审核：提交后立刻重新取公开列表，让新评论马上出现。
       queryClient.invalidateQueries({ queryKey: ['post-comments', slug] });
@@ -197,6 +201,38 @@ export default function Article() {
   }
 
   const author = site?.author;
+
+  // 楼中楼只有一层：开放列表里 parentId 恒指向顶层评论。父评论被删掉的回复
+  // 没有宿主可挂，按顶层展示，免得永远藏在没人看得见的楼层里。
+  const commentList = comments?.list ?? [];
+  const commentById = new Map(commentList.map(c => [c.id, c]));
+  const rootComments = commentList.filter(c => !c.parentId || !commentById.has(c.parentId));
+  const repliesOf = (parentId: string) => commentList.filter(c => c.parentId === parentId);
+
+  const renderComment = (c: CommentItem, nested: boolean) => (
+    <div className="bg-surface-2 border border-border rounded-lg p-4">
+      <div className="flex items-center gap-2 mb-2 flex-wrap">
+        <span className="text-xs text-cyan font-bold">{c.author}</span>
+        {c.isWebmaster && (
+          <span className="rounded border border-purple/30 bg-purple/10 px-1.5 py-0.5 text-[10px] text-purple">
+            {t('article.webmaster')}
+          </span>
+        )}
+        {nested && c.replyTo && (
+          <span className="text-[10px] text-text-dim">{t('article.replyingTo', { name: c.replyTo })}</span>
+        )}
+        <span className="text-[10px] text-text-dim">{c.createdAt}</span>
+        <button
+          type="button"
+          onClick={() => setReplyTo({ id: c.id, author: c.author })}
+          className="ml-auto cursor-pointer text-[10px] text-text-dim transition-colors hover:text-cyan"
+        >
+          {t('article.reply')}
+        </button>
+      </div>
+      <div className="whitespace-pre-wrap break-words text-sm text-text-dim">{c.content}</div>
+    </div>
+  );
 
   return (
     <motion.div variants={{ animate: { transition: { staggerChildren: 0.1 } } }} initial="initial" animate="animate">
@@ -310,6 +346,18 @@ export default function Article() {
           <span className="text-purple">{'//'}</span>Comments ({comments?.total ?? 0})
         </h3>
         <div className="bg-surface-2 border border-border rounded-lg p-4 mb-5">
+          {replyTo && (
+            <div className="mb-2 flex items-center gap-2 text-[11px] text-cyan">
+              <span>{t('article.replyingTo', { name: replyTo.author })}</span>
+              <button
+                type="button"
+                onClick={() => setReplyTo(null)}
+                className="cursor-pointer text-text-dim transition-colors hover:text-text"
+              >
+                {t('article.cancelReply')}
+              </button>
+            </div>
+          )}
           <textarea
             value={draft}
             onChange={e => { setDraft(e.target.value); setNotice(''); }}
@@ -333,13 +381,14 @@ export default function Article() {
         </div>
         {comments && comments.list.length > 0 ? (
           <div className="space-y-4">
-            {comments.list.map(c => (
-              <div key={c.id} className="bg-surface-2 border border-border rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs text-cyan font-bold">{c.author}</span>
-                  <span className="text-[10px] text-text-dim">{c.createdAt}</span>
-                </div>
-                <div className="text-sm text-text-dim">{c.content}</div>
+            {rootComments.map(c => (
+              <div key={c.id} className="space-y-3">
+                {renderComment(c, false)}
+                {repliesOf(c.id).length > 0 && (
+                  <div className="ml-4 space-y-2 border-l-2 border-cyan/20 pl-4 sm:ml-6">
+                    {repliesOf(c.id).map(r => renderComment(r, true))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

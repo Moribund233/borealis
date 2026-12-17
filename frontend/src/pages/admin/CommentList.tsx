@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Trash2 } from 'lucide-react';
 import {
   fetchAdminComments, fetchAdminLabComments,
-  approveAdminComment, rejectAdminComment, deleteAdminComment, deleteAdminLabComment,
+  approveAdminComment, rejectAdminComment, replyAdminComment,
+  deleteAdminComment, deleteAdminLabComment,
 } from '../../services/adminApi';
 import type { AdminCommentItem, AdminLabCommentItem } from '../../types/admin';
 import { useListQuery } from '../../hooks/useListQuery';
@@ -22,6 +23,8 @@ export default function CommentList() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [source, setSource] = useState<Source>('posts');
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
 
   const {
     data, loading, isError, error, refetch, page, setPage, totalPages,
@@ -57,6 +60,14 @@ export default function CommentList() {
   const handleDelete = async (row: Row) => {
     if (row.source === 'posts') await deleteAdminComment(row.id);
     else await deleteAdminLabComment(row.id);
+    invalidate();
+  };
+
+  const handleReply = async (id: string) => {
+    if (!replyDraft.trim()) return;
+    await replyAdminComment(id, replyDraft.trim());
+    setReplyingTo(null);
+    setReplyDraft('');
     invalidate();
   };
 
@@ -100,7 +111,7 @@ export default function CommentList() {
                 <th className="w-40 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('nav.articles')}</th>
                 <th className="w-24 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.status')}</th>
                 <th className="w-28 px-3.5 py-2.5 text-left font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.date')}</th>
-                <th className="w-32 px-3.5 py-2.5 text-right font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.actions')}</th>
+                <th className="w-48 px-3.5 py-2.5 text-right font-normal uppercase tracking-wider text-text-dim label-meta">{t('label.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -112,7 +123,8 @@ export default function CommentList() {
                 <tr><td colSpan={6} className="py-12 text-center text-sm text-text-dim">{t('empty.comments')}</td></tr>
               ) : (
                 data?.list.map(row => (
-                  <tr key={row.id} className="border-b border-border/50 transition-colors hover:bg-cyan/[0.03]">
+                  <Fragment key={row.id}>
+                  <tr className="border-b border-border/50 transition-colors hover:bg-cyan/[0.03]">
                     <td className="px-3.5 py-3 align-middle">
                       <div className="text-sm text-text">{row.author}</div>
                       {row.source === 'posts' && (
@@ -138,7 +150,15 @@ export default function CommentList() {
                     </td>
                     <td className="px-3.5 py-3 align-middle text-sm text-text-dim">{row.createdAt}</td>
                     <td className="px-3.5 py-3 text-right align-middle">
-                      <div className="flex justify-end gap-1">
+                      <div className="flex justify-end gap-1 whitespace-nowrap">
+                        {row.source === 'posts' && (
+                          <button
+                            onClick={() => { setReplyingTo(replyingTo === row.id ? null : row.id); setReplyDraft(''); }}
+                            className="cursor-pointer rounded border border-border bg-surface-3 px-2 py-1 font-mono text-[10px] text-text-dim transition-all hover:border-cyan hover:text-cyan"
+                          >
+                            {t('action.reply')}
+                          </button>
+                        )}
                         {row.source === 'posts' && !row.isApproved && (
                           <button
                             onClick={() => handleApprove(row.id)}
@@ -164,6 +184,36 @@ export default function CommentList() {
                       </div>
                     </td>
                   </tr>
+                  {row.source === 'posts' && replyingTo === row.id && (
+                    <tr className="border-b border-border/50 bg-surface-3/40">
+                      <td colSpan={6} className="px-3.5 py-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={replyDraft}
+                            onChange={e => setReplyDraft(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') void handleReply(row.id); }}
+                            maxLength={10000}
+                            placeholder={t('article.replyingTo', { name: row.author })}
+                            className="min-w-0 flex-1 rounded border border-border bg-surface-2 px-2 py-1.5 text-xs text-text placeholder:text-text-dim focus:border-cyan/50 focus:outline-none"
+                          />
+                          <button
+                            onClick={() => void handleReply(row.id)}
+                            disabled={!replyDraft.trim()}
+                            className="cursor-pointer rounded border border-cyan/40 px-2 py-1 font-mono text-[10px] text-cyan hover:bg-cyan/10 disabled:opacity-40"
+                          >
+                            {t('action.reply')}
+                          </button>
+                          <button
+                            onClick={() => { setReplyingTo(null); setReplyDraft(''); }}
+                            className="cursor-pointer rounded border border-border px-2 py-1 font-mono text-[10px] text-text-dim hover:text-text"
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))
               )}
             </tbody>

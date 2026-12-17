@@ -87,6 +87,19 @@ func (s *CommentService) Create(req dto.CreateCommentRequest) (*dto.CommentItem,
 		Content:    req.Content,
 		IsApproved: true,
 	}
+	if req.ParentID != "" {
+		parent, err := s.commentRepo.FindByID(req.ParentID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, fmt.Errorf("parent comment not found")
+			}
+			return nil, err
+		}
+		if !parent.IsApproved || parent.PostID != req.PostID {
+			return nil, fmt.Errorf("parent comment not found")
+		}
+		comment.ParentID, comment.ReplyTo = replyTarget(parent)
+	}
 
 	if err := s.commentRepo.Create(comment); err != nil {
 		return nil, err
@@ -98,12 +111,25 @@ func (s *CommentService) Create(req dto.CreateCommentRequest) (*dto.CommentItem,
 
 func toCommentItem(c *model.Comment) dto.CommentItem {
 	return dto.CommentItem{
-		ID:        c.ID,
-		PostID:    c.PostID,
-		Author:    c.Author,
-		Content:   c.Content,
-		CreatedAt: c.CreatedAt.Format("2006-01-02 15:04:05"),
+		ID:          c.ID,
+		PostID:      c.PostID,
+		Author:      c.Author,
+		Content:     c.Content,
+		CreatedAt:   c.CreatedAt.Format("2006-01-02 15:04:05"),
+		ParentID:    c.ParentID,
+		ReplyTo:     c.ReplyTo,
+		IsWebmaster: c.IsWebmaster,
 	}
+}
+
+// replyTarget 把回复目标压平成一层楼中楼：rootID 恒指向顶层评论，
+// replyTo 保留真正被回复者的昵称。回复顶层评论时两者都取目标自身。
+func replyTarget(target *model.Comment) (rootID, replyTo string) {
+	rootID = target.ID
+	if target.ParentID != "" {
+		rootID = target.ParentID
+	}
+	return rootID, target.Author
 }
 
 // AdminCommentService 处理管理员评论管理业务逻辑。
@@ -151,14 +177,15 @@ func (s *AdminCommentService) List(req dto.AdminCommentListRequest) (*dto.AdminC
 			postTitle = post.Title
 		}
 		items = append(items, dto.AdminCommentItem{
-			ID:         c.ID,
-			PostID:     c.PostID,
-			PostTitle:  postTitle,
-			Author:     c.Author,
-			Email:      c.Email,
-			Content:    c.Content,
-			IsApproved: c.IsApproved,
-			CreatedAt:  c.CreatedAt.Format("2006-01-02 15:04:05"),
+			ID:          c.ID,
+			PostID:      c.PostID,
+			PostTitle:   postTitle,
+			Author:      c.Author,
+			Email:       c.Email,
+			Content:     c.Content,
+			IsApproved:  c.IsApproved,
+			CreatedAt:   c.CreatedAt.Format("2006-01-02 15:04:05"),
+			IsWebmaster: c.IsWebmaster,
 		})
 	}
 
@@ -192,6 +219,37 @@ func (s *AdminCommentService) Reject(id string) error {
 // id 不存在时返回 nil，调用方无法区分是否真的删掉了。
 func (s *AdminCommentService) Delete(id string) error {
 	return s.commentRepo.Delete(id)
+}
+
+// Reply 以站长身份回复一条评论，返回可立即展示的公开评论条目。
+//
+// 作者取认证用户的用户名，is_webmaster 由服务端固定写入，客户端无法伪造。
+// 回复关系与访客回复走同一套压平规则，因此楼中楼永远只有一层。
+func (s *AdminCommentService) Reply(commentID, author, content string) (*dto.CommentItem, error) {
+	target, err := s.commentRepo.FindByID(commentID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("comment not found")
+		}
+		return nil, err
+	}
+
+	rootID, replyTo := replyTarget(target)
+	comment := &model.Comment{
+		PostID:      target.PostID,
+		Author:      author,
+		Content:     content,
+		IsApproved:  true,
+		IsWebmaster: true,
+		ParentID:    rootID,
+		ReplyTo:     replyTo,
+	}
+	if err := s.commentRepo.Create(comment); err != nil {
+		return nil, err
+	}
+
+	item := toCommentItem(comment)
+	return &item, nil
 }
 
 // CountPending 返回尚未审核的评论总数，用于仪表盘待办提示。

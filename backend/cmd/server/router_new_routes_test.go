@@ -17,6 +17,7 @@ func TestRouter_EditorCanReachNewContentRoutes(t *testing.T) {
 
 	cases := []struct{ method, path string }{
 		{http.MethodPost, "/api/admin/comments/whatever/reject"},
+		{http.MethodPost, "/api/admin/comments/whatever/reply"},
 		{http.MethodGet, "/api/admin/assets/whatever/refs"},
 	}
 

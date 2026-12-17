@@ -205,10 +205,13 @@ func (s *AdminBackupService) ExportData() (*dto.ExportData, error) {
 		}
 		for _, c := range comments {
 			export.Comments = append(export.Comments, dto.CommentExport{
-				PostID:     c.PostID,
-				Author:     c.Author,
-				Content:    c.Content,
-				IsApproved: c.IsApproved,
+				PostID:      c.PostID,
+				Author:      c.Author,
+				Content:     c.Content,
+				IsApproved:  c.IsApproved,
+				ParentID:    c.ParentID,
+				ReplyTo:     c.ReplyTo,
+				IsWebmaster: c.IsWebmaster,
 			})
 		}
 	}

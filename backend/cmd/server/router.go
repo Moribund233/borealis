@@ -244,6 +244,7 @@ func buildRouter(cfg *config.Config, db *gorm.DB) (*gin.Engine, error) {
 			admin.POST("/comments/:id/approve", adminCommentHandler.Approve)
 			admin.POST("/comments/:id/reject", adminCommentHandler.Reject)
 			admin.DELETE("/comments/:id", adminCommentHandler.Delete)
+			admin.POST("/comments/:id/reply", adminCommentHandler.Reply)
 
 			// 实验室应用的日常运维：列表与启停。上传/删除见下方 owner 分组。
 			admin.GET("/lab/apps", adminLabHandler.List)

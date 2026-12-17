@@ -1,8 +1,11 @@
 package handler
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/molder/borealis/internal/dto"
+	"github.com/molder/borealis/internal/middleware"
 	"github.com/molder/borealis/internal/service"
 	"github.com/molder/borealis/pkg/response"
 )
@@ -70,4 +73,28 @@ func (h *AdminCommentHandler) Delete(c *gin.Context) {
 		return
 	}
 	response.OKWithMessage(c, "comment deleted", nil)
+}
+
+// Reply 以站长身份回复评论（POST /api/admin/comments/:id/reply）。
+//
+// 作者名取自认证上下文而不是请求体，因此访客无法通过公开接口伪造站长标识。
+func (h *AdminCommentHandler) Reply(c *gin.Context) {
+	info, ok := middleware.GetAuthInfo(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req dto.CreateAdminCommentReplyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		handleBadRequest(c, err)
+		return
+	}
+
+	item, err := h.commentService.Reply(c.Param("id"), info.Username, req.Content)
+	if err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	response.OK(c, item)
 }

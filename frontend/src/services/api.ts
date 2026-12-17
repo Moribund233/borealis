@@ -178,8 +178,8 @@ export async function fetchLabApps(params: LabAppQuery = {}): Promise<LabAppPagi
 
 // ===== Comments =====
 
-export async function createComment(postId: string, author: string, content: string, email?: string): Promise<CommentItem> {
-  const payload: CreateCommentBody = { postId, author, content, email };
+export async function createComment(postId: string, author: string, content: string, parentId?: string, email?: string): Promise<CommentItem> {
+  const payload: CreateCommentBody = { postId, author, content, email, parentId };
   return publicPost<CommentItem>('/comments', payload);
 }
 

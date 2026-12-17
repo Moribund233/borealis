@@ -10,27 +10,40 @@ type CreateCommentRequest struct {
 	Author  string `json:"author" binding:"required,max=100"`
 	Email   string `json:"email" binding:"omitempty,max=254"`
 	Content string `json:"content" binding:"required,max=10000"`
+	// ParentID 是要回复的评论 id，留空表示顶层评论。
+	ParentID string `json:"parentId" binding:"omitempty,max=100"`
+}
+
+// CreateAdminCommentReplyRequest 站长回复请求。
+//
+// 作者由认证上下文决定，客户端不能自带，因此站长标识无法伪造。
+type CreateAdminCommentReplyRequest struct {
+	Content string `json:"content" binding:"required,max=10000"`
 }
 
 // CommentItem 公开评论响应。
 type CommentItem struct {
-	ID        string `json:"id"`
-	PostID    string `json:"postId"`
-	Author    string `json:"author"`
-	Content   string `json:"content"`
-	CreatedAt string `json:"createdAt"`
+	ID          string `json:"id"`
+	PostID      string `json:"postId"`
+	Author      string `json:"author"`
+	Content     string `json:"content"`
+	CreatedAt   string `json:"createdAt"`
+	ParentID    string `json:"parentId"`
+	ReplyTo     string `json:"replyTo"`
+	IsWebmaster bool   `json:"isWebmaster"`
 }
 
 // AdminCommentItem 管理员评论列表项。
 type AdminCommentItem struct {
-	ID         string `json:"id"`
-	PostID     string `json:"postId"`
-	PostTitle  string `json:"postTitle,omitempty"`
-	Author     string `json:"author"`
-	Email      string `json:"email"`
-	Content    string `json:"content"`
-	IsApproved bool   `json:"isApproved"`
-	CreatedAt  string `json:"createdAt"`
+	ID          string `json:"id"`
+	PostID      string `json:"postId"`
+	PostTitle   string `json:"postTitle,omitempty"`
+	Author      string `json:"author"`
+	Email       string `json:"email"`
+	Content     string `json:"content"`
+	IsApproved  bool   `json:"isApproved"`
+	CreatedAt   string `json:"createdAt"`
+	IsWebmaster bool   `json:"isWebmaster"`
 }
 
 // AdminCommentListRequest 管理员评论列表请求。

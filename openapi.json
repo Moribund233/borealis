@@ -873,6 +873,63 @@
         ]
       }
     },
+    "/api/admin/comments/{id}/reply": {
+      "post": {
+        "tags": [
+          "admin-ops"
+        ],
+        "summary": "以站长身份回复评论，带站长标识",
+        "operationId": "adminReplyComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "资源 ID",
+            "required": true,
+            "schema": {
+              "description": "资源 ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoCreateAdminCommentReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeCommentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/admin/contribution": {
       "get": {
         "tags": [
@@ -4341,6 +4398,9 @@
           "isApproved": {
             "type": "boolean"
           },
+          "isWebmaster": {
+            "type": "boolean"
+          },
           "postId": {
             "type": "string"
           },
@@ -5503,7 +5563,16 @@
           "id": {
             "type": "string"
           },
+          "isWebmaster": {
+            "type": "boolean"
+          },
+          "parentId": {
+            "type": "string"
+          },
           "postId": {
+            "type": "string"
+          },
+          "replyTo": {
             "type": "string"
           }
         },
@@ -5564,6 +5633,17 @@
         },
         "type": "object"
       },
+      "DtoCreateAdminCommentReplyRequest": {
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
       "DtoCreateAdminUserRequest": {
         "properties": {
           "email": {
@@ -5611,6 +5691,9 @@
             "type": "string"
           },
           "email": {
+            "type": "string"
+          },
+          "parentId": {
             "type": "string"
           },
           "postId": {

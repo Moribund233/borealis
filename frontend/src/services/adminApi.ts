@@ -177,6 +177,10 @@ export async function rejectAdminComment(id: string): Promise<void> {
   await apiPost(`/admin/comments/${id}/reject`);
 }
 
+export async function replyAdminComment(id: string, content: string): Promise<void> {
+  await apiPost(`/admin/comments/${id}/reply`, { content });
+}
+
 export async function deleteAdminComment(id: string): Promise<void> {
   await apiDelete(`/admin/comments/${id}`);
 }
@@ -417,20 +421,22 @@ export interface AdminSidebarItem {
 }
 
 export const ADMIN_SIDEBAR = {
-  DASHBOARD: [
+  OVERVIEW: [
     { label: '概览', labelKey: 'admin.section.dashboard', key: 'dashboard', icon: 'LayoutDashboard' },
+  ],
+  CONTENT: [
     { label: '文章', labelKey: 'admin.section.posts', key: 'posts', icon: 'FileText' },
     { label: '项目', labelKey: 'admin.section.projects', key: 'projects', icon: 'FolderGit' },
     { label: '标签', labelKey: 'admin.section.tags', key: 'tags', icon: 'Tag' },
     { label: '评论', labelKey: 'admin.section.comments', key: 'comments', icon: 'MessageSquare' },
+    { label: '资源', labelKey: 'admin.section.assets', key: 'assets', icon: 'Images' },
+    { label: '实验室', labelKey: 'admin.section.lab', key: 'lab', icon: 'FlaskConical' },
   ],
   SYSTEM: [
     { label: '账号', labelKey: 'admin.section.account', key: 'account', icon: 'Users' },
     { label: '设置', labelKey: 'admin.section.settings', key: 'settings', icon: 'Settings' },
     { label: '作者', labelKey: 'admin.section.site', key: 'site', icon: 'Globe' },
     { label: '导航', labelKey: 'admin.section.nav', key: 'nav', icon: 'Menu' },
-    { label: '资源', labelKey: 'admin.section.assets', key: 'assets', icon: 'Images' },
-    { label: '实验室', labelKey: 'admin.section.lab', key: 'lab', icon: 'FlaskConical' },
     { label: '备份', labelKey: 'admin.section.backups', key: 'backups', icon: 'RefreshCw' },
   ],
 } satisfies Record<string, AdminSidebarItem[]>;

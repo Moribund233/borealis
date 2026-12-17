@@ -51,8 +51,11 @@ type TagExport struct {
 
 // CommentExport 导出的评论。
 type CommentExport struct {
-	PostID     string `json:"postId"`
-	Author     string `json:"author"`
-	Content    string `json:"content"`
-	IsApproved bool   `json:"isApproved"`
+	PostID      string `json:"postId"`
+	Author      string `json:"author"`
+	Content     string `json:"content"`
+	IsApproved  bool   `json:"isApproved"`
+	ParentID    string `json:"parentId"`
+	ReplyTo     string `json:"replyTo"`
+	IsWebmaster bool   `json:"isWebmaster"`
 }

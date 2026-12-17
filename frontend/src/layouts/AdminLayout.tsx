@@ -28,8 +28,9 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   FlaskConical: <FlaskConical className="w-[15px] h-[15px]" />,
 };
 
-const NAV_GROUPS: { titleKey: MessageKey; items: typeof ADMIN_SIDEBAR.DASHBOARD }[] = [
-  { titleKey: 'admin.group.dashboard', items: ADMIN_SIDEBAR.DASHBOARD },
+const NAV_GROUPS: { titleKey: MessageKey; items: typeof ADMIN_SIDEBAR.OVERVIEW }[] = [
+  { titleKey: 'admin.group.dashboard', items: ADMIN_SIDEBAR.OVERVIEW },
+  { titleKey: 'admin.group.content', items: ADMIN_SIDEBAR.CONTENT },
   { titleKey: 'admin.group.system', items: ADMIN_SIDEBAR.SYSTEM },
 ];
 

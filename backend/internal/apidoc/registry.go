@@ -482,6 +482,12 @@ func Routes() []Route {
 			Response: Ack{},
 		},
 		{
+			Method: "POST", Path: "/api/admin/comments/:id/reply", OperationID: "adminReplyComment",
+			Summary: "以站长身份回复评论，带站长标识", Tags: []string{tagOps}, Security: true,
+			Requests: []any{&IDPath{}, &dto.CreateAdminCommentReplyRequest{}},
+			Response: Envelope[dto.CommentItem]{}, Errors: []int{400},
+		},
+		{
 			Method: "DELETE", Path: "/api/admin/comments/:id", OperationID: "adminDeleteComment",
 			Summary: "删除评论", Tags: []string{tagOps}, Security: true,
 			Requests: []any{&IDPath{}},

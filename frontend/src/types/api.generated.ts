@@ -65,6 +65,10 @@ export interface paths {
     /** 退回评论为待审，使其从公开评论区消失 */
     post: operations["adminRejectComment"];
   };
+  "/api/admin/comments/{id}/reply": {
+    /** 以站长身份回复评论，带站长标识 */
+    post: operations["adminReplyComment"];
+  };
   "/api/admin/contribution": {
     /** 贡献日历缓存状态 */
     get: operations["adminGetContributionStatus"];
@@ -431,6 +435,7 @@ export interface components {
       email?: string;
       id?: string;
       isApproved?: boolean;
+      isWebmaster?: boolean;
       postId?: string;
       postTitle?: string;
     };
@@ -799,7 +804,10 @@ export interface components {
       content?: string;
       createdAt?: string;
       id?: string;
+      isWebmaster?: boolean;
+      parentId?: string;
       postId?: string;
+      replyTo?: string;
     };
     DtoCommentListResult: {
       list?: components["schemas"]["DtoCommentItem"][] | null;
@@ -816,6 +824,9 @@ export interface components {
       date?: string;
       intensity?: string;
     };
+    DtoCreateAdminCommentReplyRequest: {
+      content: string;
+    };
     DtoCreateAdminUserRequest: {
       email?: string;
       password: string;
@@ -831,6 +842,7 @@ export interface components {
       author: string;
       content: string;
       email?: string;
+      parentId?: string;
       postId: string;
     };
     DtoCreateLabCommentRequest: {
@@ -1965,6 +1977,34 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["Ack"];
+        };
+      };
+    };
+  };
+  /** 以站长身份回复评论，带站长标识 */
+  adminReplyComment: {
+    parameters: {
+      path: {
+        /** @description 资源 ID */
+        id: string;
+      };
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DtoCreateAdminCommentReplyRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EnvelopeCommentItem"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
         };
       };
     };
