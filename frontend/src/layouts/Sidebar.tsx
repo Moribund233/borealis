@@ -90,7 +90,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
             key={cat.label}
             icon={<Tag className="w-4 h-4" style={{ color: cat.color }} />}
             label={cat.label}
-            badge={String(cat.count)}
+            badge={String(cat.realCount ?? cat.count)}
             isNew={cat.isNew}
           />
         ))}

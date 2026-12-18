@@ -39,10 +39,10 @@ export default function ArchivePanel() {
               <div className="flex-1 h-[6px] bg-surface-3 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
-                  style={{ width: `${Math.min(100, cat.count * 6)}%`, background: cat.color }}
+                  style={{ width: `${Math.min(100, (cat.realCount ?? cat.count) * 6)}%`, background: cat.color }}
                 />
               </div>
-              <span className="font-mono text-[11px] text-text-dim w-5 text-right">{cat.count}</span>
+              <span className="font-mono text-[11px] text-text-dim w-5 text-right">{cat.realCount ?? cat.count}</span>
             </div>
           ))}
         </div>
